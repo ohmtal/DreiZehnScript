@@ -26,7 +26,7 @@
 #include <core/BaseObjects.h>
 #include "VM.h"
 #include "core/VectorFunctions.h"
-#include "core/MathFunc.h"
+#include "core/ValueMathFunc.h"
 
 namespace DreiZehn {
     //-----------------------------------------------------------------------------
@@ -215,7 +215,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     CallFrame* curFrame = &callFrame.back();
 
     // ValueVectorlocals;
-    if (mLocals.size() == 0) mLocals.resize(LOCALS_SIZE);
+    // if (mLocals.size() == 0) mLocals.resize(LOCALS_SIZE);
 
     // -----------------------
 
@@ -874,9 +874,11 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // update curFrame
         curFrame = &callFrame.back();
 
+        #ifdef DREIZEHN_DEBUG
         if (argCount + curFrame->mLocalsStartIndex  >= mLocals.size()) [[unlikely]] {
             env.PrintRuntimeError("VM Locals Stack Overflow in Script Method.");
         }
+        #endif
         // "this" is the last but must be first
         U32 slot =  curFrame->mLocalsStartIndex;
         mLocals[slot] = POP_STACK();
@@ -1143,9 +1145,11 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         if (slot >= curFrame->mLocalsCount) {
             curFrame->mLocalsCount++;
+            #ifdef DREIZEHN_DEBUG
             if (slot  >= mLocals.size()) [[unlikely]] {
                 env.PrintRuntimeError("VM Locals Stack Overflow! raise LOCALS_SIZE as compile flag");
             }
+            #endif
             val = &mLocals[slot];
         } else {
             val = &mLocals[slot];
@@ -1268,9 +1272,11 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // update curFrame
         curFrame = &callFrame.back();
 
+        #ifdef DREIZEHN_DEBUG
         if (argCount + curFrame->mLocalsStartIndex  >= mLocals.size()) [[unlikely]] {
             env.PrintRuntimeError("VM Locals Stack Overflow in Script Function.");
         }
+        #endif
 
         for (int i = (int)argCount - 1; i >= 0; i--) {
             Value param = POP_STACK();

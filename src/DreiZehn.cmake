@@ -30,7 +30,8 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/core/FunctionMap.cpp
     ${CMAKE_CURRENT_LIST_DIR}/core/GarbageCollection.h
     ${CMAKE_CURRENT_LIST_DIR}/core/GarbageCollection.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/core/MathFunc.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/core/ValueMathFunc.h
+    ${CMAKE_CURRENT_LIST_DIR}/core/ValueMathFunc.cpp
 
     ${CMAKE_CURRENT_LIST_DIR}/core/Value.h
     ${CMAKE_CURRENT_LIST_DIR}/core/Value.cpp

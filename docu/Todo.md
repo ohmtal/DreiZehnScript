@@ -894,14 +894,39 @@ debug::printAst "scripts/l.13"; run "scripts/l.13"
 
 - [X] finally Comma rocks - need to be more tested and COMMA_MADNESS flag removed.
     
+- 0.92 Interpreter: **-O2 and > /dev/null** and best of three
+    - test_var: 1.758u 0.003s 0:01.76 99.4%
+    - test_global: 1.755u 0.003s 0:01.76 99.4%
+    - test_field: 2.168u 0.009s 0:02.18 99.0%
+    - test_fibonacci: 0.637u 0.009s 0:00.64 98.4%
+    - StarField2 (bench): 6.238u 0.252s 0:06.68 97.0% 
+
+- 0.92 ByteCode: **-O2 and > /dev/null** and best of three
+    - test_var: 1.315u 0.009s 0:01.32 99.2% :(
+    - test_global: 1.459u 0.006s 0:01.47 98.6%
+    - test_field: 1.785u 0.013s 0:01.80 99.4%
+    - test_fibonacci: 0.366u 0.006s 0:00.37 97.2%
+    - StarField2 (bench): 5.121u 0.211s 0:05.52 96.5% 
+
+i should have stop at *0.91c* and never touch it again ;)
     
-- [ ] COMMA_MADNESS
-- [ ] lambda Variables: `r = &math::randomf` `*r` would call math::randomf :)
+### <<<<< 0.92 ----- 0.92b >>>>>>>  
+    
+- [X] find the lost performance *235ms* at test_var! since 0.91c , also StarField2 is slower 
+    - OP_FUNC_VOID, OP_DUP or my math changes - or localvars ?
+    - found some (disabled locals size check) and removed FORCE_INLINE from ValueMath 1.214
+    so the gap is *134ms* - i could add the locals to the function which should be faster
+    but then i cant access the root locals in console. 
+    - ok i stop now :P 
+    
+- [ ] COMMA_MADNESS cleanup - looks good so far so i guess: GO!
+- [ ] '//' not working after define ?! but '#' does
+- [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
 this should be also work with Script function calls. 
 
-- [ ] find the lost 500ms!     
+
     
-- [ ] Interpreter config for HaltOnError and save errors to a list    
+- [ ] Interpreter config for HaltOnError and save errors to a list 
     
 ================================================================================
 ##  SDL3 parser .... ongoing process .... wait until ByteCode is done !! 

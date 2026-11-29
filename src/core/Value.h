@@ -318,6 +318,7 @@ public:
 
     static const Value EmptyStringValue = Value(std::string(""));
     static const Value NumberNullValue = Value(0);
+    static const Value NaNValue = Value( std::numeric_limits<double>::quiet_NaN());
 
 
 

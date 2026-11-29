@@ -15,7 +15,7 @@
 
 #include "core/Token.h"
 #include "core/VectorFunctions.h"
-#include "core/MathFunc.h"
+#include "core/ValueMathFunc.h"
 
 
 namespace DreiZehn {

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 //-----------------------------------------------------------------------------
 // MathFunc for to get Interpreter and ByteCode in Sync!
+// NOTE: FORCE_INLINE cause bloat - so it's slower!
 //-----------------------------------------------------------------------------
 
 #pragma once
@@ -16,7 +17,7 @@ namespace DreiZehn {
     // Float Math
     // -------------------------------------------------------------------------
     template<TokenType Op>
-    FORCE_INLINE Value doFloatMath(Value a, Value b) {
+    inline Value doFloatMath(Value a, Value b) {
         double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
         double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
 
@@ -33,7 +34,7 @@ namespace DreiZehn {
             return Value(Unsafe{}, result_bits);
         }
         else if constexpr (Op == TokenType::Div) {
-            if (target_b == 0.0) [[unlikely]] return Value( std::numeric_limits<double>::quiet_NaN()) ; //NumberNullValue;
+            if (target_b == 0.0) [[unlikely]] return NaNValue ;
             uint64_t result_bits = std::bit_cast<uint64_t>(target_a / target_b);
             return Value(Unsafe{}, result_bits);
         }
@@ -44,7 +45,7 @@ namespace DreiZehn {
     Value doBitwiseSlow(Value a, Value b, TokenType op);
 
     template<TokenType Op>
-    FORCE_INLINE Value doBitwiseOp(Value a, Value b) {
+    inline Value doBitwiseOp(Value a, Value b) {
         if (a.isInt() && b.isInt()) [[likely]] {
             uint32_t ta = static_cast<uint32_t>(a.asFastInt());
             uint32_t tb = static_cast<uint32_t>(b.asFastInt());

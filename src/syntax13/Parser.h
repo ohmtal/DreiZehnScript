@@ -77,6 +77,8 @@ private:
     std::istream* mCurrentCodeStream;
 
     bool checkCommaContinue();
+    bool checkSpacelessParenStart();
+    bool checkSpacelessParenEndError(const bool hadStart);
 public:
     U32 lineNumber = 0;
 

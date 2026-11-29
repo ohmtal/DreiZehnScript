@@ -933,10 +933,12 @@ i should have stop at *0.91c* and never touch it again ;)
 
 - [X] function call with optional () as long we have no whitespace    
 - [X] COMMA_MADNESS cleanup - looks good so far so i guess: GO!
-- [ ] optional () as long we have no whitespace 
-      - [ ] For
-      - [ ] forRange
-      - [ ] forEach
+- [X] unary again :( => `print 200 - 200 / 4` => 0 !!!!! changed Precedence
+- [X] optional () as long we have no whitespace 
+      - [X] For
+      - [X] forRange
+      - [X] forEach
+      - [X] method calls  
 - [ ] unarry '~' '++' '--' 
 - [ ] '//' not working after define ?! but '#' does
 - [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)

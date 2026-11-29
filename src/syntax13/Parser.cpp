@@ -21,7 +21,7 @@ namespace DreiZehn {
         U32 mLineNumber;
     };
 
-    constexpr int PRECEDENCE_UNARY = 95;
+    constexpr int PRECEDENCE_UNARY  = 85; //95;
     constexpr int PRECEDENCE_ASSIGN = 2;
 
     // ----------------------------------------------------------------------------
@@ -115,6 +115,25 @@ namespace DreiZehn {
         }
         return false;
     }
+    bool Parser::checkSpacelessParenStart() {
+        if (peek().mType == TokenType::LParen && !peek().mLeadingSpace) {
+            advance();
+            return true;
+        }
+        return false;
+    }
+    bool Parser::checkSpacelessParenEndError(const bool hadStart)  {
+        if (hadStart) {
+            if (peek().mType == TokenType::RParen) {
+                advance();
+                return false;
+            } else {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
     // ----------------------------------------------------------------------------
     // -------------------------------------------------------------------------
@@ -165,7 +184,7 @@ namespace DreiZehn {
     int Parser::getPrecedence(TokenType type) {
         if (isInlineMathType(type)) return 100;
 
-        if (type == TokenType::Minus|| type == TokenType::Not) return PRECEDENCE_UNARY; //95
+        if (type == TokenType::Minus|| type == TokenType::Not) return PRECEDENCE_UNARY;
 
         if (type == TokenType::Mul || type == TokenType::Div ||
             type == TokenType::Modulo ) return 90;
@@ -215,6 +234,7 @@ namespace DreiZehn {
                  uint32_t methodSymbolId = SymbolTable::insert(methodToken.mValue);
 
                  std::vector<std::unique_ptr<Expression>> args;
+                 bool hadParen = checkSpacelessParenStart();
                  while (isContinueToken(peek())) {
                      size_t lastPos = mPos;
 
@@ -230,6 +250,10 @@ namespace DreiZehn {
                          return nullptr;
                          // break;
                      }
+                 }
+                 if (checkSpacelessParenEndError(hadParen)) {
+                     PrintParseError("Missing closing bracket in Method call");
+                     return nullptr;
                  }
                  currentExpression = std::make_unique<MethodExpression>(std::move(currentExpression), methodSymbolId, std::move(args));
              }
@@ -279,11 +303,7 @@ namespace DreiZehn {
         } else
             if (FunctionMap::IsFunction(nameTokenSymbolId)) {
                 std::vector<std::unique_ptr<Expression>> args;
-                bool hadParen = false;
-                if (peek().mType == TokenType::LParen && !peek().mLeadingSpace) {
-                    advance();
-                    hadParen = true;
-                }
+                bool hadParen = checkSpacelessParenStart();
                 while (isContinueToken(peek())) {
                     size_t lastPos = mPos;
 
@@ -293,10 +313,6 @@ namespace DreiZehn {
                         args.back()->mLineNumber = lineNumber;
                     }
                     if (checkCommaContinue()) continue;
-                    // // if (hadParen) {
-                    // //     PrintParseError("Inside Paren we need Comma as separator");
-                    // //     break;
-                    // // }
 
                     if (lastPos == mPos) {
                         PrintParseError("In function call:");
@@ -304,13 +320,9 @@ namespace DreiZehn {
                         return nullptr;
                     }
                 }
-                if (hadParen) {
-                    if (peek().mType == TokenType::RParen) {
-                        advance();
-                    } else {
-                        PrintParseError("Missing closing bracket in function call");
-                        return nullptr;
-                    }
+                if (checkSpacelessParenEndError(hadParen)) {
+                    PrintParseError("Missing closing bracket in function call");
+                    return nullptr;
                 }
                 return std::make_unique<CallExpression>(nameTokenSymbolId, std::move(args));
             } else {
@@ -696,15 +708,21 @@ namespace DreiZehn {
             case TokenType::forRange: {
                 advance(); //eat range
 
+                bool hadParen = checkSpacelessParenStart();
+
                 if (peek().mType != TokenType::Identifier) {
                     PrintParseError("Variable name after range expected");
                     return nullptr;
                 }
                 std::string varName = advance().mValue;
-
-                auto countExpr = parseMath();
+                checkCommaContinue();
+                auto countExpr = parseMath(PRECEDENCE_ASSIGN);
                 if (!countExpr) {
                     PrintParseError("forRange invalid count expresssion.");
+                    return nullptr;
+                }
+                if (checkSpacelessParenEndError(hadParen)) {
+                    PrintParseError("Missing closing bracket in forRange call");
                     return nullptr;
                 }
                 parserFrame.mBlockOpenTypes.push_back(tokenType);
@@ -717,15 +735,21 @@ namespace DreiZehn {
 
             case TokenType::forEach: {
                 advance(); //eat
+                bool hadParen = checkSpacelessParenStart();
 
                 if (peek().mType != TokenType::Identifier) {
                     PrintParseError("variable name after range expected");
                     return nullptr;
                 }
                 std::string varName = advance().mValue;
-                auto varExpr = parseMath();
+                checkCommaContinue();
+                auto varExpr = parseMath(PRECEDENCE_ASSIGN);
                 if (!varExpr) {
                     PrintParseError("Invalid variable expression");
+                    return nullptr;
+                }
+                if (checkSpacelessParenEndError(hadParen)) {
+                    PrintParseError("Missing closing bracket in for call");
                     return nullptr;
                 }
                 parserFrame.mBlockOpenTypes.push_back(tokenType);
@@ -737,21 +761,28 @@ namespace DreiZehn {
             case TokenType::For: {
                 advance();
 
+                bool hadParen = checkSpacelessParenStart();
+
                 if (peek().mType != TokenType::Identifier) {
                     PrintParseError("Variable name after for expected");
                     return nullptr;
                 }
                 std::string varName = advance().mValue;
-
-                auto start = parseMath();
-                auto end = parseMath();
-                auto step= parseMath();
+                checkCommaContinue();
+                auto start = parseMath(PRECEDENCE_ASSIGN);
+                checkCommaContinue();
+                auto end = parseMath(PRECEDENCE_ASSIGN);
+                checkCommaContinue();
+                auto step= parseMath(PRECEDENCE_ASSIGN);
 
                 if (!start || !end ){
                     PrintParseError("for invalid  borders:");
                     return nullptr;
                 }
-
+                if (checkSpacelessParenEndError(hadParen)) {
+                    PrintParseError("Missing closing bracket in for call");
+                    return nullptr;
+                }
 
                 parserFrame.mBlockOpenTypes.push_back(tokenType);
 

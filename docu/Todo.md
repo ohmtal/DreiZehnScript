@@ -887,9 +887,19 @@ debug::printAst "scripts/l.13"; run "scripts/l.13"
     - [X] mConstants accept dups - we can save some data here ! 
     - [X] op dup 
 
-- [ ] Added MathFunc to sync Interpreter and ByteCode Math - ByteCode is a bit slower now 
+- [X] Added MathFunc to sync Interpreter and ByteCode Math - ByteCode is a bit slower now 
     .. 1.4sec for test_var! i was at 1.1sec :( - but sync is more imortant!
+
+- [X] added lot more math:: functions and constants 
+
+- [X] finally Comma rocks - need to be more tested and COMMA_MADNESS flag removed.
     
+    
+- [ ] COMMA_MADNESS
+- [ ] lambda Variables: `r = &math::randomf` `*r` would call math::randomf :)
+this should be also work with Script function calls. 
+
+- [ ] find the lost 500ms!     
     
 - [ ] Interpreter config for HaltOnError and save errors to a list    
     

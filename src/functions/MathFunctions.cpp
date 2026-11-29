@@ -19,13 +19,36 @@ namespace DreiZehn {
         using namespace FunctionMap;
 
         // ---------------------------------------------------------------------
-        constexpr double PI = 3.14159265358979323846;
-        RegisterConstants("math::pi", Value(PI));
+        constexpr double PI      = 3.14159265358979323846;
+        constexpr double TAU     = PI * 2.0;
+        constexpr double HALF_PI = PI * 0.5;
+
+        constexpr double DEG2RAD = PI / 180.0;        // 0.017453292519943295
+        constexpr double RAD2DEG = 180.0 / PI;        // 57.29577951308232
+
+        constexpr double E       = 2.71828182845904523536;
+        constexpr double LN2     = 0.69314718055994530942;
+        constexpr double LN10    = 2.30258509299404568402;
+
+        constexpr double SQRT2   = 1.41421356237309504880;
+        constexpr double SQRT1_2 = 0.70710678118654752440; // 1 / sqrt(2) (z.B. -3dB Panning!)
+
+        RegisterConstants("math::pi",      Value(PI));
+        RegisterConstants("math::tau",     Value(TAU));
+        RegisterConstants("math::half_pi", Value(HALF_PI));
+        RegisterConstants("math::deg2rad", Value(DEG2RAD));
+        RegisterConstants("math::rad2deg", Value(RAD2DEG));
+        RegisterConstants("math::e",       Value(E));
+        RegisterConstants("math::ln2",     Value(LN2));
+        RegisterConstants("math::ln10",    Value(LN10));
+        RegisterConstants("math::sqrt2",   Value(SQRT2));
+        RegisterConstants("math::sqrt1_2", Value(SQRT1_2));
+
         // ---------------------------------------------------------------------
         RegisterFunction("math::randomf", [](ValueSpan args, Value& ret) -> bool {
             ret = Value(rng.next_double());
             return true;
-        }, "return a random float value.");
+        }, "Return a random float value.");
 
         // ---------------------------------------------------------------------
         RegisterFunction("math::random", [](ValueSpan args, Value& ret) -> bool {
@@ -51,7 +74,7 @@ namespace DreiZehn {
         // RegisterFunction("math::randomf", [](ValueSpan args, Value& ret) -> bool {
         //     ret = Value(static_cast<double>(std::rand()) / static_cast<double>(RAND_MAX));
         //     return true;
-        // }, "return a random float value.");
+        // }, "Return a random float value.");
         //
         // // ---------------------------------------------------------------------
         // RegisterFunction("math::random", [](ValueSpan args, Value& ret) -> bool {
@@ -77,21 +100,21 @@ namespace DreiZehn {
             if (args.size() != 1) return false;
             ret = Value(std::sin(args[0].getDouble()));
             return true;
-        }, "return sine of value using std::sin");
+        }, "Return sine of value using std::sin");
 
         // ---------------------------------------------------------------------
         RegisterFunction("math::cos", [](ValueSpan args, Value& ret) -> bool {
             if (args.size() != 1) return false;
             ret = Value(std::cos(args[0].getDouble()));
             return true;
-        }, "return cosine of value using std::cos");
+        }, "Return cosine of value using std::cos");
 
         // ---------------------------------------------------------------------
         RegisterFunction("math::tan", [](ValueSpan args, Value& ret) -> bool {
             if (args.size() != 1) return false;
             ret = Value(std::tan(args[0].getDouble()));
             return true;
-        }, "return arc tangent of the radian value using std::tan");
+        }, "Return tangent of the radian value using std::tan");
 
         // ---------------------------------------------------------------------
         RegisterFunction("math::rad", [](ValueSpan args, Value& ret) -> bool {
@@ -99,7 +122,7 @@ namespace DreiZehn {
 
             ret = Value(args[0].getDouble() * (PI / 180.0));
             return true;
-        }, "return the radian of an angle");
+        }, "Return the radian of an angle");
 
         // ---------------------------------------------------------------------
         RegisterFunction("math::deg", [](ValueSpan args, Value& ret) -> bool {
@@ -107,7 +130,7 @@ namespace DreiZehn {
 
             ret = Value(args[0].getDouble() * (180.0 / PI));
             return true;
-        }, "return the angle of a radian value");
+        }, "Return the angle of a radian value");
 
         // ---------------------------------------------------------------------
         RegisterFunction("math::clamp", [](ValueSpan args, Value& ret) -> bool {
@@ -153,7 +176,18 @@ namespace DreiZehn {
             }
             ret = Value(std::sqrt(val));
             return true;
-        }, "Returns the square root of of value");
+        }, "Return the square root of value");
+        // ---------------------------------------------------------------------
+        RegisterFunction("math::cbrt", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            double val = args[0].getDouble();
+            if (val < 0) {
+                Tools::errorf("math::cbrt: Cannot calculate cube root of a negative number.\n");
+                return false;
+            }
+            ret = Value(std::cbrt(val));
+            return true;
+        }, "Return the cube root of value");
         // ---------------------------------------------------------------------
         RegisterFunction("math::lerp", [](ValueSpan args, Value& ret) -> bool {
             if (args.size() != 3) return false;
@@ -196,6 +230,99 @@ namespace DreiZehn {
             return true;
         }, "Return the higher of two values or the first element in case of equality.");
         // ---------------------------------------------------------------------
+        RegisterFunction("math::tanh", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::tanh(args[0].getDouble()));
+            return true;
+        }, "Return the hyperbolic tangent of a value using std::tanh");
+
+        // ---------------------------------------------------------------------
+        RegisterFunction("math::sign", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            double v = args[0].getDouble();
+            int32_t s = (v > 0.0) ? 1 : ((v < 0.0) ? -1 : 0);
+            ret = Value(s);
+            return true;
+        }, "Return the sign of a number (-1, 0, or 1)");
+
+        // ---------------------------------------------------------------------
+        RegisterFunction("math::exp", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::exp(args[0].getDouble()));
+            return true;
+        }, "Return e raised to the power of the given value using std::exp");
+
+        RegisterFunction("math::log", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::log(args[0].getDouble()));
+            return true;
+        }, "Return the natural logarithm (base e) of a value using std::log");
+
+        RegisterFunction("math::log2", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::log2(args[0].getDouble()));
+            return true;
+        }, "Return the base-2 logarithm of a value using std::log2");
+
+        RegisterFunction("math::log10", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::log10(args[0].getDouble()));
+            return true;
+        }, "Return the base-10 logarithm of a value using std::log10");
+
+        // ---------------------------------------------------------------------
+        RegisterFunction("math::round", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::round(args[0].getDouble()));
+            return true;
+        }, "Return the nearest integer value using std::round");
+
+        RegisterFunction("math::trunc", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::trunc(args[0].getDouble()));
+            return true;
+        }, "Truncate decimal digits and return the integer part using std::trunc");
+
+        RegisterFunction("math::fract", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            double v = args[0].getDouble();
+            ret = Value(v - std::floor(v));
+            return true;
+        }, "Return the fractional part of a value (x - floor(x))");
+
+        // ---------------------------------------------------------------------
+        RegisterFunction("math::atan", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::atan(args[0].getDouble()));
+            return true;
+        }, "Return the arc tangent of a value using std::atan");
+
+        RegisterFunction("math::atan2", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 2) return false;
+            ret = Value(std::atan2(args[0].getDouble(), args[1].getDouble()));
+            return true;
+        }, "Return the arc tangent of y/x using the signs of both arguments");
+
+        RegisterFunction("math::hypot", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 2) return false;
+            ret = Value(std::hypot(args[0].getDouble(), args[1].getDouble()));
+            return true;
+        }, "Return the square root of the sum of squares of two values");
+
+        RegisterFunction("math::smoothstep", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 3) return false;
+            double edge0 = args[0].getDouble();
+            double edge1 = args[1].getDouble();
+            double x = args[2].getDouble();
+            if (edge0 == edge1) {
+                ret = Value(x < edge0 ? 0.0 : 1.0);
+                return true;
+            }
+            double t = std::clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+            ret = Value(t * t * (3.0 - 2.0 * t));
+            return true;
+        }, "Return smooth Hermite interpolation between 0 and 1 when edge0 < x < edge1");
+
     }
 
 } //namespace

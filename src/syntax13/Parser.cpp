@@ -21,6 +21,8 @@ namespace DreiZehn {
         U32 mLineNumber;
     };
 
+    constexpr int PRECEDENCE_UNARY = 95;
+    constexpr int PRECEDENCE_ASSIGN = 2;
 
     // ----------------------------------------------------------------------------
     //                  ------ ParserFrame ------
@@ -106,7 +108,6 @@ namespace DreiZehn {
         mBlockInFunction = false;
     }
 
-    #ifdef COMMA_MADNESS
     bool Parser::checkCommaContinue() {
         if (peek().mType == TokenType::Comma) {
             advance();
@@ -114,28 +115,6 @@ namespace DreiZehn {
         }
         return false;
     }
-
-   #else
-
-    //TEST THIS SUCKS <<  to use ()!!
-    bool Parser::checkCommaBreak(std::vector<std::unique_ptr<Expression>>& args) {
-        if (peek().mType == TokenType::Comma) {
-            advance();
-
-            // NOTE:
-            // i got it working with the nullptr args hack but if you cant use it to
-            // call a function with parameter inside a function call so you still need
-            // to encapsulate with ()
-            /*
-             *             a = 47; print core::date, a, "jiji"
-             */
-            if (args.empty()) return false; // never ?!
-            Expression* last = args.back().get();
-            if (!last) return true;
-        }
-        return false;
-    }
-    #endif
 
     // ----------------------------------------------------------------------------
     // -------------------------------------------------------------------------
@@ -185,9 +164,12 @@ namespace DreiZehn {
     // ----------------------------------------------------------------------------
     int Parser::getPrecedence(TokenType type) {
         if (isInlineMathType(type)) return 100;
+
+        if (type == TokenType::Minus|| type == TokenType::Not) return PRECEDENCE_UNARY; //95
+
         if (type == TokenType::Mul || type == TokenType::Div ||
-            type == TokenType::Modulo || type == TokenType::Not) return 90;
-        if (type == TokenType::Plus || type == TokenType::Minus) return 80;
+            type == TokenType::Modulo ) return 90;
+        if (type == TokenType::Plus ) return 80;
         if (type == TokenType::SHL || type == TokenType::SHR) return 70;
 
         if (type == TokenType::Less || type == TokenType::Greater ||
@@ -201,25 +183,15 @@ namespace DreiZehn {
 
         if (type == TokenType::And || type == TokenType::Or) return 10;
 
-#ifdef COMMA_MADNESS
-        if (type == TokenType::Assign) return 2;
-        if (isMathAssignOperatorType(type)) return 2;
+        if (type == TokenType::Assign) return PRECEDENCE_ASSIGN;
+        if (isMathAssignOperatorType(type)) return PRECEDENCE_ASSIGN;
 
         if (type == TokenType::Question) return 5;
-        if (type == TokenType::KeyValue) return 2;
+        if (type == TokenType::KeyValue) return PRECEDENCE_ASSIGN;
         if (type == TokenType::DotDot) return 80; //same as Plus
-        if (type == TokenType::DotAssign) return 2;
+        if (type == TokenType::DotAssign) return PRECEDENCE_ASSIGN;
 
         if (type == TokenType::Comma) return 1;
-#else
-        if (type == TokenType::Assign) return 0; ;
-        if (isMathAssignOperatorType(type)) return 0;
-
-        if (type == TokenType::Question) return 0;
-        if (type == TokenType::KeyValue) return 0;
-        if (type == TokenType::DotDot) return 0;
-        if (type == TokenType::DotAssign) return 0;
-#endif
 
         return -1;
     }
@@ -245,21 +217,14 @@ namespace DreiZehn {
                  std::vector<std::unique_ptr<Expression>> args;
                  while (isContinueToken(peek())) {
                      size_t lastPos = mPos;
-#ifdef COMMA_MADNESS
-                     auto arg = parseMath(2);
+
+                     auto arg = parseMath(PRECEDENCE_ASSIGN);
                      if (arg) {
                          args.push_back(std::move(arg));
                          args.back()->mLineNumber = lineNumber;
                      }
                      if (checkCommaContinue()) continue;
-#else
-                     auto arg = parseMath();
-                     if (arg) {
-                         args.push_back(std::move(arg));
-                         args.back()->mLineNumber = lineNumber;
-                     }
-                     if (checkCommaBreak(args)) break; //TEST
-#endif
+
                      if (lastPos == mPos) {
                          PrintParseError("In method call:");
                          return nullptr;
@@ -314,27 +279,36 @@ namespace DreiZehn {
         } else
             if (FunctionMap::IsFunction(nameTokenSymbolId)) {
                 std::vector<std::unique_ptr<Expression>> args;
+                bool hadParen = false;
+                if (peek().mType == TokenType::LParen && !peek().mLeadingSpace) {
+                    advance();
+                    hadParen = true;
+                }
                 while (isContinueToken(peek())) {
                     size_t lastPos = mPos;
-#ifdef COMMA_MADNESS
-                    auto arg = parseMath(2);
+
+                    auto arg = parseMath(PRECEDENCE_ASSIGN);
                     if (arg) {
                         args.push_back(std::move(arg));
                         args.back()->mLineNumber = lineNumber;
                     }
                     if (checkCommaContinue()) continue;
-#else
-                    auto arg = parseMath();
-                    if (arg.get()) {
-                        args.push_back(std::move(arg));
-                        args.back()->mLineNumber = lineNumber;
-                    }
-                    if (checkCommaBreak(args)) break; //TEST
-#endif
+                    // // if (hadParen) {
+                    // //     PrintParseError("Inside Paren we need Comma as separator");
+                    // //     break;
+                    // // }
 
                     if (lastPos == mPos) {
                         PrintParseError("In function call:");
                         // break;
+                        return nullptr;
+                    }
+                }
+                if (hadParen) {
+                    if (peek().mType == TokenType::RParen) {
+                        advance();
+                    } else {
+                        PrintParseError("Missing closing bracket in function call");
                         return nullptr;
                     }
                 }
@@ -390,7 +364,7 @@ namespace DreiZehn {
             // ~~~~ UnaryMinusExpression ~~~~
             case TokenType::Minus: {
                 advance(); // eat '-'
-                auto expr = parseMath(9);
+                auto expr = parseMath(PRECEDENCE_UNARY);
                 return std::make_unique<UnaryMinusExpression>(std::move(expr));
                 break;
             }
@@ -412,8 +386,7 @@ namespace DreiZehn {
                 std::vector<std::unique_ptr<Expression>> args;
                 while (isContinueToken(peek())) {
                     size_t lastPos = mPos;
-#ifdef COMMA_MADNESS
-                    std::unique_ptr<Expression> expr = parseMath(2);
+                    std::unique_ptr<Expression> expr = parseMath(PRECEDENCE_ASSIGN);
                     if (!expr.get()) {
                         PrintParseWarning("In Curly Brackets: Invalid Expression.");
                         advance();
@@ -422,17 +395,7 @@ namespace DreiZehn {
                     args.push_back(std::move(expr));
                     args.back()->mLineNumber = lineNumber;
                     if (checkCommaContinue()) continue;
-#else
-                    std::unique_ptr<Expression> expr = parseMath();
-                    if (!expr.get()) {
-                        PrintParseWarning("In Curly Brackets: Invalid Expression.");
-                        advance();
-                        continue;
-                    }
-                    args.push_back(std::move(expr));
-                    args.back()->mLineNumber = lineNumber;
-                    if (checkCommaBreak(args)) break; //TEST
-#endif
+
                     if (lastPos == mPos) {
                         PrintParseError("In Curly Brackets:");
                         // break;
@@ -460,7 +423,7 @@ namespace DreiZehn {
 
             case TokenType::Not: {
                 advance(); //eat Not
-                auto expr = parseMath();
+                auto expr = parseMath(PRECEDENCE_UNARY);
                 return std::make_unique<BinarySingleRightOpExpression>( TokenType::Not, std::move(expr));
             }
             case TokenType::Number: {
@@ -548,11 +511,7 @@ namespace DreiZehn {
                     PrintParseError("Assignment but no Variable Expression!");
                     return nullptr;
                 }
-                #ifdef COMMA_MADNESS
-                auto rhs = parseMath(2);
-                #else
-                auto rhs = parseMath(0);
-                #endif
+                auto rhs = parseMath(PRECEDENCE_ASSIGN);
                 if (!rhs) {
                     PrintParseError("Assignment but no Assign Expression!");
                     return nullptr;
@@ -567,11 +526,7 @@ namespace DreiZehn {
                     PrintParseError("OP Assignment but no Expression!");
                     return nullptr;
                 }
-                #ifdef COMMA_MADNESS
-                auto rhs = parseMath(2);
-                #else
-                auto rhs = parseMath(0);
-                #endif
+                auto rhs = parseMath(PRECEDENCE_ASSIGN);
 
                 if (!rhs) {
                     PrintParseError("OP Assignment but no Assign Expression!");
@@ -583,22 +538,14 @@ namespace DreiZehn {
                 continue;
             }
             else if (op.mType == TokenType::Question) {
-                #ifdef COMMA_MADNESS
-                auto trueBranch = parseMath(2);
-                #else
-                auto trueBranch = parseMath(0);
-                #endif
+                auto trueBranch = parseMath(PRECEDENCE_ASSIGN);
 
                 if (peek().mType != TokenType::Colon) {
                     PrintParseError("Expect ':' after '?'");
                     return nullptr;
                 }
                 advance();
-                #ifdef COMMA_MADNESS
-                auto falseBranch = parseMath(2);
-                #else
-                auto falseBranch = parseMath(precedence);
-                #endif
+                auto falseBranch = parseMath(PRECEDENCE_ASSIGN);
 
                 left = std::make_unique<TernaryExpression>(
                     std::move(left), std::move(trueBranch), std::move(falseBranch)
@@ -621,11 +568,7 @@ namespace DreiZehn {
                     return nullptr;
                 }
 
-                #ifdef COMMA_MADNESS
-                auto rhs = parseMath(2);
-                #else
-                auto rhs = parseMath(0);
-                #endif
+                auto rhs = parseMath(PRECEDENCE_ASSIGN);
 
                 if (!rhs) {
                     PrintParseError("Key Value Assignment but no Value Expression!");
@@ -642,11 +585,7 @@ namespace DreiZehn {
                     PrintParseError("String Concat Dot Dot but no left!");
                     return nullptr;
                 }
-                #ifdef COMMA_MADNESS
                 auto rhs = parseMath(80);
-                #else
-                auto rhs = parseMath(0);
-                #endif
                 if (!rhs) {
                     PrintParseError("String Concat Dot Dot but no right!");
                     return nullptr;
@@ -662,11 +601,7 @@ namespace DreiZehn {
                     PrintParseError("String Concat Dot Assign but no left!");
                     return nullptr;
                 }
-                #ifdef COMMA_MADNESS
-                auto rhs = parseMath(2);
-                #else
-                auto rhs = parseMath(0);
-                #endif
+                auto rhs = parseMath(PRECEDENCE_ASSIGN);
 
                 if (!rhs) {
                     PrintParseError("String Concat Dot Assign but no right!");
@@ -678,36 +613,12 @@ namespace DreiZehn {
                 );
                 continue;
             }
-
-#ifdef COMMA_MADNESS
             else if (op.mType == TokenType::Comma) {
                 auto rhs = parseMath(1);
                 if (!rhs) return nullptr;
                 left = std::make_unique<SequenceExpression>(std::move(left), std::move(rhs));
                 continue;
             }
-
-            // else if (op.mType == TokenType::Comma ) {
-            //     if (!left) {
-            //         PrintParseError("SequenceExpression but no left!");
-            //         return nullptr;
-            //     }
-            //     if (left->mNodeType == NodeType::AssignStatement || (left->mNodeType == NodeType::AssignOPStatement))  {
-            //         auto rhs = parseMath(0);
-            //         if (!rhs) {
-            //             PrintParseError("SequenceExpression but no right!");
-            //             return nullptr;
-            //         }
-            //         left = std::make_unique<SequenceExpression>(std::move(left), std::move(rhs));
-            //         continue;
-            //     } else {
-            //         // PrintParseError("SequenceExpression left must be a Assignment");
-            //         unhandledComma = true;
-            //         left->mLineNumber = lineNumber;
-            //         return left;
-            //     }
-            // }
-#endif
 
             auto right = parseMath(precedence + 1);
 

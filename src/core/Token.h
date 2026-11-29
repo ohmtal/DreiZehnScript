@@ -6,7 +6,6 @@
 //-----------------------------------------------------------------------------
 #pragma once
 
-#define COMMA_MADNESS
 
 #include <string>
 
@@ -82,6 +81,7 @@ namespace DreiZehn{
     struct Token {
         TokenType mType;
         std::string mValue;
+        bool mLeadingSpace = false;
     };
 
     bool isMathOperatorType(const Token& op);

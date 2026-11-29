@@ -147,15 +147,18 @@ bool isMathType(const Token& op) {
     || op.mType == TokenType::Assign
     || isInlineMathType(op.mType)
     || isMathAssignOperatorType(op.mType)
-    #ifdef COMMA_MADNESS
     || op.mType == TokenType::Comma
-    #endif
     ;
 }
 
 
 
 bool isContinueToken(const Token& op) {
+
+    // unary
+    if (op.mType == TokenType::Minus || op.mType == TokenType::Not) {
+        return true;
+    }
 
     return op.mType != TokenType::EOFToken
     && op.mType != TokenType::RParen

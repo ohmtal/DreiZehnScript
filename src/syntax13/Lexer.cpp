@@ -11,6 +11,8 @@ namespace DreiZehn {
 // =============================================================================
 TokenVector Lexer::tokenize() {
     TokenVector tokens;
+    bool gotWhiteSpace = false;
+    size_t countNeedle = 0;
     while (peek() != '\0') {
         // ----------------------------------------------------------------
         if (peek() == '\\') {
@@ -23,7 +25,14 @@ TokenVector Lexer::tokenize() {
         if (peek() == '\n') { advance(); tokens.push_back({TokenType::EOLToken, "LINEBREAK"}); continue; }
 
 
-        if (std::isspace(peek())) { advance(); continue; }
+        if (tokens.size() > countNeedle) {
+            tokens.back().mLeadingSpace = gotWhiteSpace;
+            gotWhiteSpace = false;
+            countNeedle = tokens.size();
+        }
+
+        if (std::isspace(peek())) { advance(); gotWhiteSpace = true; continue; }
+
         // ----------------------------------------------------------------
         // ---------- Comment --------------- !isContinueToken ?! ---------
         if (tokens.size() == 0  ||  !isContinueToken(tokens.back()) ) {
@@ -127,12 +136,12 @@ TokenVector Lexer::tokenize() {
 
         // --- Normal number
         if ( std::isdigit(peek()) || (peek() == '.' && std::isdigit(peekNext()))
-            || (peek() == '-' && std::isdigit(peekNext()))
+            // || (peek() == '-' && std::isdigit(peekNext()))
         ) {
             std::string num;
             bool hasDot = false;
             bool hasExponent = false;
-            uint32_t needle = 0;
+            // uint32_t needle = 0;
 
             while (peek() != '\0') {
                 char c = peek();
@@ -147,9 +156,9 @@ TokenVector Lexer::tokenize() {
                 else if (c == 'f' && hasDot && !hasExponent) {
                     advance();
                 }
-                else if (c == '-' && needle == 0) {
-                    num += advance();
-                }
+                // else if (c == '-' && needle == 0) {
+                //     num += advance();
+                // }
                 else if ((c == 'e' || c == 'E') && !hasExponent) {
                     hasExponent = true;
                     num += advance();
@@ -160,7 +169,7 @@ TokenVector Lexer::tokenize() {
                 else {
                     break;
                 }
-                needle++;
+                // needle++;
             }
             tokens.push_back({TokenType::Number, num});
             continue;
@@ -316,8 +325,12 @@ TokenVector Lexer::tokenize() {
         }
 
 
+
         if (peek() == ';' && peekNext() == ';') { advance();/* NOT! advance();*/ tokens.push_back({TokenType::End, ";;"}); continue; }
         if (peek() == ';') { advance(); tokens.push_back({TokenType::Semicolon, ";"}); continue; }
+
+
+
 
         advance(); // skip unknown
     }

@@ -928,9 +928,16 @@ i should have stop at *0.91c* and never touch it again ;)
     - to paren or not to paren this is the question ;) 
     - NOT!:  Like in the function call. accept (,) on for, forRange and forEach 
 
-- [ ] ` print "hello", "world", (-1 *55 -1)` the "-" is still a problem Unary should be a math type! 
-    
-- [ ] COMMA_MADNESS cleanup - looks good so far so i guess: GO!
+- [X] ` print "hello", "world", (-1 *55 -1)` the "-" is still a problem Unary should be a math type! 
+    - [X] remove "-" from TokenType number
+
+- [X] function call with optional () as long we have no whitespace    
+- [X] COMMA_MADNESS cleanup - looks good so far so i guess: GO!
+- [ ] optional () as long we have no whitespace 
+      - [ ] For
+      - [ ] forRange
+      - [ ] forEach
+- [ ] unarry '~' '++' '--' 
 - [ ] '//' not working after define ?! but '#' does
 - [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
 this should be also work with Script function calls. 

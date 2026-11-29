@@ -76,11 +76,7 @@ private:
 
     std::istream* mCurrentCodeStream;
 
-#ifdef COMMA_MADNESS
     bool checkCommaContinue();
-#else
-    bool checkCommaBreak(std::vector<std::unique_ptr<Expression>>& args);
-#endif
 public:
     U32 lineNumber = 0;
 

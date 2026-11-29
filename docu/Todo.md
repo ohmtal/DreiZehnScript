@@ -887,6 +887,10 @@ debug::printAst "scripts/l.13"; run "scripts/l.13"
     - [X] mConstants accept dups - we can save some data here ! 
     - [X] op dup 
 
+- [ ] Added MathFunc to sync Interpreter and ByteCode Math - ByteCode is a bit slower now 
+    .. 1.4sec for test_var! i was at 1.1sec :( - but sync is more imortant!
+    
+    
 - [ ] Interpreter config for HaltOnError and save errors to a list    
     
 ================================================================================

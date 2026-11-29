@@ -26,6 +26,7 @@
 #include <core/BaseObjects.h>
 #include "VM.h"
 #include "core/VectorFunctions.h"
+#include "core/MathFunc.h"
 
 namespace DreiZehn {
     //-----------------------------------------------------------------------------
@@ -291,209 +292,268 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
     // -------------------------------
     handle_OP_LESS: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-
-        if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-            PUSH_STACK(Value(lVal.asFastDouble() < rVal.asFastDouble() ? 1 : 0));
-            DISPATCH();
-        }
-
-
-        if (lVal.isInt() && rVal.isInt()) {
-            PUSH_STACK(Value(lVal.asFastInt() < rVal.asFastInt() ? 1 : 0));
-        } else {
-            PUSH_STACK(Value(lVal.getDouble() < rVal.getDouble() ? 1 : 0));
-        }
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doCompare<TokenType::Less>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        //
+        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
+        //     PUSH_STACK(Value(lVal.asFastDouble() < rVal.asFastDouble() ? 1 : 0));
+        //     DISPATCH();
+        // }
+        //
+        //
+        // if (lVal.isInt() && rVal.isInt()) {
+        //     PUSH_STACK(Value(lVal.asFastInt() < rVal.asFastInt() ? 1 : 0));
+        // } else {
+        //     PUSH_STACK(Value(lVal.getDouble() < rVal.getDouble() ? 1 : 0));
+        // }
+        // DISPATCH();
     }
 
     // -------------------------------------------------------------------------
     handle_OP_LESS_EQUAL: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-
-        if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-             PUSH_STACK(Value(lVal.asFastDouble() <= rVal.asFastDouble() ? 1 : 0));
-              DISPATCH();
-        }
-
-        if (lVal.isInt() && rVal.isInt()) {
-            PUSH_STACK(Value(lVal.asFastInt() <= rVal.asFastInt() ? 1 : 0));
-        } else {
-            PUSH_STACK(Value(lVal.getDouble() <= rVal.getDouble() ? 1 : 0));
-        }
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doCompare<TokenType::LowerEqual>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        //
+        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
+        //      PUSH_STACK(Value(lVal.asFastDouble() <= rVal.asFastDouble() ? 1 : 0));
+        //       DISPATCH();
+        // }
+        //
+        // if (lVal.isInt() && rVal.isInt()) {
+        //     PUSH_STACK(Value(lVal.asFastInt() <= rVal.asFastInt() ? 1 : 0));
+        // } else {
+        //     PUSH_STACK(Value(lVal.getDouble() <= rVal.getDouble() ? 1 : 0));
+        // }
+        // DISPATCH();
     }
 
     // -------------------------------
     handle_OP_GREATER: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-
-        if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-            PUSH_STACK(Value(lVal.asFastDouble() > rVal.asFastDouble() ? 1 : 0));
-            DISPATCH();
-        }
-
-
-        if (lVal.isInt() && rVal.isInt()) {
-            PUSH_STACK(Value(lVal.asFastInt() > rVal.asFastInt() ? 1 : 0));
-        } else {
-            PUSH_STACK(Value(lVal.getDouble() > rVal.getDouble() ? 1 : 0));
-        }
-
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doCompare<TokenType::Greater>(a,b);
         DISPATCH();
+
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        //
+        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
+        //     PUSH_STACK(Value(lVal.asFastDouble() > rVal.asFastDouble() ? 1 : 0));
+        //     DISPATCH();
+        // }
+        //
+        //
+        // if (lVal.isInt() && rVal.isInt()) {
+        //     PUSH_STACK(Value(lVal.asFastInt() > rVal.asFastInt() ? 1 : 0));
+        // } else {
+        //     PUSH_STACK(Value(lVal.getDouble() > rVal.getDouble() ? 1 : 0));
+        // }
+        //
+        // DISPATCH();
     }
 
     // -------------------------------------------------------------------------
     handle_OP_GREATER_EQUAL: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-
-        if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-            PUSH_STACK(Value(lVal.asFastDouble() >= rVal.asFastDouble() ? 1 : 0));
-            DISPATCH();
-        }
-
-        if (lVal.isInt() && rVal.isInt()) {
-            PUSH_STACK(Value(lVal.asFastInt() >= rVal.asFastInt() ? 1 : 0));
-        } else {
-            PUSH_STACK(Value(lVal.getDouble() >= rVal.getDouble() ? 1 : 0));
-        }
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doCompare<TokenType::GreaterEqual>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        //
+        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
+        //     PUSH_STACK(Value(lVal.asFastDouble() >= rVal.asFastDouble() ? 1 : 0));
+        //     DISPATCH();
+        // }
+        //
+        // if (lVal.isInt() && rVal.isInt()) {
+        //     PUSH_STACK(Value(lVal.asFastInt() >= rVal.asFastInt() ? 1 : 0));
+        // } else {
+        //     PUSH_STACK(Value(lVal.getDouble() >= rVal.getDouble() ? 1 : 0));
+        // }
+        // DISPATCH();
     }
 
     // -------------------------------
     handle_OP_EQUAL: {
-
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-
-        if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-            PUSH_STACK(Value(lVal.asFastDouble() == rVal.asFastDouble() ? 1 : 0));
-            DISPATCH();
-        }
-
-        if (lVal.isInt() && rVal.isInt()) {
-            PUSH_STACK(Value(lVal.asFastInt() == rVal.asFastInt() ? 1 : 0));
-            DISPATCH();
-        }
-
-        if (lVal.isObjectPointer() && rVal.isObjectPointer()) {
-            PUSH_STACK (Value(lVal.asPointer() == rVal.asPointer() ? 1 : 0));
-            DISPATCH();
-        }
-
-        if (lVal.isString() && rVal.isString()) {
-            PUSH_STACK (lVal.getStringRef() == rVal.getStringRef());
-            DISPATCH();
-        }
-
-        PUSH_STACK (Value(lVal.getDouble() == rVal.getDouble()));
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doEqual<false>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        //
+        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
+        //     PUSH_STACK(Value(lVal.asFastDouble() == rVal.asFastDouble() ? 1 : 0));
+        //     DISPATCH();
+        // }
+        //
+        // if (lVal.isInt() && rVal.isInt()) {
+        //     PUSH_STACK(Value(lVal.asFastInt() == rVal.asFastInt() ? 1 : 0));
+        //     DISPATCH();
+        // }
+        //
+        // if (lVal.isObjectPointer() && rVal.isObjectPointer()) {
+        //     PUSH_STACK (Value(lVal.asPointer() == rVal.asPointer() ? 1 : 0));
+        //     DISPATCH();
+        // }
+        //
+        // if (lVal.isString() && rVal.isString()) {
+        //     PUSH_STACK (lVal.getStringRef() == rVal.getStringRef());
+        //     DISPATCH();
+        // }
+        //
+        // PUSH_STACK (Value(lVal.getDouble() == rVal.getDouble()));
+        // DISPATCH();
     }
     // -------------------------------
     handle_OP_NOT_EQUAL: {
-
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-
-        if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-            PUSH_STACK(Value(lVal.asFastDouble() != rVal.asFastDouble()));
-            DISPATCH();
-        }
-
-        if (lVal.isInt() && rVal.isInt()) {
-            PUSH_STACK(Value(lVal.asFastInt() != rVal.asFastInt()));
-            DISPATCH();
-        }
-
-        if (lVal.isObjectPointer() && rVal.isObjectPointer()) {
-            PUSH_STACK (Value(lVal.asPointer() != rVal.asPointer()));
-            DISPATCH();
-        }
-
-        if (lVal.isString() && rVal.isString()) {
-            PUSH_STACK (lVal.getStringRef() != rVal.getStringRef());
-            DISPATCH();
-        }
-
-        PUSH_STACK (Value(lVal.getDouble() != rVal.getDouble()));
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doEqual<true>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        //
+        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
+        //     PUSH_STACK(Value(lVal.asFastDouble() != rVal.asFastDouble()));
+        //     DISPATCH();
+        // }
+        //
+        // if (lVal.isInt() && rVal.isInt()) {
+        //     PUSH_STACK(Value(lVal.asFastInt() != rVal.asFastInt()));
+        //     DISPATCH();
+        // }
+        //
+        // if (lVal.isObjectPointer() && rVal.isObjectPointer()) {
+        //     PUSH_STACK (Value(lVal.asPointer() != rVal.asPointer()));
+        //     DISPATCH();
+        // }
+        //
+        // if (lVal.isString() && rVal.isString()) {
+        //     PUSH_STACK (lVal.getStringRef() != rVal.getStringRef());
+        //     DISPATCH();
+        // }
+        //
+        // PUSH_STACK (Value(lVal.getDouble() != rVal.getDouble()));
+        // DISPATCH();
     }
     // // -------------------------------
     handle_OP_BIT_AND: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-        U32 l = lVal.getUInt();
-        U32 r = rVal.getUInt();
-        PUSH_STACK ( Value( l & r) );
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doBitwiseOp<TokenType::BitAnd>(a,b);
         DISPATCH();
+
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        // U32 l = lVal.getUInt();
+        // U32 r = rVal.getUInt();
+        // PUSH_STACK ( Value( l & r) );
+        // DISPATCH();
     }
     // -------------------------------
     handle_OP_BIT_OR: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-        U32 l = lVal.getUInt();
-        U32 r = rVal.getUInt();
-        PUSH_STACK ( Value( l | r) );
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doBitwiseOp<TokenType::BitOr>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        // U32 l = lVal.getUInt();
+        // U32 r = rVal.getUInt();
+        // PUSH_STACK ( Value( l | r) );
+        // DISPATCH();
     }
     // -------------------------------
     handle_OP_BIT_XOR: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-        U32 l = lVal.getUInt();
-        U32 r = rVal.getUInt();
-        PUSH_STACK ( Value( l ^ r) );
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doBitwiseOp<TokenType::BitXOr>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        // U32 l = lVal.getUInt();
+        // U32 r = rVal.getUInt();
+        // PUSH_STACK ( Value( l ^ r) );
+        // DISPATCH();
     }
     // -------------------------------
     handle_OP_SHL: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-        U32 l = lVal.getUInt();
-        U32 r = rVal.getUInt();
-        PUSH_STACK ( Value( l << r) );
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doBitwiseOp<TokenType::SHL>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        // U32 l = lVal.getUInt();
+        // U32 r = rVal.getUInt();
+        // PUSH_STACK ( Value( l << r) );
+        // DISPATCH();
     }
     // -------------------------------
     handle_OP_SHR: {
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-        U32 l = lVal.getUInt();
-        U32 r = rVal.getUInt();
-        PUSH_STACK ( Value( l >> r) );
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doBitwiseOp<TokenType::SHR>(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        // U32 l = lVal.getUInt();
+        // U32 r = rVal.getUInt();
+        // PUSH_STACK ( Value( l >> r) );
+        // DISPATCH();
     }
 
     // -------------------------------
     handle_OP_MODULO: {
-
-        Value rVal = POP_STACK();
-        Value lVal = POP_STACK();
-
-        if (lVal.isDouble() && rVal.isDouble()) {
-            double r = rVal.asFastDouble();
-            if (r == 0.0) {
-                THROW_VM_ERROR(ip, OP_MODULO,"Modulo Division by 0.0!");
-                PUSH_STACK(NumberNullValue);
-            } else {
-                PUSH_STACK(Value(std::fmod(lVal.asFastDouble(), r)));
-            }
-        } else {
-            int64_t l = lVal.getInt64();
-            int64_t r = rVal.getInt64();
-            if (r == 0) {
-                THROW_VM_ERROR(ip, OP_MODULO,"Modulo Division by 0!");
-                PUSH_STACK(NumberNullValue);
-            } else {
-                int64_t res = l % r;
-                PUSH_STACK(Value(static_cast<uint32_t>(res)));
-            }
-        }
+        Value b = POP_STACK();
+        Value& a = PEEK_STACK(0);
+        a = doModulo(a,b);
         DISPATCH();
+
+        // Value rVal = POP_STACK();
+        // Value lVal = POP_STACK();
+        //
+        // if (lVal.isDouble() && rVal.isDouble()) {
+        //     double r = rVal.asFastDouble();
+        //     if (r == 0.0) {
+        //         THROW_VM_ERROR(ip, OP_MODULO,"Modulo Division by 0.0!");
+        //         PUSH_STACK(NumberNullValue);
+        //     } else {
+        //         PUSH_STACK(Value(std::fmod(lVal.asFastDouble(), r)));
+        //     }
+        // } else {
+        //     int64_t l = lVal.getInt64();
+        //     int64_t r = rVal.getInt64();
+        //     if (r == 0) {
+        //         THROW_VM_ERROR(ip, OP_MODULO,"Modulo Division by 0!");
+        //         PUSH_STACK(NumberNullValue);
+        //     } else {
+        //         int64_t res = l % r;
+        //         PUSH_STACK(Value(static_cast<uint32_t>(res)));
+        //     }
+        // }
+        // DISPATCH();
     }
     // -------------------------------------------------------------------------
     // Global variable
@@ -1262,15 +1322,18 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_ADD_LOCAL: {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
-        Value b = POP_STACK();
+        Value& b = PEEK_STACK(0);
         Value& val = mLocals[slot];
-        if (val.isDouble() && b.isDouble()) [[likely]] {
-            val = Value(val.asFastDouble() + b.asFastDouble());
-            PUSH_STACK(val);
-            DISPATCH();
-        }
-        val = Value(val.getDouble() + b.getDouble());
-        PUSH_STACK(val);
+
+        b = val = doFloatMath<TokenType::Plus>(val,b);
+
+        // if (val.isDouble() && b.isDouble()) [[likely]] {
+        //     val = Value(val.asFastDouble() + b.asFastDouble());
+        //     PUSH_STACK(val);
+        //     DISPATCH();
+        // }
+        // val = Value(val.getDouble() + b.getDouble());
+        // PUSH_STACK(val);
         DISPATCH();
     }
     // -------------------------------
@@ -1279,7 +1342,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value b = PEEK_STACK(0);
         if (!varPTR) [[unlikely]] {
             PUSH_STACK(NumberNullValue);
-            THROW_VM_ERROR(ip, OP_INC_PTR, "Invalid variable!!");
+            THROW_VM_ERROR(ip, OP_ASSIGN_PTR, "Invalid variable!!");
             DISPATCH();
         }
         *varPTR = b;
@@ -1288,19 +1351,23 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_ADD_PTR: {
         Value b = POP_STACK();
-        Value* varPTR = POP_STACK().asValuePointer();
-        // if (!varPTR) [[unlikely]] {
-        //     PUSH_STACK(NumberNullValue);
-        //     THROW_VM_ERROR(ip, OP_INC_PTR, "Invalid variable!!");
-        //     DISPATCH();
-        // }
-        if (varPTR->isDouble() && b.isDouble()) [[likely]] {
-            *varPTR = Value(varPTR->asFastDouble() + b.asFastDouble());
-            PUSH_STACK(*varPTR);
+        Value& varVal = PEEK_STACK(0);
+        Value* varPTR = varVal.asValuePointer();
+        if (!varPTR) [[unlikely]] {
+            PUSH_STACK(NumberNullValue);
+            THROW_VM_ERROR(ip, OP_ADD_PTR, "Invalid variable!!");
             DISPATCH();
         }
-        *varPTR = Value(varPTR->getDouble() + b.getDouble());
-        PUSH_STACK(*varPTR);
+
+        varVal = *varPTR = doFloatMath<TokenType::Plus>(*varPTR,b);
+
+        // if (varPTR->isDouble() && b.isDouble()) [[likely]] {
+        //     *varPTR = Value(varPTR->asFastDouble() + b.asFastDouble());
+        //     PUSH_STACK(*varPTR);
+        //     DISPATCH();
+        // }
+        // *varPTR = Value(varPTR->getDouble() + b.getDouble());
+        // PUSH_STACK(*varPTR);
 
 
         DISPATCH();
@@ -1308,67 +1375,81 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_SUB_LOCAL: {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
-        Value b = POP_STACK();
+        Value& b = PEEK_STACK(0);
         Value& val = mLocals[slot];
-        if (val.isDouble() && b.isDouble()) [[likely]] {
-            val = Value(val.asFastDouble() - b.asFastDouble());
-            PUSH_STACK(val);
-            DISPATCH();
-        }
-        val = Value(val.getDouble() - b.getDouble());
-        PUSH_STACK(val);
+
+        b = val = doFloatMath<TokenType::Minus>(val,b);
+
+        // if (val.isDouble() && b.isDouble()) [[likely]] {
+        //     val = Value(val.asFastDouble() - b.asFastDouble());
+        //     PUSH_STACK(val);
+        //     DISPATCH();
+        // }
+        // val = Value(val.getDouble() - b.getDouble());
+        // PUSH_STACK(val);
+
         DISPATCH();
     }
     // -------------------------------
     handle_OP_SUB_PTR: {
         Value b = POP_STACK();
-        Value* varPTR = POP_STACK().asValuePointer();
-        // if (!varPTR) [[unlikely]] {
-        //     PUSH_STACK(NumberNullValue);
-        //     THROW_VM_ERROR(ip, OP_INC_PTR, "Invalid variable!!");
-        //     DISPATCH();
-        // }
-        if (varPTR->isDouble() && b.isDouble()) [[likely]] {
-            *varPTR = Value(varPTR->asFastDouble() - b.asFastDouble());
-            PUSH_STACK(*varPTR);
+        Value& varValue = PEEK_STACK(0);
+        Value* varPTR = varValue.asValuePointer();
+        if (!varPTR) [[unlikely]] {
+            PUSH_STACK(NumberNullValue);
+            THROW_VM_ERROR(ip, OP_SUB_PTR, "Invalid variable!!");
             DISPATCH();
         }
-        *varPTR = Value(varPTR->getDouble() - b.getDouble());
-        PUSH_STACK(*varPTR);
 
+        varValue = *varPTR = doFloatMath<TokenType::Minus>(*varPTR,b);
 
+        // if (varPTR->isDouble() && b.isDouble()) [[likely]] {
+        //     *varPTR = Value(varPTR->asFastDouble() - b.asFastDouble());
+        //     PUSH_STACK(*varPTR);
+        //     DISPATCH();
+        // }
+        // *varPTR = Value(varPTR->getDouble() - b.getDouble());
+        // PUSH_STACK(*varPTR);
         DISPATCH();
     }
     // -------------------------------
     handle_OP_MUL_LOCAL: {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
-        Value b = POP_STACK();
+        Value& b = PEEK_STACK(0);
         Value& val = mLocals[slot];
-        if (val.isDouble() && b.isDouble()) [[likely]] {
-            val = Value(val.asFastDouble() * b.asFastDouble());
-            PUSH_STACK(val);
-            DISPATCH();
-        }
-        val = Value(val.getDouble() * b.getDouble());
-        PUSH_STACK(val);
+
+        b = val = doFloatMath<TokenType::Mul>(val,b);
+
+        // if (val.isDouble() && b.isDouble()) [[likely]] {
+        //     val = Value(val.asFastDouble() * b.asFastDouble());
+        //     PUSH_STACK(val);
+        //     DISPATCH();
+        // }
+        // val = Value(val.getDouble() * b.getDouble());
+        // PUSH_STACK(val);
         DISPATCH();
     }
     // -------------------------------
     handle_OP_MUL_PTR: {
         Value b = POP_STACK();
-        Value* varPTR = POP_STACK().asValuePointer();
-        // if (!varPTR) [[unlikely]] {
-        //     PUSH_STACK(NumberNullValue);
-        //     THROW_VM_ERROR(ip, OP_INC_PTR, "Invalid variable!!");
-        //     DISPATCH();
-        // }
-        if (varPTR->isDouble() && b.isDouble()) [[likely]] {
-            *varPTR = Value(varPTR->asFastDouble() * b.asFastDouble());
-            PUSH_STACK(*varPTR);
+        Value& varVal = PEEK_STACK(0);
+        Value* varPTR = varVal.asValuePointer();
+        if (!varPTR) [[unlikely]] {
+            PUSH_STACK(NumberNullValue);
+            THROW_VM_ERROR(ip, OP_MUL_PTR, "Invalid variable!!");
             DISPATCH();
         }
-        *varPTR = Value(varPTR->getDouble() * b.getDouble());
-        PUSH_STACK(*varPTR);
+
+        varVal = *varPTR = doFloatMath<TokenType::Mul>(*varPTR,b);
+
+
+        // if (varPTR->isDouble() && b.isDouble()) [[likely]] {
+        //     *varPTR = Value(varPTR->asFastDouble() * b.asFastDouble());
+        //     PUSH_STACK(*varPTR);
+        //     DISPATCH();
+        // }
+        // *varPTR = Value(varPTR->getDouble() * b.getDouble());
+        // PUSH_STACK(*varPTR);
 
 
         DISPATCH();
@@ -1376,47 +1457,58 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_DIV_LOCAL: {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
-        Value b = POP_STACK();
+        Value& b = PEEK_STACK(0);
         Value& val = mLocals[slot];
-        // FIXME division by zero
-        if (val.isDouble() && b.isDouble()) [[likely]] {
-            val = Value(val.asFastDouble() / b.asFastDouble());
-            PUSH_STACK(val);
-            DISPATCH();
-        }
-        val = Value(val.getDouble() / b.getDouble());
-        PUSH_STACK(val);
+
+        b = val = doFloatMath<TokenType::Div>(val,b);
+
+        // // FIXME division by zero
+        // if (val.isDouble() && b.isDouble()) [[likely]] {
+        //     val = Value(val.asFastDouble() / b.asFastDouble());
+        //     PUSH_STACK(val);
+        //     DISPATCH();
+        // }
+        // val = Value(val.getDouble() / b.getDouble());
+        // PUSH_STACK(val);
         DISPATCH();
     }
     // -------------------------------
     handle_OP_DIV_PTR: {
         Value b = POP_STACK();
-        Value* varPTR = POP_STACK().asValuePointer();
-        // if (!varPTR) [[unlikely]] {
-        //     PUSH_STACK(NumberNullValue);
-        //     THROW_VM_ERROR(ip, OP_INC_PTR, "Invalid variable!!");
-        //     DISPATCH();
-        // }
-        // FIXME division by zero
-        if (varPTR->isDouble() && b.isDouble()) [[likely]] {
-            *varPTR = Value(varPTR->asFastDouble() / b.asFastDouble());
-            PUSH_STACK(*varPTR);
+        Value& varVal = PEEK_STACK(0);
+        Value* varPTR = varVal.asValuePointer();
+        if (!varPTR) [[unlikely]] {
+            PUSH_STACK(NumberNullValue);
+            THROW_VM_ERROR(ip, OP_DIV_PTR, "Invalid variable!!");
             DISPATCH();
         }
-        *varPTR = Value(varPTR->getDouble() / b.getDouble());
-        PUSH_STACK(*varPTR);
+
+        varVal = *varPTR  = doFloatMath<TokenType::Div>(*varPTR ,b);
+
+
+        // // FIXME division by zero
+        // if (varPTR->isDouble() && b.isDouble()) [[likely]] {
+        //     *varPTR = Value(varPTR->asFastDouble() / b.asFastDouble());
+        //     PUSH_STACK(*varPTR);
+        //     DISPATCH();
+        // }
+        // *varPTR = Value(varPTR->getDouble() / b.getDouble());
+        // PUSH_STACK(*varPTR);
         DISPATCH();
     }
     // -------------------------------
     handle_OP_ADD: {
         Value b = POP_STACK();
-        Value a = POP_STACK();
+        Value& a = PEEK_STACK(0);
 
-        double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        uint64_t result_bits = std::bit_cast<uint64_t>(target_a + target_b);
-        PUSH_STACK(Value(Unsafe{}, result_bits));
+        a = doFloatMath<TokenType::Plus>(a,b);
         DISPATCH();
+
+        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
+        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
+        // uint64_t result_bits = std::bit_cast<uint64_t>(target_a + target_b);
+        // PUSH_STACK(Value(Unsafe{}, result_bits));
+        // DISPATCH();
 
 //         if (a.isDouble() && b.isDouble()) [[likely]]
 //         {
@@ -1440,13 +1532,16 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_SUB: {
         Value b = POP_STACK();
-        Value a = POP_STACK();
+        Value& a = PEEK_STACK(0);
 
-        double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        uint64_t result_bits = std::bit_cast<uint64_t>(target_a - target_b);
-        PUSH_STACK(Value(Unsafe{}, result_bits));
+        a = doFloatMath<TokenType::Minus>(a,b);
         DISPATCH();
+
+        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
+        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
+        // uint64_t result_bits = std::bit_cast<uint64_t>(target_a - target_b);
+        // PUSH_STACK(Value(Unsafe{}, result_bits));
+        // DISPATCH();
 
         // if (a.isDouble() && b.isDouble())  [[likely]] {
         //     PUSH_STACK(Value(a.asFastDouble() - b.asFastDouble()));
@@ -1462,13 +1557,17 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_MUL: {
         Value b = POP_STACK();
-        Value a = POP_STACK();
+        Value& a = PEEK_STACK(0);
 
-        double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        uint64_t result_bits = std::bit_cast<uint64_t>(target_a * target_b);
-        PUSH_STACK(Value(Unsafe{}, result_bits));
+        a = doFloatMath<TokenType::Mul>(a,b);
         DISPATCH();
+
+
+        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
+        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
+        // uint64_t result_bits = std::bit_cast<uint64_t>(target_a * target_b);
+        // PUSH_STACK(Value(Unsafe{}, result_bits));
+        // DISPATCH();
 
         // if (a.isDouble() && b.isDouble())  [[likely]] {
         //     PUSH_STACK(Value(a.asFastDouble() * b.asFastDouble()));
@@ -1489,18 +1588,21 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_DIV: {
         Value b = POP_STACK();
-        Value a = POP_STACK();
+        Value& a = PEEK_STACK(0);
 
-        double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        if (target_b == 0.0) [[unlikely]]  {
-            PUSH_STACK(NumberNullValue);
-            DISPATCH();
-        }
-
-        uint64_t result_bits = std::bit_cast<uint64_t>(target_a / target_b);
-        PUSH_STACK(Value(Unsafe{}, result_bits));
+        a = doFloatMath<TokenType::Div>(a,b);
         DISPATCH();
+
+        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
+        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
+        // if (target_b == 0.0) [[unlikely]]  {
+        //     PUSH_STACK(NumberNullValue);
+        //     DISPATCH();
+        // }
+        //
+        // uint64_t result_bits = std::bit_cast<uint64_t>(target_a / target_b);
+        // PUSH_STACK(Value(Unsafe{}, result_bits));
+        // DISPATCH();
 
         // const bool l_is_double = a.isDouble();
         // const bool r_is_double = b.isDouble();

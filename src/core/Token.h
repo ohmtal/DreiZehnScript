@@ -6,7 +6,7 @@
 //-----------------------------------------------------------------------------
 #pragma once
 
-#define COMMA_MADNESS
+//REMOVE ME AGAIN!!! #define COMMA_MADNESS
 
 #include <string>
 

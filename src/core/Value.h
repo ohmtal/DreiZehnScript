@@ -244,10 +244,10 @@ public:
         }
         if (isDouble() || isString()) {
             double d = getDouble();
-            if (!std::isfinite(d)) {
-                return 0;
-            }
-            return static_cast<int32_t>(d);
+            // if (!std::isfinite(d)) { //TEST is safer but slower ?!
+            //     return 0;
+            // }
+            return static_cast<int32_t>(static_cast<int64_t>(d));
         }
         return 0;
     }

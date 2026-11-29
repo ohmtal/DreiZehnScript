@@ -84,6 +84,7 @@ const char* tokenTypeToString(TokenType type) {
         case TokenType::Define:         return "Define";
         case TokenType::Global:         return "Global";
         case TokenType::Comma:          return "Comma";
+        case TokenType::Tilde:          return "Tilde";
         case TokenType::KeyValue:       return "KeyValue";
         case TokenType::DotDot:         return "DotDot"; //String concat
         case TokenType::DotAssign:      return "DotAssign"; //String concat

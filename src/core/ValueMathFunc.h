@@ -40,6 +40,27 @@ namespace DreiZehn {
         }
     }
     // -------------------------------------------------------------------------
+    // Unary Math
+    // -------------------------------------------------------------------------
+    template<TokenType Op>
+    inline Value doUnAryMath(Value a) {
+        if constexpr (Op == TokenType::Minus) {
+            double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
+            uint64_t result_bits = std::bit_cast<uint64_t>(target_a * -1);
+            return Value(Unsafe{}, result_bits);
+        }
+        else if constexpr (Op == TokenType::Not) {
+            return Value(!a.getBool());
+        }
+        else if constexpr (Op == TokenType::Tilde) {
+            if (a.isInt()) [[likely]] {
+                U32 res = ~(static_cast<uint32_t>(a.asFastInt()));
+                return Value(Unsafe{}, QNAN_MASK | TAG_INT | static_cast<uint64_t>(res));
+            }
+            return Value (~a.getUInt());
+        }
+    }
+    // -------------------------------------------------------------------------
     // Bitwise
     // -------------------------------------------------------------------------
     Value doBitwiseSlow(Value a, Value b, TokenType op);

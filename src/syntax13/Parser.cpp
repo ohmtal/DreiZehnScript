@@ -184,7 +184,9 @@ namespace DreiZehn {
     int Parser::getPrecedence(TokenType type) {
         if (isInlineMathType(type)) return 100;
 
-        if (type == TokenType::Minus|| type == TokenType::Not) return PRECEDENCE_UNARY;
+        if (type == TokenType::Minus
+            || type == TokenType::Not
+            || type == TokenType::Tilde) return PRECEDENCE_UNARY;
 
         if (type == TokenType::Mul || type == TokenType::Div ||
             type == TokenType::Modulo ) return 90;
@@ -326,7 +328,6 @@ namespace DreiZehn {
                 }
                 return std::make_unique<CallExpression>(nameTokenSymbolId, std::move(args));
             } else {
-
                 bool isGlobal = peekOffset(-2).mType == TokenType::Global;
                 if (!isGlobal) {
                     S32 globalRes = parserFrame.guessGlobalVar(*mEnvPtr,nameTokenSymbolId);
@@ -373,11 +374,18 @@ namespace DreiZehn {
                 advance();
                 break;
             }
-            // ~~~~ UnaryMinusExpression ~~~~
+            // ~~~~ UnaryExpression Minus ~~~~
             case TokenType::Minus: {
                 advance(); // eat '-'
                 auto expr = parseMath(PRECEDENCE_UNARY);
-                return std::make_unique<UnaryMinusExpression>(std::move(expr));
+                return std::make_unique<UnaryExpression>(std::move(expr), TokenType::Minus);
+                break;
+            }
+            // ~~~~ UnaryExpression Tilde ~~~~
+            case TokenType::Tilde: {
+                advance(); // eat '-'
+                auto expr = parseMath(PRECEDENCE_UNARY);
+                return std::make_unique<UnaryExpression>(std::move(expr), TokenType::Tilde);
                 break;
             }
             // ~~~~ LParen ~~~~~~
@@ -436,7 +444,7 @@ namespace DreiZehn {
             case TokenType::Not: {
                 advance(); //eat Not
                 auto expr = parseMath(PRECEDENCE_UNARY);
-                return std::make_unique<BinarySingleRightOpExpression>( TokenType::Not, std::move(expr));
+                return std::make_unique<UnaryExpression>(std::move(expr), TokenType::Not);
             }
             case TokenType::Number: {
                 Token t = advance();
@@ -449,15 +457,16 @@ namespace DreiZehn {
             case TokenType::BitAnd:  {
                 Token t = advance();
                 auto expr = parsePrimary();
-                if (!expr || (expr.get()->mNodeType != NodeType::LocalVariableExpression &&
-                    expr.get()->mNodeType != NodeType::GlobalVariableExpression &&
-                    expr.get()->mNodeType != NodeType::ObjectFieldExpression)
-                ) {
+                if (!expr || (expr.get()->mNodeType != NodeType::LocalVariableExpression
+                    && expr.get()->mNodeType != NodeType::GlobalVariableExpression
+                    && expr.get()->mNodeType != NodeType::ObjectFieldExpression
+                    // && expr.get()->mNodeType != NodeType::CallExpression
+                ) ) {
                     PrintParseError("Get by Reference (&) need a Variable!");
                     return nullptr;
                 }
 
-                return std::make_unique<VariableReferenceExpression>(std::move(expr));
+                return std::make_unique<ReferenceExpression>(std::move(expr));
             }
             case TokenType::Mul: {
                 Token t = advance();
@@ -470,7 +479,7 @@ namespace DreiZehn {
                     return nullptr;
                 }
 
-                return std::make_unique<VariablePointerExpression>(std::move(expr));
+                return std::make_unique<PointerExpression>(std::move(expr));
             }
             case  TokenType::Identifier: {
                 return parsePostFix( parseIdentifier() ) ;
@@ -508,14 +517,12 @@ namespace DreiZehn {
                 continue;
             }
 
-
             int precedence = getPrecedence(op.mType);
 
             if (precedence < minPrecedence) {
                 break;
             }
             advance();
-
 
 
             if (op.mType == TokenType::Assign) {
@@ -566,12 +573,23 @@ namespace DreiZehn {
             }
             else if (isInlineMathType(op.mType)) {
                 if (!left) {
-                    PrintParseError("Inline OP but no Expression!");
-                    return nullptr;
+                    // wenn we have no left we maybe have a right! for ++
+
+                    left = parseMath(PRECEDENCE_ASSIGN);
+
+                    if (!left) {
+                        PrintParseError("Inline OP but no Expression!");
+                        return nullptr;
+                    }
+
+                    left = std::make_unique<BinaryInlineExpression>(
+                        std::move(left),op.mType, true );
+
+                } else {
+                    left = std::make_unique<BinaryInlineExpression>(
+                        std::move(left),op.mType, false );
+
                 }
-                left = std::make_unique<BinaryInlineExpression>(
-                    std::move(left),op.mType
-                );
                 continue;
             }
             else if (op.mType == TokenType::KeyValue) {

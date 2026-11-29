@@ -938,12 +938,25 @@ i should have stop at *0.91c* and never touch it again ;)
       - [X] For
       - [X] forRange
       - [X] forEach
-      - [X] method calls  
-- [ ] unarry '~' '++' '--' 
-- [ ] '//' not working after define ?! but '#' does
+      - [X] method calls 
+      
+- [X] unarry 
+    - [X] '~' 
+    - [X] '++'/'--' ==> print ++4  ==> use print as left so it must be: `print (++4)` or `print((++a))`
+        - [X] ByteCode : 2 new Opcodes : OP_UNARY_INC_LOCAL, OP_UNARY_INC_PTR
+        - [X] Interpreter:
+            - [X] handles `a++` as `++a`
+    
+- [~] No error on: `if (false) prunt jji;;`  when it's used before - looks like a variable is added ?! 
+        ==>  varRegister = parserFrame.insertLocalVar(nameTokenSymbolId);
+        i dont want changes this - i give a warning once.  
+        
+- [X] '//' not working after define ?! but '#' does
+
 - [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
 this should be also work with Script function calls. 
 
+- [ ] missing assign ops `|=` `&=` `^=` `%=` `>>=` `<<=` 
 
     
 - [ ] Interpreter config for HaltOnError and save errors to a list 
@@ -992,7 +1005,7 @@ this should be also work with Script function calls.
     
 
 
-- [ ] missing assign ops `|=` `&=` `^=` `%=` `>>=` `<<=` 
+
 
 - [ ] think about adding parent to calls with comma separated parameters this would 
     enable multi line and lamda calls - add a new syntax folder and switch to it ? 

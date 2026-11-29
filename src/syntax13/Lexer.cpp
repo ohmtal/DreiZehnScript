@@ -36,10 +36,7 @@ TokenVector Lexer::tokenize() {
         // ----------------------------------------------------------------
         // ---------- Comment --------------- !isContinueToken ?! ---------
         if (tokens.size() == 0  ||  !isContinueToken(tokens.back()) ) {
-            if (
-                (peek() == '-' && peekNext() == '-' ) ||
-                (peek() == '/' && peekNext() == '/' )
-            ) {
+            if (peek() == '-' && peekNext() == '-' ) {
                 advance();advance(); //eat 2
                 while ( peek() != '\0') {
                     if (peek() == '\n' ) {
@@ -51,6 +48,18 @@ TokenVector Lexer::tokenize() {
                 }
                 continue;
             }
+        }
+        if ( (peek() == '/' && peekNext() == '/' ) ) {
+            advance();advance(); //eat 2
+            while ( peek() != '\0') {
+                if (peek() == '\n' ) {
+                    advance();
+                    tokens.push_back({TokenType::EOLToken, "\n"});
+                    break; //end of line
+                }
+                advance();
+            }
+            continue;
         }
         // ----------------------------------------------------------------
         if (peek() == '.' && peekNext() == '.') { advance();advance(); tokens.push_back({TokenType::DotDot, ".."}); continue; }
@@ -85,6 +94,7 @@ TokenVector Lexer::tokenize() {
         if (peek() == '(') { advance(); tokens.push_back({TokenType::LParen, "("}); continue; }
         if (peek() == ')') { advance(); tokens.push_back({TokenType::RParen, ")"}); continue; }
         if (peek() == '+') { advance(); tokens.push_back({TokenType::Plus, "+"}); continue; }
+        if (peek() == '-') { advance(); tokens.push_back({TokenType::Minus, "-"}); continue; }
         if (peek() == '*') { advance(); tokens.push_back({TokenType::Mul,   "*"}); continue; }
         if (peek() == '/') { advance(); tokens.push_back({TokenType::Div,   "/"}); continue; }
 
@@ -176,8 +186,6 @@ TokenVector Lexer::tokenize() {
         }
 
 
-        // minus after number
-        if (peek() == '-') { advance(); tokens.push_back({TokenType::Minus, "-"}); continue; }
 
         if (peek() == '.') { advance(); tokens.push_back({TokenType::Dot, "."}); continue; }
 
@@ -236,6 +244,7 @@ TokenVector Lexer::tokenize() {
         if (peek() == '?') { advance(); tokens.push_back({TokenType::Question, "?"}); continue; }
         if (peek() == ':') { advance(); tokens.push_back({TokenType::Colon, ":"}); continue; }
         if (peek() == ',') { advance(); tokens.push_back({TokenType::Comma, ","}); continue; }
+        if (peek() == '~') { advance(); tokens.push_back({TokenType::Tilde, "~"}); continue; }
 
         // ----------------------------------------------------------------
         // StringLiteral

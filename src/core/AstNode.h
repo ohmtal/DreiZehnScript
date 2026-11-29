@@ -39,8 +39,8 @@ enum class NodeType {
     ValueExpression,
     LocalVariableExpression,
     GlobalVariableExpression,
-    VariableReferenceExpression,
-    VariablePointerExpression,
+    ReferenceExpression,
+    PointerExpression,
     ArrayVariableExpression,
     CallExpression,
     MethodExpression,
@@ -82,8 +82,8 @@ constexpr const char* NodeTypeToString(NodeType type) {
         case NodeType::ValueExpression:         return "ValueExpression";
         case NodeType::LocalVariableExpression:      return "LocalVariableExpression";
         case NodeType::GlobalVariableExpression:      return "GlobalVariableExpression";
-        case NodeType::VariableReferenceExpression:      return "VariableReferenceExpression";
-        case NodeType::VariablePointerExpression:      return "VariablePointerExpression";
+        case NodeType::ReferenceExpression:      return "ReferenceExpression (&)";
+        case NodeType::PointerExpression:        return "PointerExpression (*)";
         case NodeType::ArrayVariableExpression:   return "ArrayVariableExpression";
         case NodeType::CallExpression:          return "CallExpression";
         case NodeType::MethodExpression:        return "MethodExpression";
@@ -313,13 +313,13 @@ struct GlobalVariableExpression : public Expression {
 };
 
 
-// VariableReferenceExpression  (&foo)----------------------------------------------------------
-struct VariableReferenceExpression : public Expression {
+// eferenceExpression  (&foo)----------------------------------------------------------
+struct ReferenceExpression : public Expression {
      std::unique_ptr<Expression> mVarExpr;
 
-    VariableReferenceExpression(std::unique_ptr<Expression> varExpr)
+    ReferenceExpression(std::unique_ptr<Expression> varExpr)
     : mVarExpr(std::move(varExpr)) {
-        mNodeType  = NodeType::VariableReferenceExpression;
+        mNodeType  = NodeType::ReferenceExpression;
     }
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
@@ -330,15 +330,15 @@ struct VariableReferenceExpression : public Expression {
 
 };
 
-// VariablePointerExpression  (*fooptr)----------------------------------------------------------
-struct VariablePointerExpression : public Expression {
+// PointerExpression  (*fooptr)----------------------------------------------------------
+struct PointerExpression : public Expression {
     std::unique_ptr<Expression> mVarExpr;
 
     Value* mCachedPtr = nullptr;
 
-    VariablePointerExpression(std::unique_ptr<Expression> varExpr)
+    PointerExpression(std::unique_ptr<Expression> varExpr)
     : mVarExpr(std::move(varExpr)) {
-        mNodeType  = NodeType::VariablePointerExpression;
+        mNodeType  = NodeType::PointerExpression;
     }
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
@@ -483,20 +483,20 @@ struct BinaryAndOrExpression : public Expression {
 };
 // BinarySingleRightOpExpression  ----------------------------------------------
 // used for Not
-struct BinarySingleRightOpExpression : public Expression {
-
-    TokenType mOp;
-    std::unique_ptr<Expression> mRight;
-
-    BinarySingleRightOpExpression( TokenType o, std::unique_ptr<Expression> r)
-    :  mOp(o), mRight(std::move(r)) {
-        mNodeType  = NodeType::BinaryExpression;
-    }
-
-    Value evaluate(Environment& env) override;
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
-};
+// struct BinarySingleRightOpExpression : public Expression {
+//
+//     TokenType mOp;
+//     std::unique_ptr<Expression> mRight;
+//
+//     BinarySingleRightOpExpression( TokenType o, std::unique_ptr<Expression> r)
+//     :  mOp(o), mRight(std::move(r)) {
+//         mNodeType  = NodeType::BinaryExpression;
+//     }
+//
+//     Value evaluate(Environment& env) override;
+//     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+//
+// };
 // BinaryOP --------------------------------------------------------------------
 struct BinaryOpExpression : public Expression {
     std::unique_ptr<Expression> mLeft;
@@ -516,9 +516,10 @@ struct BinaryOpExpression : public Expression {
 struct BinaryInlineExpression : public Expression {
     std::unique_ptr<Expression> mExpr;
     TokenType mOp;
+    bool mIsUnary;
 
-    BinaryInlineExpression(std::unique_ptr<Expression> expr, TokenType o)
-    :  mExpr(std::move(expr)), mOp(o) {
+    BinaryInlineExpression(std::unique_ptr<Expression> expr, TokenType o , bool isUnary)
+    :  mExpr(std::move(expr)), mOp(o), mIsUnary(isUnary) {
         mNodeType  = NodeType::BinaryInlineExpression;
     }
     Value evaluate(Environment& env) override;
@@ -573,11 +574,12 @@ struct TernaryExpression : public Expression {
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
 };
-// UnaryMinusExpression -----------------------------------------------------------
-struct UnaryMinusExpression : public Expression {
+// UnaryExpression -----------------------------------------------------------
+struct UnaryExpression : public Expression {
+    TokenType mUnaryOp;
     std::unique_ptr<Expression> mExpr;
 
-    UnaryMinusExpression( std::unique_ptr<Expression> expr) : mExpr(std::move(expr)) { }
+    UnaryExpression( std::unique_ptr<Expression> expr, const TokenType op) : mExpr(std::move(expr)), mUnaryOp(op) { }
 
     Value evaluate(Environment& env) override;
 

@@ -360,19 +360,19 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // VariableReferenceExpression
     // -------------------------------------------------------------------------
-    Value VariableReferenceExpression::evaluate(Environment& env) {
+    Value ReferenceExpression::evaluate(Environment& env) {
         if (!mVarExpr) return Value();
         Value* varValuePtr = mVarExpr->evaluatePtr(env);
         return Value(varValuePtr);
     }
     // -------------------------
-    Value* VariableReferenceExpression::evaluatePtr(Environment& env) {
+    Value* ReferenceExpression::evaluatePtr(Environment& env) {
         if (!mVarExpr) return nullptr;
         return mVarExpr->evaluatePtr(env);
     }
 
     // -------------------------
-    bool VariableReferenceExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    bool ReferenceExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr) {
             PrintASTCompileError( env, this, "bytecode compile missing Variable");
             return false;;
@@ -381,7 +381,7 @@ namespace DreiZehn {
         return true;
     }
     // -------------------------
-    bool VariableReferenceExpression::compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    bool ReferenceExpression::compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr) {
             PrintASTCompileError( env, this, "bytecode compileAssignment missing Variable");
             return false;
@@ -391,7 +391,7 @@ namespace DreiZehn {
         return false;
     }
     // -------------------------
-    bool VariableReferenceExpression::compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    bool ReferenceExpression::compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr) {
             PrintASTCompileError( env, this, "bytecode compilePtr missing Variable");
             return false;
@@ -402,7 +402,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // VariablePointerExpression
     // -------------------------------------------------------------------------
-    Value VariablePointerExpression::evaluate(Environment& env) {
+    Value PointerExpression::evaluate(Environment& env) {
 
         Value* varValuePtr = this->evaluatePtr(env);
 
@@ -412,7 +412,7 @@ namespace DreiZehn {
         return Value();
     }
     // -------------------------
-    Value* VariablePointerExpression::evaluatePtr(Environment& env) {
+    Value* PointerExpression::evaluatePtr(Environment& env) {
         if (!mVarExpr) return nullptr;
 
         if (!mCachedPtr) mCachedPtr = mVarExpr->evaluatePtr(env);
@@ -424,7 +424,7 @@ namespace DreiZehn {
         return nullptr;
     }
     // -------------------------
-    bool VariablePointerExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    bool PointerExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (requestType == ValueType::NONE) {
             PrintASTCompileError( env, this,"need a request!");
             return false;
@@ -440,7 +440,7 @@ namespace DreiZehn {
         return true;
     }
     // -------------------------
-    bool VariablePointerExpression::compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    bool PointerExpression::compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr) {
             PrintASTCompileError( env, this, "bytecode compileAssignment missing Variable");
             return false;
@@ -454,7 +454,7 @@ namespace DreiZehn {
         return true;
     }
     // -------------------------
-    bool VariablePointerExpression::compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    bool PointerExpression::compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
         if (!mVarExpr) {
             PrintASTCompileError( env, this, "bytecode compilePtr missing Variable");
@@ -1240,14 +1240,9 @@ namespace DreiZehn {
 
     // --------
     bool BinaryOpExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
-        // bool unary = false;
         if (requestType == ValueType::NONE) {
-            // if (mOp != TokenType::Minus) {
-                PrintASTCompileError( env, this, "Invalid calculation: If you want to add a '-' Value encapsulate it like (-1).");
+                PrintASTCompileError( env, this, "Invalid calculation request set.");
                 return false;
-            // }
-            // unary hack
-            // unary = true;
         }
 
 
@@ -1282,67 +1277,35 @@ namespace DreiZehn {
         }
 
         if (valPtr->isInt()) [[likely]] {
-            int32_t val = valPtr->asFastInt();
+            Value prevVal = *valPtr;
+            S32 val = prevVal.asFastInt();
             if (mOp == TokenType::PlusPlus) {
                 val++;
             } else if (mOp == TokenType::MinusMinus) {
                 val--;
             }
             *valPtr = Value(val);
-            // return *valPtr;
-            return Value(val);
+            if (mIsUnary) return *valPtr;
+            else return prevVal;
         }
 
         if (valPtr->isDouble()) {
-            double val = valPtr->asFastDouble();
+            Value prevVal = *valPtr;
+            double val = prevVal.asFastDouble();
             if (mOp == TokenType::PlusPlus) {
                 val += 1.0;
             } else if (mOp == TokenType::MinusMinus) {
                 val -= 1.0;
             }
             *valPtr = Value(val);
-            // return *valPtr;
-            return Value(val);
+            if (mIsUnary) return *valPtr;
+            else return prevVal;
         }
 
         PrintAstRuntimeError( env, this,"Invalid type for increment/decrement operator!");
         return Value();
     }
 
-    // Value BinaryInlineExpression::evaluate(Environment& env)  {
-    //
-    //     Value * valPtr = mExpr->evaluatePtr(env);
-    //
-    //
-    //     if ( !valPtr  ) {
-    //         Tools::PrintParseError("variable is missing or invalid");
-    //         return Value();
-    //     }
-    //
-    //     if (valPtr->isInt() ) {
-    //         int32_t lCurInt = valPtr->asInt();
-    //         switch (mOp) {
-    //             case TokenType::PlusPlus: lCurInt++; break;
-    //             case TokenType::MinusMinus: lCurInt--; break;
-    //             default: break;
-    //         }
-    //         *valPtr = Value(lCurInt);
-    //         return *valPtr;
-    //     } else  { // must be a Double!
-    //         double lCurDouble = valPtr->getDouble();
-    //         switch (mOp) {
-    //             case TokenType::PlusPlus: lCurDouble += 1.0 ; break;
-    //             case TokenType::MinusMinus: lCurDouble -= 1.0 ; break;
-    //             default: break;
-    //         }
-    //         *valPtr = Value(lCurDouble);
-    //         return *valPtr;
-    //     }
-    //
-    //
-    //     return Value();
-    //
-    // }
     // ---------------------
     bool BinaryInlineExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (!mExpr) return false;
@@ -1361,7 +1324,9 @@ namespace DreiZehn {
                 return true; // do not stop!
             }
 
-            chunk.emitOP(OP_INC_LOCAL);
+            if (mIsUnary) chunk.emitOP(OP_UNARY_INC_LOCAL);
+            else chunk.emitOP(OP_INC_LOCAL);
+
             chunk.emit(localSlot);
             chunk.emitS32(inc);
 
@@ -1372,32 +1337,31 @@ namespace DreiZehn {
         }
 
         // load var pointer
-        // FIXME FALLBACK
         if (mExpr->compilePtr(env,chunk,scope,ValueType::ANY)) {
-            chunk.emitOP(OP_INC_PTR);
+            if (mIsUnary) chunk.emitOP(OP_UNARY_INC_PTR);
+            else chunk.emitOP(OP_INC_PTR);
             chunk.emitS32(inc);
             if (requestType == ValueType::NONE) {
                 chunk.emitOP(OP_POP_STACK);
             }
             return true;
         } else {
-
-            // load left
-            if (!mExpr->compile(env,chunk,scope,ValueType::ANY)) return false;
-            // PUSH INC
-            chunk.emitOP(OP_PUSH_VALUE);
-            chunk.emitValue(Value(inc));
-            // ADD INC
-            chunk.emitOP(OP_ADD);
-            // SAVE VAR
-            if (!mExpr->compileAssignment(env,chunk,scope, requestType)) return false;
-            return true;
+            PrintASTCompileError(env,this, "Inline Operation unable to handle variable type.");
+            return false;
+            // // load left
+            // if (!mExpr->compile(env,chunk,scope,ValueType::ANY)) return false;
+            // // PUSH INC
+            // chunk.emitOP(OP_PUSH_VALUE);
+            // chunk.emitValue(Value(inc));
+            // // ADD INC
+            // chunk.emitOP(OP_ADD);
+            // // SAVE VAR
+            // if (!mExpr->compileAssignment(env,chunk,scope, requestType)) return false;
+            // return true;
         }
-
-
-
-
     }
+    // -------------------------------------------------------------------------
+    // And Or
     // -------------------------------------------------------------------------
     Value BinaryAndOrExpression::evaluate(Environment& env)  {
         if (!mLeft.get() || !mRight.get()) {
@@ -1696,27 +1660,26 @@ namespace DreiZehn {
         return NumberNullValue;
     }
     // -------------------------------------------------------------------------
-
-    Value BinarySingleRightOpExpression::evaluate(Environment& env)  {
-        if (!mRight) {
-            PrintAstRuntimeError( env, this,"Not missing right.");
-            return NumberNullValue;
-        }
-        Value rVal = mRight->evaluate(env);
-        return Value(!rVal.getBool());
-    }
-    bool BinarySingleRightOpExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
-        if (requestType == ValueType::NONE) {
-            PrintASTCompileError( env, this,"Expression without a request!");
-            return false;
-        }
-        if (!mRight) return false;
-
-        if (!mRight->compile(env,chunk,scope,requestType)) return false;
-        chunk.emitOP(OP_NOT);
-
-        return true;
-    }
+    // // Value BinarySingleRightOpExpression::evaluate(Environment& env)  {
+    // //     if (!mRight) {
+    // //         PrintAstRuntimeError( env, this,"Not missing right.");
+    // //         return NumberNullValue;
+    // //     }
+    // //     Value rVal = mRight->evaluate(env);
+    // //     return Value(!rVal.getBool());
+    // // }
+    // // bool BinarySingleRightOpExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    // //     if (requestType == ValueType::NONE) {
+    // //         PrintASTCompileError( env, this,"Expression without a request!");
+    // //         return false;
+    // //     }
+    // //     if (!mRight) return false;
+    // //
+    // //     if (!mRight->compile(env,chunk,scope,requestType)) return false;
+    // //     chunk.emitOP(OP_NOT);
+    // //
+    // //     return true;
+    // // }
 
     // -------------------------------------------------------------------------
     // STATEMENTS execute
@@ -1932,26 +1895,41 @@ namespace DreiZehn {
         return true;
     }
     // -------------------------------------------------------------------------
-    // UnaryMinusExpression
+    // UnaryExpression
     // -------------------------------------------------------------------------
-    Value UnaryMinusExpression::evaluate(Environment& env) {
-        if (!mExpr) return NumberNullValue;
+    Value UnaryExpression::evaluate(Environment& env) {
+        if (!mExpr) return NaNValue;
+
         Value v = mExpr->evaluate(env);
-        if (v.isInt()) return Value(v.asFastInt() * -1);
-        if (v.isDouble()) return Value(v.asFastDouble() * -1);
-        env.PrintRuntimeError( "Pointer Minus Operation not allowed!");
-        return v;
+        switch(mUnaryOp) {
+            case TokenType::Minus: return doUnAryMath<TokenType::Minus>(v);
+            case TokenType::Not:   return doUnAryMath<TokenType::Not>(v);
+            case TokenType::Tilde: return doUnAryMath<TokenType::Tilde>(v);
+            default: return NaNValue;
+        }
     }
-    bool UnaryMinusExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    bool UnaryExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (requestType == ValueType::NONE) {
-            PrintASTCompileError( env, this,"Minus Expression without a request!");
+            PrintASTCompileError( env, this,"UnaryExpression Expression without a request!");
             return false;
         }
         if (!mExpr) return false;
         if (!mExpr->compile(env,chunk,scope,requestType)) return false;
-        chunk.emitOP(OP_PUSH_VALUE);
-        chunk.emitValue(Value(-1));
-        chunk.emitOP(OP_MUL);
+        switch(mUnaryOp) {
+            case TokenType::Minus: {
+                chunk.emitOP(OP_PUSH_VALUE);
+                chunk.emitValue(Value(-1));
+                chunk.emitOP(OP_MUL);
+            }
+            case TokenType::Not: {
+                chunk.emit(OP_NOT);
+                return true;
+            }
+            default: {
+                PrintASTCompileError( env, this,"Unknown UnaryExpression!");
+                return false;
+            }
+        }
 
         return true;
     }

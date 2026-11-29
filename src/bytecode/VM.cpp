@@ -1326,6 +1326,45 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
+    handle_OP_UNARY_INC_LOCAL: {
+        U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
+        S32 inc = ADVANCE_S32();
+
+        Value& val = mLocals[slot];
+
+        if (val.isInt()) [[likely]] {
+            val = Value(val.asFastInt() + inc);
+            PUSH_STACK(val);
+            DISPATCH();
+        }
+
+        val = Value(val.getInt() + inc);
+        PUSH_STACK(val);
+
+        DISPATCH();
+    }
+    // -------------------------------
+    handle_OP_UNARY_INC_PTR: {
+        S32 inc = ADVANCE_S32();
+
+        Value* varPTR = POP_STACK().asValuePointer();
+        if (!varPTR) [[unlikely]] {
+            PUSH_STACK(NumberNullValue);
+            THROW_VM_ERROR(ip, OP_UNARY_INC_PTR, "Invalid variable!!");
+            DISPATCH();
+        }
+
+        if (varPTR->isInt()) [[likely]] {
+            *varPTR = Value(varPTR->asFastInt() + inc);
+            PUSH_STACK(*varPTR);
+            DISPATCH();
+        }
+
+        *varPTR = Value(varPTR->getInt() + inc);
+        PUSH_STACK(*varPTR);
+        DISPATCH();
+    }
+    // -------------------------------
     handle_OP_ADD_LOCAL: {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         Value& b = PEEK_STACK(0);

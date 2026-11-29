@@ -63,6 +63,7 @@ namespace DreiZehn{
         , Global
 
         , Comma
+        , Tilde
 
         , DotDot
         , DotAssign

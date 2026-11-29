@@ -919,6 +919,17 @@ i should have stop at *0.91c* and never touch it again ;)
     but then i cant access the root locals in console. 
     - ok i stop now :P 
     
+
+- BAD or GOOD? : functioncall fail now:   item["vec"] = Vector::new (math::randomf * 2.0 - 1.0) (math::randomf * 2.0 - 1.0)
+    - i could use `  item["vec"] = Vector::new (math::randomf * 2.0 - 1.0, math::randomf * 2.0 - 1.0)`
+    and i like this more so i keep it  - this means CHECK all written script ^^ 
+    - reverted again .. need to fiddle more ! =>   `c = MiniFB::color (math::random 150 255) (math::random 150 255) (math::random 150 255)`
+        - when i check for LParen here it becomes "required" !
+    - to paren or not to paren this is the question ;) 
+    - NOT!:  Like in the function call. accept (,) on for, forRange and forEach 
+
+- [ ] ` print "hello", "world", (-1 *55 -1)` the "-" is still a problem Unary should be a math type! 
+    
 - [ ] COMMA_MADNESS cleanup - looks good so far so i guess: GO!
 - [ ] '//' not working after define ?! but '#' does
 - [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)

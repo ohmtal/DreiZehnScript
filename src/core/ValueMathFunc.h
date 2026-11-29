@@ -59,6 +59,8 @@ namespace DreiZehn {
             }
             return Value (~a.getUInt());
         }
+        // unhandled!
+        return NaNValue;
     }
     // -------------------------------------------------------------------------
     // Bitwise

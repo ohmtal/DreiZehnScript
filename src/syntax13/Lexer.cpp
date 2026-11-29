@@ -94,7 +94,6 @@ TokenVector Lexer::tokenize() {
         if (peek() == '(') { advance(); tokens.push_back({TokenType::LParen, "("}); continue; }
         if (peek() == ')') { advance(); tokens.push_back({TokenType::RParen, ")"}); continue; }
         if (peek() == '+') { advance(); tokens.push_back({TokenType::Plus, "+"}); continue; }
-        if (peek() == '-') { advance(); tokens.push_back({TokenType::Minus, "-"}); continue; }
         if (peek() == '*') { advance(); tokens.push_back({TokenType::Mul,   "*"}); continue; }
         if (peek() == '/') { advance(); tokens.push_back({TokenType::Div,   "/"}); continue; }
 
@@ -186,7 +185,8 @@ TokenVector Lexer::tokenize() {
         }
 
 
-
+        //do not move this again !!!
+        if (peek() == '-') { advance(); tokens.push_back({TokenType::Minus, "-"}); continue; }
         if (peek() == '.') { advance(); tokens.push_back({TokenType::Dot, "."}); continue; }
 
         // ----------------------------------------------------------------

@@ -140,9 +140,9 @@ if Init
 
 
         SDL_RenderPresent Renderer
---         SDL_Delay 16
+         SDL_Delay 10
 
---         if core::breath == false; break; end
+         if core::breath == false; break; end
     end
 end
 

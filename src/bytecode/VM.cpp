@@ -1680,8 +1680,17 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     // -------------------------------
     handle_OP_NOT: {
-        Value a = POP_STACK();
-        PUSH_STACK(Value(!a.getBool()));
+        // Value a = POP_STACK();
+        // PUSH_STACK(Value(!a.getBool()));
+        Value& a = PEEK_STACK(0);
+        a = doUnAryMath<TokenType::Not>(a);
+        DISPATCH();
+
+    }
+    // -------------------------------
+    handle_OP_BIT_NOT: {
+        Value& a = PEEK_STACK(0);
+        a = doUnAryMath<TokenType::Tilde>(a);
         DISPATCH();
     }
     // -------------------------------

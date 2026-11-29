@@ -460,7 +460,7 @@ namespace DreiZehn {
                 if (!expr || (expr.get()->mNodeType != NodeType::LocalVariableExpression
                     && expr.get()->mNodeType != NodeType::GlobalVariableExpression
                     && expr.get()->mNodeType != NodeType::ObjectFieldExpression
-                    // && expr.get()->mNodeType != NodeType::CallExpression
+                    //TODO && expr.get()->mNodeType != NodeType::CallExpression
                 ) ) {
                     PrintParseError("Get by Reference (&) need a Variable!");
                     return nullptr;

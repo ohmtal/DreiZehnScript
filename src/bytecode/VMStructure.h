@@ -96,6 +96,7 @@ X(OP_LOOP_INCREMENT_JUMP,      3, "increment loop and jump") \
 X(OP_MUL,                      0, "multiplication") \
 X(OP_DIV,                      0, "division") \
 X(OP_NOT,                      0, "logical NOT") \
+X(OP_BIT_NOT,                  0, "bitwise NOT") \
 X(OP_FOR_RANGE,                2, "for range loop") \
 X(OP_FOR_STEP_INIT,            3, "initialize for step loop") \
 X(OP_FOR_EACH_INIT,            2, "initialize foreach loop") \

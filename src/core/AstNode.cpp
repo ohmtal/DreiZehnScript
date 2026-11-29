@@ -1920,9 +1920,14 @@ namespace DreiZehn {
                 chunk.emitOP(OP_PUSH_VALUE);
                 chunk.emitValue(Value(-1));
                 chunk.emitOP(OP_MUL);
+                return true;
             }
             case TokenType::Not: {
                 chunk.emit(OP_NOT);
+                return true;
+            }
+            case TokenType::Tilde: {
+                chunk.emit(OP_BIT_NOT);
                 return true;
             }
             default: {

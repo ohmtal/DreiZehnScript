@@ -946,12 +946,30 @@ i should have stop at *0.91c* and never touch it again ;)
         - [X] ByteCode : 2 new Opcodes : OP_UNARY_INC_LOCAL, OP_UNARY_INC_PTR
         - [X] Interpreter:
             - [X] handles `a++` as `++a`
+        ==> I just tested ElfScript also handle a++ as unaray so it `%a=0; print(%a++);` print `1` wrong!
+            Also Auteria does so it's a feature? 
     
 - [~] No error on: `if (false) prunt jji;;`  when it's used before - looks like a variable is added ?! 
         ==>  varRegister = parserFrame.insertLocalVar(nameTokenSymbolId);
         i dont want changes this - i give a warning once.  
         
 - [X] '//' not working after define ?! but '#' does
+
+- short test_var check => 1.124u 0.003s 0:01.12 100.0% :: PASSED but still 44ms gap
+
+- [X] BUG HolyCow starting Starfield runs a loop and open windows until i kill it!
+    - if: is working 
+    - fail: `Points->fill STAR_COUNT (Vector3::new)`
+    - lol i moved the '-' Minus in Lexer - bad idea
+    
+- [X] ByteCode: Minus Again Starfield have no neg value and start at the middle of the screen
+    - [X] Minus - bug in compile - forgot a return!
+    - [X] Tilde is also missing in bytecode!
+
+- test_var : lol one opcode added for BIT_NOT => 1.179u 0.003s 0:01.18 99.1% , gap 100ms!
+
+
+### <<<<< 0.92b ----- 0.92c >>>>>>>  
 
 - [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
 this should be also work with Script function calls. 

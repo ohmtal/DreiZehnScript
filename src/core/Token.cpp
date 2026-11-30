@@ -58,14 +58,25 @@ const char* tokenTypeToString(TokenType type) {
         case TokenType::Continue:      return "Continue";
 
         case TokenType::Or:            return "OR ||";
-        case TokenType::BitOr:         return "Bit |";
-        case TokenType::BitXOr:           return "Bit ^";
-        case TokenType::BitAnd:         return "Bit &";
         case TokenType::And:            return "AND &&";
-        case TokenType::LowerEqual:     return "LowerEqual";
-        case TokenType::GreaterEqual:   return "GreaterEqual";
+
+
+        case TokenType::BitOr:          return "Bit |";
+        case TokenType::BitXOr:         return "Bit ^";
+        case TokenType::BitAnd:         return "Bit &";
         case TokenType::SHL:            return "Shift Left <<";
         case TokenType::SHR:            return "Shift Right >>";
+
+        case TokenType::AssignBitOr:          return "Assign Bit |=";
+        case TokenType::AssignBitXOr:         return "Assign Bit ^=";
+        case TokenType::AssignBitAnd:         return "Assign Bit &=";
+        case TokenType::AssignSHL:            return "Assign Shift Left <<=";
+        case TokenType::AssignSHR:            return "Assign Shift Right >>=";
+        case TokenType::AssignModulo:         return "Assign Module %=";
+
+
+        case TokenType::LowerEqual:     return "LowerEqual";
+        case TokenType::GreaterEqual:   return "GreaterEqual";
 
         case TokenType::Semicolon:      return "Semicolon";
 
@@ -96,6 +107,7 @@ const char* tokenTypeToString(TokenType type) {
 
         default:                        return "UnknownToken";
     }
+
 }
 
 
@@ -116,6 +128,18 @@ bool isMathAssignOperatorType(TokenType tokenType) {
     || tokenType == TokenType::AssignDiv
     ;
 }
+
+bool isBitAssignOperatorType(TokenType tokenType) {
+    return tokenType == TokenType::AssignBitOr
+    || tokenType == TokenType::AssignBitXOr
+    || tokenType == TokenType::AssignBitAnd
+    || tokenType == TokenType::AssignSHL
+    || tokenType == TokenType::AssignSHR
+    || tokenType == TokenType::AssignModulo //not really bit but i add it here!
+    ;
+}
+
+
 
 bool isInlineMathType(const TokenType tokenType) {
     return
@@ -149,6 +173,7 @@ bool isMathType(const Token& op) {
     || isInlineMathType(op.mType)
     || isMathAssignOperatorType(op.mType)
     || op.mType == TokenType::Comma
+    || isBitAssignOperatorType(op.mType)
     ;
 }
 

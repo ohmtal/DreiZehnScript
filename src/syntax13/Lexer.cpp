@@ -73,6 +73,15 @@ TokenVector Lexer::tokenize() {
         if (peek() == '*' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::AssignMul, "*="}); continue; }
         if (peek() == '/' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::AssignDiv, "/="}); continue; }
 
+
+        if (peek() == '|' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::AssignBitOr, "|="}); continue; }
+        if (peek() == '^' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::AssignBitXOr, "^="}); continue; }
+        if (peek() == '&' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::AssignBitAnd, "&="}); continue; }
+        if (peek() == '<' && peekNext() == '<' && peekOffset(2) == '=') { advance();advance();advance(); tokens.push_back({TokenType::AssignSHL, "<<="}); continue; }
+        if (peek() == '>' && peekNext() == '>' && peekOffset(2) == '=') { advance();advance();advance(); tokens.push_back({TokenType::AssignSHR, ">>="}); continue; }
+        if (peek() == '%' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::AssignModulo, "%="}); continue; }
+
+
         if (peek() == '=') {
             advance();
             if (peek() == '=') { // "=="

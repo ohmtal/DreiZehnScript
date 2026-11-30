@@ -62,133 +62,6 @@ namespace DreiZehn {
     }
 
     // -------------------------------------------------------------------------
-    // // yay this is slightly faster
-    // template<TokenType Op>
-    // inline Value doFloatMath(Value a, Value b) {
-    //     double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-    //     double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-    //
-    //     if constexpr (Op == TokenType::Plus) {
-    //         uint64_t result_bits = std::bit_cast<uint64_t>(target_a + target_b);
-    //         return Value(Unsafe{}, result_bits);
-    //     }
-    //     else if constexpr (Op == TokenType::Minus) {
-    //         uint64_t result_bits = std::bit_cast<uint64_t>(target_a - target_b);
-    //         return Value(Unsafe{}, result_bits);
-    //     }
-    //     else if constexpr (Op == TokenType::Mul) {
-    //         uint64_t result_bits = std::bit_cast<uint64_t>(target_a * target_b);
-    //         return Value(Unsafe{}, result_bits);
-    //     }
-    //     else if constexpr (Op == TokenType::Div) {
-    //         if (target_b == 0.0) [[unlikely]] return Value( std::numeric_limits<double>::quiet_NaN()) ; //NumberNullValue;
-    //         uint64_t result_bits = std::bit_cast<uint64_t>(target_a / target_b);
-    //         return Value(Unsafe{}, result_bits);
-    //     }
-    // }
-    //
-    // template<TokenType Op>
-    // inline Value doBitwiseOp(Value a, Value b) {
-    //     uint32_t target_a = a.getUInt();
-    //     uint32_t target_b = b.getUInt();
-    //     uint32_t res = 0;
-    //
-    //     if constexpr (Op == TokenType::BitAnd) {
-    //         res = target_a & target_b;
-    //     }
-    //     else if constexpr (Op == TokenType::BitOr) {
-    //         res = target_a | target_b;
-    //     }
-    //     else if constexpr (Op == TokenType::BitXOr) {
-    //         res = target_a ^ target_b;
-    //     }
-    //     else if constexpr (Op == TokenType::SHL) {
-    //         res = target_a << (target_b & 31); // & 31  C++ Undefined Behavior
-    //     }
-    //     else if constexpr (Op == TokenType::SHR) {
-    //         res = target_a >> (target_b & 31);
-    //     }
-    //
-    //     uint64_t result_bits = QNAN_MASK | TAG_INT | static_cast<uint64_t>(res);
-    //     return Value(Unsafe{}, result_bits);
-    // }
-    //
-    // inline Value doModulo(Value a, Value b) {
-    //     if (a.isInt() && b.isInt()) [[likely]] {
-    //         int32_t target_b = b.asFastInt();
-    //         if (target_b == 0) [[unlikely]] {
-    //             return Value(std::numeric_limits<double>::quiet_NaN());
-    //         }
-    //         int32_t target_a = a.asFastInt();
-    //
-    //         if (target_a == INT32_MIN && target_b == -1) [[unlikely]] {
-    //             return Value(Unsafe{}, QNAN_MASK | TAG_INT | 0ULL);
-    //         }
-    //         uint32_t res = static_cast<uint32_t>(target_a % target_b);
-    //         return Value(Unsafe{}, QNAN_MASK | TAG_INT | static_cast<uint64_t>(res));
-    //     }
-    //
-    //     double target_a = a.getDouble();
-    //     double target_b = b.getDouble();
-    //     if (target_b == 0.0) [[unlikely]] {
-    //         return Value(std::numeric_limits<double>::quiet_NaN());
-    //     }
-    //     return Value(std::fmod(target_a, target_b));
-    // }
-    //
-    // template<TokenType Op>
-    // inline Value doCompare(Value a, Value b) {
-    //     double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-    //     double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-    //     bool res = false;
-    //
-    //     if constexpr (Op == TokenType::Greater) {
-    //         res = target_a > target_b;
-    //     }
-    //     else if constexpr (Op == TokenType::GreaterEqual) {
-    //         res = target_a >= target_b;
-    //     }
-    //     else if constexpr (Op == TokenType::Less) {
-    //         res = target_a < target_b;
-    //     }
-    //     else if constexpr (Op == TokenType::LowerEqual) {
-    //         res = target_a <= target_b;
-    //     }
-    //
-    //     uint64_t result_bits = QNAN_MASK | TAG_INT | static_cast<uint64_t>(res ? 1 : 0);
-    //     return Value(Unsafe{}, result_bits);
-    // }
-    //
-    // template<bool Negate = false>
-    // inline Value doEqual(Value a, Value b) {
-    //     bool res = false;
-    //
-    //     if (a.isDouble() && b.isDouble()) [[likely]] {
-    //         res = (a.asFastDouble() == b.asFastDouble());
-    //     }
-    //     else if (a.isInt() && b.isInt()) {
-    //         res = (a.asFastInt() == b.asFastInt());
-    //     }
-    //     // Gemischter Zahlenvergleich (z.B. Int 5 == Double 5.0)
-    //     else if ((a.isInt() || a.isDouble()) && (b.isInt() || b.isDouble())) {
-    //         res = (a.getDouble() == b.getDouble());
-    //     }
-    //     else if (a.isString() && b.isString()) {
-    //         res = (a.getStringRef() == b.getStringRef());
-    //     }
-    //     else if (a.isObjectPointer() && b.isObjectPointer()) {
-    //         res = (a.asPointer() == b.asPointer());
-    //     }
-    //
-    //     if constexpr (Negate) {
-    //         res = !res;
-    //     }
-    //
-    //     uint64_t result_bits = QNAN_MASK | TAG_INT | static_cast<uint64_t>(res ? 1 : 0);
-    //     return Value(Unsafe{}, result_bits);
-    // }
-
-    // -------------------------------------------------------------------------
     // i need this for variable lookup not found warning
     // to not show up when it's an assign
     bool AssignActive = false;
@@ -948,17 +821,6 @@ namespace DreiZehn {
             // Tools::printf("local count: %u\n",sf->localVarCount);
         #endif
 
-// //        env.pushLocalStack(sf->localVarCount);
-// //         for (size_t i = 0; i < func.parameterNames.size(); ++i) {
-// //             if (i < arguments.size()) {
-// //                 Value evaluatedArg = arguments[i]->evaluate(env);
-// //                 env.getLocal(i) = evaluatedArg;
-// //             } else {
-// //                 env.getLocal(i) = 0;
-// //             }
-// //         }
-// //
-
         // -----------------
         // pre fetch arguments
         const size_t numArgs = arguments.size();
@@ -992,35 +854,6 @@ namespace DreiZehn {
         env.popLocalStack();
         return functionResult;
     }
-
-
-
-
-    // Value CallScriptFunc(Environment& env, const FunctionMap::ScriptFunction* sf
-    // , std::vector<std::unique_ptr<Expression>>& arguments) {
-    //     auto& func = *(sf);
-    //     Environment localEnv(&env);
-    //
-    //     for (size_t i = 0; i < func.parameterNames.size(); ++i) {
-    //         if (i < arguments.size()) {
-    //             Value evaluatedArg = arguments[i]->evaluate(env);
-    //             localEnv.getVariableFrame()->setVariable(SymbolTable::insert(func.parameterNames[i]), evaluatedArg, true);
-    //         } else {
-    //             // 0.8d fill up arguments with 0
-    //             localEnv.getVariableFrame()->setVariable(SymbolTable::insert(func.parameterNames[i]), NumberNullValue, true);
-    //         }
-    //     }
-    //     Value functionResult = NumberNullValue;
-    //     for (auto& statement : func.body) {
-    //         FlowStatus status = env.execute(statement.get(), localEnv);
-    //
-    //         if (status.signal == FlowSignal::Return) {
-    //             return status.returnValue;
-    //         }
-    //     }
-    //
-    //     return functionResult;
-    // }
 
     // -------------------------------------------------------------------------
     Value CallExpression::evaluate(Environment& env) {
@@ -1111,8 +944,6 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // BinaryOpExpression
     // -------------------------------------------------------------------------
-
-
     Value BinaryOpExpression::evaluate(Environment& env) {
         if (!mLeft || !mRight) [[unlikely]] {
             PrintAstRuntimeError( env, this, "left or right is missing.");
@@ -1132,112 +963,7 @@ namespace DreiZehn {
             default:
                 return Value();
         }
-
-        // <<<<<<<<<<<<<< TEST
-
-        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        //
-        //
-        // switch (mOp) {
-        //     case TokenType::Plus: {
-        //          // return Value(target_a + target_b);
-        //         uint64_t result_bits = std::bit_cast<uint64_t>(target_a + target_b);
-        //         return Value(Unsafe{}, result_bits);
-        //     }
-        //     case TokenType::Minus: {
-        //          // return Value(target_a - target_b);
-        //         uint64_t result_bits = std::bit_cast<uint64_t>(target_a - target_b);
-        //         return Value(Unsafe{}, result_bits);
-        //     }
-        //
-        //     case TokenType::Mul: {
-        //          // return Value(target_a * target_b);
-        //         uint64_t result_bits = std::bit_cast<uint64_t>(target_a * target_b);
-        //         return Value(Unsafe{}, result_bits);
-        //     }
-        //
-        //     case TokenType::Div: {
-        //          if (target_b == 0.0) [[unlikely]] return NumberNullValue;
-        //          // return Value(target_a / target_b);
-        //         uint64_t result_bits = std::bit_cast<uint64_t>(target_a / target_b);
-        //         return Value(Unsafe{}, result_bits);
-        //     }
-        //
-        //     default:
-        //         return Value();
-        // }
     }
-    // Value BinaryOpExpression::evaluate(Environment& env) {
-    //     if (!mLeft || !mRight) [[unlikely]] {
-    //         Tools::PrintParseError("left or right is missing:");
-    //         return Value();
-    //     }
-    //
-    //     Value lVal = mLeft->evaluate(env);
-    //     Value rVal = mRight->evaluate(env);
-    //
-    //     const bool l_is_double = lVal.isDouble();
-    //     const bool r_is_double = rVal.isDouble();
-    //     const bool is_both_int = lVal.isInt() && rVal.isInt();
-    //
-    //     switch (mOp) {
-    //         case TokenType::Plus: {
-    //             if (l_is_double && r_is_double) [[likely]] {
-    //                 return Value(lVal.asFastDouble() + rVal.asFastDouble());
-    //             }
-    //             if (is_both_int) {
-    //                 return Value(lVal.asFastInt() + rVal.asFastInt());
-    //             }
-    //             return Value::handleGenericAdd(lVal, rVal);
-    //         }
-    //
-    //         case TokenType::Minus: {
-    //             if (l_is_double && r_is_double) [[likely]] {
-    //                 return Value(lVal.asFastDouble() - rVal.asFastDouble());
-    //             }
-    //             if (is_both_int) {
-    //                 return Value(lVal.asFastInt() - rVal.asFastInt());
-    //             }
-    //             // Fallback für gemischte Numerik (Int - Double)
-    //             return Value(lVal.getDouble() - rVal.getDouble());
-    //         }
-    //
-    //         case TokenType::Mul: {
-    //             if (l_is_double && r_is_double) [[likely]] {
-    //                 return Value(lVal.asFastDouble() * rVal.asFastDouble());
-    //             }
-    //             if (is_both_int) {
-    //                 return Value(lVal.asFastInt() * rVal.asFastInt());
-    //             }
-    //             return Value(lVal.getDouble() * rVal.getDouble());
-    //         }
-    //
-    //         case TokenType::Div: {
-    //             if (l_is_double && r_is_double) [[likely]] {
-    //                 double r = rVal.asFastDouble();
-    //                 if (r == 0.0) [[unlikely]] return NumberNullValue;
-    //                 return Value(lVal.asFastDouble() / r);
-    //             }
-    //             if (is_both_int) {
-    //                 int32_t r = rVal.asFastInt();
-    //                 if (r == 0) [[unlikely]] return NumberNullValue;
-    //
-    //                 int32_t l = lVal.asFastInt();
-    //                 if (l % r == 0) return Value(l / r);
-    //                 return Value(static_cast<double>(l) / static_cast<double>(r));
-    //             }
-    //
-    //             double r = rVal.getDouble();
-    //             if (r == 0.0) [[unlikely]] return NumberNullValue;
-    //             return Value(lVal.getDouble() / r);
-    //         }
-    //
-    //         default:
-    //             return Value();
-    //     }
-    // }
-
     // --------
     bool BinaryOpExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (requestType == ValueType::NONE) {
@@ -1348,16 +1074,6 @@ namespace DreiZehn {
         } else {
             PrintASTCompileError(env,this, "Inline Operation unable to handle variable type.");
             return false;
-            // // load left
-            // if (!mExpr->compile(env,chunk,scope,ValueType::ANY)) return false;
-            // // PUSH INC
-            // chunk.emitOP(OP_PUSH_VALUE);
-            // chunk.emitValue(Value(inc));
-            // // ADD INC
-            // chunk.emitOP(OP_ADD);
-            // // SAVE VAR
-            // if (!mExpr->compileAssignment(env,chunk,scope, requestType)) return false;
-            // return true;
         }
     }
     // -------------------------------------------------------------------------
@@ -1384,47 +1100,6 @@ namespace DreiZehn {
             }
             default: {}
         }
-
-        // Value a = mLeft->evaluate(env);
-        // U32 l = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : a.getUInt());
-        //
-        // switch (mOp) {
-        //     case TokenType::And: {
-        //         if (l == 0) return Value(0);
-        //         Value b = mRight->evaluate(env);
-        //         U32 r = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : b.getUInt());
-        //         return Value( l && r);
-        //     }
-        //     case TokenType::Or: {
-        //         if (l == 1) return Value(1);
-        //         Value b = mRight->evaluate(env);
-        //         U32 r = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : b.getUInt());
-        //         return Value( l || r);
-        //     }
-        //     default: {}
-        // }
-
-
-        // if (mOp == TokenType::And) {
-        //     // Value a = evaluateFastPath(mLeft.get(),env);
-        //     Value a = mLeft->evaluate(env);
-        //     U32 l = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : a.getUInt());
-        //     if (l == 0) return Value(0);
-        //     // Value b = evaluateFastPath(mRight.get(),env);
-        //     Value b = mRight->evaluate(env);
-        //     U32 r = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : b.getUInt());
-        //     return Value( l && r);
-        // } else
-        // if (mOp == TokenType::Or) {
-        //     // Value a = evaluateFastPath(mLeft.get(),env);
-        //     Value a = mLeft->evaluate(env);
-        //     U32 l = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : a.getUInt());
-        //     if (l == 1) return Value(1);
-        //     // Value b = evaluateFastPath(mRight.get(),env);
-        //     Value b = mRight->evaluate(env);
-        //     U32 r = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : b.getUInt());
-        //     return Value( l || r);
-        // }
 
         return NumberNullValue;
 
@@ -1516,171 +1191,46 @@ namespace DreiZehn {
         switch (mOp) {
             case TokenType::Greater: {
                 return doCompare<TokenType::Greater>(a,b);
-                // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-                // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a > target_b);
-                // return Value(Unsafe{}, result_bits);
             }
             case TokenType::GreaterEqual: {
                 return doCompare<TokenType::GreaterEqual>(a,b);
-                // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-                // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a >= target_b);
-                // return Value(Unsafe{}, result_bits);
             }
             case TokenType::Less:  {
                 return doCompare<TokenType::Less>(a,b);
-                // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-                // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a < target_b);
-                // return Value(Unsafe{}, result_bits);
             }
             case TokenType::LowerEqual: {
                 return doCompare<TokenType::LowerEqual>(a,b);
-                // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-                // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a <= target_b);
-                // return Value(Unsafe{}, result_bits);
-
             }
             case TokenType::Equal: {
 
                 return doEqual<false>(a, b);
-
-                // if (a.isDouble() && b.isDouble()) [[likely]] {
-                //     return(Value(a.asFastDouble() == b.asFastDouble() ? 1 : 0));
-                // }
-                //
-                // if (a.isInt() && b.isInt()) {
-                //     return(Value(a.asFastInt() == b.asFastInt() ? 1 : 0));
-                // }
-                //
-                // if (a.isObjectPointer() && b.isObjectPointer()) {
-                //     return (Value(a.asPointer() == b.asPointer() ? 1 : 0));
-                // }
-                //
-                // if (a.isString() && b.isString()) {
-                //     return (a.getStringRef() == b.getStringRef());
-                // }
-                //
-                // return (Value(a.getDouble() == b.getDouble()));
-
-                // if (a.isNumber() && b.isNumber()) [[likely]]{
-                //     double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-                //     double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-                //     uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a == target_b);
-                //     return Value(Unsafe{}, result_bits);
-                // }
-                // else [[unlikely]] {
-                //
-                //     if (a.isObjectPointer() && b.isObjectPointer())  {
-                //         return Value(a.asPointer() == b.asPointer() ? 1 : 0);
-                //     } else if (a.isString() && b.isString()) {
-                //         return Value(a.getStringRef() == b.getStringRef());
-                //     } else if (a.isString() || b.isString()) {
-                //         return NumberNullValue;
-                //     }
-                // }
             }
             case TokenType::NotEqual: {
-
                 return doEqual<true>(a, b);
-
-                // if (a.isNumber() && b.isNumber()) [[likely]]{
-                //     double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-                //     double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-                //     uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a != target_b);
-                //     return Value(Unsafe{}, result_bits);
-                // }
-                // else [[unlikely]] {
-                //
-                //     if (a.isObjectPointer() && b.isObjectPointer())  {
-                //         return Value(a.asPointer() == b.asPointer() ? 0 : 1);
-                //     } else if (a.isString() && b.isString()) {
-                //         return Value(a.getStringRef() != b.getStringRef());
-                //     } else if (a.isString() || b.isString()) {
-                //         return Value(1);
-                //     }
-                // }
             }
 
             case TokenType::BitAnd: {
                 return doBitwiseOp<TokenType::BitAnd>(a,b);
-                // U32 target_a = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : 0);
-                // U32 target_b = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : 0);
-                //
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a & target_b);
-                // return Value(Unsafe{}, result_bits);
             }
             case TokenType::BitOr: {
                 return doBitwiseOp<TokenType::BitOr>(a,b);
-                // U32 target_a = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : 0);
-                // U32 target_b = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : 0);
-                //
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a | target_b);
-                // return Value(Unsafe{}, result_bits);
             }
             case TokenType::BitXOr: {
                 return doBitwiseOp<TokenType::BitXOr>(a,b);
-                // U32 target_a = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : 0);
-                // U32 target_b = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : 0);
-                //
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a ^ target_b);
-                // return Value(Unsafe{}, result_bits);
             }
             case TokenType::SHL: {
                 return doBitwiseOp<TokenType::SHL>(a,b);
-                // U32 target_a = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : 0);
-                // U32 target_b = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : 0);
-                //
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a << target_b);
-                // return Value(Unsafe{}, result_bits);
             }
             case TokenType::SHR: {
                 return doBitwiseOp<TokenType::SHR>(a,b);
-
-                // U32 target_a = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : 0);
-                // U32 target_b = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : 0);
-                //
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a >> target_b);
-                // return Value(Unsafe{}, result_bits);
             }
             case TokenType::Modulo: {
                 return doModulo(a,b);
-
-                // U32 target_a = a.isInt() ? a.asFastInt() : (a.isDouble() ? static_cast<U32>(a.asFastDouble()) : 0);
-                // U32 target_b = b.isInt() ? b.asFastInt() : (b.isDouble() ? static_cast<U32>(b.asFastDouble()) : 0);
-                //
-                // uint64_t result_bits = QNAN_MASK | TAG_INT | (target_a % target_b);
-                // return Value(Unsafe{}, result_bits);
-
             }
             default: break;
         }
         return NumberNullValue;
     }
-    // -------------------------------------------------------------------------
-    // // Value BinarySingleRightOpExpression::evaluate(Environment& env)  {
-    // //     if (!mRight) {
-    // //         PrintAstRuntimeError( env, this,"Not missing right.");
-    // //         return NumberNullValue;
-    // //     }
-    // //     Value rVal = mRight->evaluate(env);
-    // //     return Value(!rVal.getBool());
-    // // }
-    // // bool BinarySingleRightOpExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
-    // //     if (requestType == ValueType::NONE) {
-    // //         PrintASTCompileError( env, this,"Expression without a request!");
-    // //         return false;
-    // //     }
-    // //     if (!mRight) return false;
-    // //
-    // //     if (!mRight->compile(env,chunk,scope,requestType)) return false;
-    // //     chunk.emitOP(OP_NOT);
-    // //
-    // //     return true;
-    // // }
-
     // -------------------------------------------------------------------------
     // STATEMENTS execute
     // -------------------------------------------------------------------------
@@ -1733,68 +1283,15 @@ namespace DreiZehn {
 
         Value rightHand = mRhs->evaluate(env);
 
-
-
-        // // TEST >>>>>>>>>>>>>>> when i add this it's slower again .. cpu drives me crazy ;)
         switch (mOp) {
             case TokenType::AssignPlus:     return (*valuePtr = doFloatMath<TokenType::Plus>(*valuePtr,rightHand));
             case TokenType::AssignMinus:    return (*valuePtr = doFloatMath<TokenType::Minus>(*valuePtr,rightHand));
             case TokenType::AssignMul:      return (*valuePtr = doFloatMath<TokenType::Mul>(*valuePtr,rightHand));
             case TokenType::AssignDiv:      return (*valuePtr = doFloatMath<TokenType::Div>(*valuePtr,rightHand));
             default:
-                return Value();
+                return NaNValue;
         }
 
-        // // TEST <<<<<<<<<<<<<<<<<<<<
-
-
-
-        // // ---------------
-        // Value result;
-        // const bool l_is_double = valuePtr->isDouble();
-        // const bool r_is_double = rightHand.isDouble();
-        // const bool is_both_int = valuePtr->isInt() && rightHand.isInt();
-        //
-        // switch (mOp) {
-        //     case TokenType::AssignPlus: {
-        //         if (l_is_double && r_is_double) [[likely]] result = Value(valuePtr->asFastDouble() + rightHand.asFastDouble());
-        //         else if (is_both_int)                      result = Value(valuePtr->asFastInt() + rightHand.asFastInt());
-        //         else                                       result = Value(valuePtr->getDouble() + rightHand.getDouble());
-        //         break;
-        //     }
-        //     case TokenType::AssignMinus: {
-        //         if (l_is_double && r_is_double) [[likely]] result = Value(valuePtr->asFastDouble() - rightHand.asFastDouble());
-        //         else if (is_both_int)                      result = Value(valuePtr->asFastInt() - rightHand.asFastInt());
-        //         else                                       result = Value(valuePtr->getDouble() - rightHand.getDouble());
-        //         break;
-        //     }
-        //     case TokenType::AssignMul: {
-        //         if (l_is_double && r_is_double) [[likely]] result = Value(valuePtr->asFastDouble() * rightHand.asFastDouble());
-        //         else if (is_both_int)                      result = Value(valuePtr->asFastInt() * rightHand.asFastInt());
-        //         else                                       result = Value(valuePtr->getDouble() * rightHand.getDouble());
-        //         break;
-        //     }
-        //     case TokenType::AssignDiv: {
-        //         if (l_is_double && r_is_double) [[likely]] {
-        //             double r = rightHand.asFastDouble();
-        //             result = (r == 0.0) ? NumberNullValue : Value(valuePtr->asFastDouble() / r);
-        //         } else if (is_both_int) {
-        //             int32_t r = rightHand.asFastInt();
-        //             if (r == 0) [[unlikely]] return NumberNullValue;
-        //             int32_t l = valuePtr->asFastInt();
-        //             result = (l % r == 0) ? Value(l / r) : Value(static_cast<double>(l) / static_cast<double>(r));
-        //         } else {
-        //             double r = rightHand.getDouble();
-        //             result = (r == 0.0) ? NumberNullValue : Value(valuePtr->getDouble() / r);
-        //         }
-        //         break;
-        //     }
-        //     default:
-        //         return NumberNullValue;
-        // }
-        //
-        // *valuePtr = Value(result);
-        // return *valuePtr;
     }
 
     // ---------------------
@@ -1810,10 +1307,7 @@ namespace DreiZehn {
             if (!mRhs->compile(env,chunk,scope,ValueType::ANY)) return false;
             S32 localSlot = scope.resolve(vExpr->mVariableRegister);
             if (localSlot < 0 ) {
-                // std::string varName = SymbolTable::getName(vExpr->mVariableRegister);
-                // PrintASTCompileError( env, this,"Variable not found :", varName);
                 PrintASTCompileError( env, this, "Variable not found in local scope. REG:", std::to_string(localSlot).c_str(),  std::to_string(vExpr->mVariableRegister).c_str());
-
                 return true; // do not stop!
             }
 
@@ -1866,6 +1360,55 @@ namespace DreiZehn {
             if (!mVarExpr->compileAssignment(env,chunk,scope, requestType)) return false;
             return true;
         }
+    }
+    // -------------------------------------------------------------------------
+    Value BitAssignOPStatement::evaluate(Environment& env) {
+        if (!mVarExpr) [[unlikely]] {
+            PrintAstRuntimeError( env, this,"AssignOP: variable is missing or invalid");
+            return NumberNullValue;
+        }
+        Value* valuePtr = mVarExpr->evaluatePtr(env);
+
+        if (!valuePtr || !mRhs) [[unlikely]] {
+            PrintAstRuntimeError( env, this,"AssignOP: variable or right is missing or invalid");
+            return NumberNullValue;
+        }
+
+        Value rightHand = mRhs->evaluate(env);
+
+        switch (mOp) {
+            case TokenType::AssignBitOr:   return (*valuePtr = doBitwiseOp<TokenType::BitOr>(*valuePtr,rightHand));
+            case TokenType::AssignBitAnd:  return (*valuePtr = doBitwiseOp<TokenType::BitAnd>(*valuePtr,rightHand));
+            case TokenType::AssignBitXOr:  return (*valuePtr = doBitwiseOp<TokenType::BitXOr>(*valuePtr,rightHand));
+            case TokenType::AssignSHL:     return (*valuePtr = doBitwiseOp<TokenType::SHL>(*valuePtr,rightHand));
+            case TokenType::AssignSHR:     return (*valuePtr = doBitwiseOp<TokenType::SHR>(*valuePtr,rightHand));
+            case TokenType::AssignModulo:  return (*valuePtr = doModulo(*valuePtr,rightHand));
+            default:
+                return NaNValue;
+        }
+
+    }
+    // ---------------------
+    bool BitAssignOPStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+        if (!mVarExpr || !mRhs) [[unlikely]] {
+            PrintASTCompileError( env, this,"AssignOP: variable or right is missing or invalid");
+            return false;
+        }
+
+        if (!mVarExpr->compile(env,chunk,scope,ValueType::ANY)) return false;
+        if (!mRhs->compile(env,chunk,scope,ValueType::ANY)) return false;
+        switch(mOp) {
+            case TokenType::AssignBitAnd:       chunk.emitOP(OP_BIT_AND); break;
+            case TokenType::AssignBitOr:        chunk.emitOP(OP_BIT_OR); break;
+            case TokenType::AssignBitXOr:       chunk.emitOP(OP_BIT_XOR); break;
+            case TokenType::AssignSHL:          chunk.emitOP(OP_SHL); break;
+            case TokenType::AssignSHR:          chunk.emitOP(OP_SHR); break;
+            case TokenType::AssignModulo:       chunk.emitOP(OP_MODULO); break;
+            default: return false;
+        }
+
+        if (!mVarExpr->compileAssignment(env,chunk,scope, requestType)) return false;
+        return true;
     }
 
 
@@ -1942,12 +1485,6 @@ namespace DreiZehn {
     // FLOW STATEMENTS execute
     // -------------------------------------------------------------------------
     FlowStatus ReturnStatement::execute(Environment& env) {
-        // getVariableFrame is gone when it return !!
-        // // // // VariableFrame* frame = env.getVariableFrame()->getParentFrame();
-        // // // // if (!frame) frame = env.getVariableFrame();
-        // // // // if (!frame)  return FlowStatus (FlowSignal::Return);
-
-
         FlowStatus flowResult = {FlowSignal::Return};
         if (this->mExpression) {
             flowResult.returnValue = this->mExpression->evaluate(env);

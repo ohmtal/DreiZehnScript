@@ -971,10 +971,11 @@ i should have stop at *0.91c* and never touch it again ;)
 
 ### <<<<< 0.92b ----- 0.92c >>>>>>>  
 
+- [X] missing assign ops  `|=` `&=` `^=`  `>>=` `<<=` `%=`
+
 - [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
 this should be also work with Script function calls. 
 
-- [ ] missing assign ops `|=` `&=` `^=` `%=` `>>=` `<<=` 
 
     
 - [ ] Interpreter config for HaltOnError and save errors to a list 

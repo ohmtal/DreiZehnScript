@@ -206,6 +206,7 @@ namespace DreiZehn {
 
         if (type == TokenType::Assign) return PRECEDENCE_ASSIGN;
         if (isMathAssignOperatorType(type)) return PRECEDENCE_ASSIGN;
+        if (isBitAssignOperatorType(type)) return PRECEDENCE_ASSIGN;
 
         if (type == TokenType::Question) return 5;
         if (type == TokenType::KeyValue) return PRECEDENCE_ASSIGN;
@@ -315,6 +316,7 @@ namespace DreiZehn {
                         args.back()->mLineNumber = lineNumber;
                     }
                     if (checkCommaContinue()) continue;
+                    // else if (hadParen) break; //mandatory when paran ?
 
                     if (lastPos == mPos) {
                         PrintParseError("In function call:");
@@ -552,6 +554,22 @@ namespace DreiZehn {
                     return nullptr;
                 }
                 left = std::make_unique<AssignOPStatement>(
+                    std::move(left),op.mType, std::move(rhs)
+                );
+                continue;
+            }
+            else  if (isBitAssignOperatorType(op.mType)) {
+                if (!left) {
+                    PrintParseError("Bit OP Assignment but no Expression!");
+                    return nullptr;
+                }
+                auto rhs = parseMath(PRECEDENCE_ASSIGN);
+
+                if (!rhs) {
+                    PrintParseError("Bit OP Assignment but no Assign Expression!");
+                    return nullptr;
+                }
+                left = std::make_unique<BitAssignOPStatement>(
                     std::move(left),op.mType, std::move(rhs)
                 );
                 continue;

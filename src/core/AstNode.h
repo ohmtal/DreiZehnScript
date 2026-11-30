@@ -59,6 +59,7 @@ enum class NodeType {
     ReturnStatement,
     WhileStatement,
     AssignOPStatement,
+    BitAssignOPStatement,
     ObjectFieldExpression,
     RangeStatement,
     TernaryExpression
@@ -103,6 +104,7 @@ constexpr const char* NodeTypeToString(NodeType type) {
         case NodeType::ReturnStatement:         return "ReturnStatement";
         case NodeType::WhileStatement:          return "WhileStatement";
         case NodeType::AssignOPStatement:       return "AssignOPStatement";
+        case NodeType::BitAssignOPStatement:    return "BitAssignOPStatement";
         case NodeType::ObjectFieldExpression:   return "ObjectFieldExpression";
         case NodeType::RangeStatement:          return "RangeStatement";
         case NodeType::TernaryExpression:       return "TernaryExpression";
@@ -528,7 +530,6 @@ struct BinaryInlineExpression : public Expression {
 };
 
 // AssingmentOP ------------------------------------------------------------------
-// struct AssignOPStatement : public AssignBaseStatement {
 struct AssignOPStatement : public Expression {
     std::unique_ptr<Expression> mVarExpr;
     TokenType mOp;
@@ -542,6 +543,24 @@ struct AssignOPStatement : public Expression {
 
      Value evaluate(Environment& env) override;
      bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+
+};
+// BitAssignOPStatement ------------------------------------------------------------------
+// also modulo inside - i added this here because for these type i did not want the stuff
+// to compile different types like i did in AssignOPStatement
+struct BitAssignOPStatement : public Expression {
+    std::unique_ptr<Expression> mVarExpr;
+    TokenType mOp;
+    std::unique_ptr<Expression> mRhs; // Right-Hand Side
+
+
+    BitAssignOPStatement( std::unique_ptr<Expression> varExpr, TokenType op, std::unique_ptr<Expression> rightExpr)
+    : mVarExpr(std::move(varExpr)), mOp(op),mRhs(std::move(rightExpr)) {
+        mNodeType  = NodeType::BitAssignOPStatement;
+    }
+
+    Value evaluate(Environment& env) override;
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
 };
 // short if => ? : ---------------------------------------------------------------

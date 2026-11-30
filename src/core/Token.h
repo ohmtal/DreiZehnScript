@@ -26,7 +26,7 @@ namespace DreiZehn{
         , PlusPlus, MinusMinus
 
         , AssignPlus, AssignMinus, AssignMul, AssignDiv
-
+        , AssignBitOr, AssignBitAnd , AssignBitXOr,  AssignSHL, AssignSHR, AssignModulo
         // if ...
         , If,  Else , ElIf
 
@@ -45,10 +45,9 @@ namespace DreiZehn{
         , Semicolon
 
         , While
-        , Or, And, BitOr, BitAnd
-        , BitXOr
+        , Or, And
+        , BitOr, BitAnd , BitXOr,  SHL, SHR
         , LowerEqual, GreaterEqual
-        , SHL, SHR
 
         , Arrow, Dot
 
@@ -87,6 +86,7 @@ namespace DreiZehn{
 
     bool isMathOperatorType(const Token& op);
     bool isMathAssignOperatorType(TokenType tokenType);
+    bool isBitAssignOperatorType(TokenType tokenType);
     bool isInlineMathType(const TokenType tokenType);
     bool isMathType(const Token& op);
     bool isContinueToken(const Token& op);

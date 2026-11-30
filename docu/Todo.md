@@ -1027,7 +1027,7 @@ i should have stop at *0.91c* and never touch it again ;)
               - i did not change Interpreter - AssignStatement-Evalulate does not check it's 
               global or a local.
               
-                
+    - [X] what's about the Root locals ?!?!?!?!? ... bsss ... i'am so ... *lol*
     - [ ] `warn unknown Identifier` when using argument fields in a different function
     than where it's created
 

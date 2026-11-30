@@ -299,9 +299,7 @@ int main(int argc, char* argv[]) {
 
     Value FluxObjectValue = Value(FluxObject);
     size_t tmpid = env.reserveAndSaveGlobal(SymbolTable::insert("Flux"), FluxObjectValue);
-
-    // Globals::MasterVariableFrame->setVariable(SymbolTable::insert("Flux"), Value(FluxObject), true);
-    // FluxObject->mClassName ="Flux"; // mhh does not do anything!
+    FluxObject->mClassName ="Flux";
 
     Tools::printf("Console ready. Mode: %s\n", Globals::ByteCodeMode ? "ByteCode" : "Interpreter");
 

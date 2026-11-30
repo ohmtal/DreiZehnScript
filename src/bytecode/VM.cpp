@@ -1153,7 +1153,8 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
     // -------------------------------
     handle_OP_SET_LOCAL: {
-        U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
+        U32 idx = curFrame->mLocalsStartIndex;
+        U32 slot = ADVANCE_U32() + idx;
         Value* val = nullptr;
 
         // THIS SHOULD NEVER HAPPEN !!!!!!
@@ -1180,8 +1181,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // NOTE WE DO NOT ASSIGN ON LOCALS!
         // if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
 
-
-        *val = PEEK_STACK(0);
+        if (idx == 0) {
+            if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
+            *val = PEEK_STACK(0);
+            if (val->isObjectPointer()) val->asPointerObject()->setAssigned(true);
+        } else {
+            *val = PEEK_STACK(0);
+        }
         // NOTE WE DO NOT ASSIGN ON LOCALS!
         // if (val->isObjectPointer()) val->asPointerObject()->setAssigned(true);
 

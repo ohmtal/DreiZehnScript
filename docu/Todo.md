@@ -978,6 +978,7 @@ i should have stop at *0.91c* and never touch it again ;)
 
 - [X] Function Paren => function foo(a,b) print(a,b);end;
 
+
 - done ? nothing left ?? could continue with SDL3 parser but not now.
 
 
@@ -1032,6 +1033,8 @@ i should have stop at *0.91c* and never touch it again ;)
 - tupple assign `a,b = {10,20}` the parser will kill me *lol*
 
 - Lambda with .map and like =>?? 
+    - i use => for key value definition but can be also used for this when it 
+        detects a paren
     - it have no extra local variables and use it's context. 
     - example `fooFunc = () => print Hello World` 
     

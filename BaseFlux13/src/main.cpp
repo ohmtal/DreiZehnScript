@@ -227,14 +227,14 @@ void onDraw(SDL_Renderer* renderer, Environment& env) {
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Scripts")) {
-            if (ImGui::MenuItem(("Reload " + env.CurrentFilename).c_str(),"CTRL-R")) {
-                RunScriptWrapper(env,env.CurrentFilename);
+            if (ImGui::MenuItem(("Reload " + env.getCurrentFilename()).c_str(),"CTRL-R")) {
+                RunScriptWrapper(env,env.getCurrentFilename());
             }
 
             ImGui::SeparatorText("Files");
             bool selected = false;
             for (const auto& f : scriptFiles) {
-                selected = "assets/" + f.string() ==  env.CurrentFilename;
+                selected = "assets/" + f.string() ==  env.getCurrentFilename();
                 if (ImGui::MenuItem(f.string().c_str(), nullptr, selected)) {
                     RunScriptWrapper(env,"assets/" + f.string());
                 }
@@ -255,7 +255,7 @@ void onDraw(SDL_Renderer* renderer, Environment& env) {
     // FIXME RELOAD see also scriptfile above
     if (app.getImGuiIO()->KeyCtrl) {
         if (ImGui::IsKeyPressed(ImGuiKey_R))  {
-            RunScriptWrapper(env,env.CurrentFilename);
+            RunScriptWrapper(env,env.getCurrentFilename());
         }
     }
 

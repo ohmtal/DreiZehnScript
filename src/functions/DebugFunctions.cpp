@@ -10,8 +10,8 @@
 #include <core/GarbageCollection.h>
 #include <ScriptLoader.h>
 
-#ifdef DREIZEHN_DEBUG
 #include <Environment.h>
+#ifdef DREIZEHN_DEBUG
 #include "bytecode/VMStructure.h"
 #endif
 

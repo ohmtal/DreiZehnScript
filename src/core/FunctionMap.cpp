@@ -24,6 +24,8 @@ namespace DreiZehn::FunctionMap {
 
             for (size_t i = 0; i < func.parameterNames.size(); ++i) {
                 if (i < args.size()) {
+                    // Assign objects when the assigned local !
+                    if (args[i].isObjectPointer()) args[i].asPointerObject()->setAssigned(true);
                     env.getLocal(i) = args[i];
                 } else {
                     env.getLocal(i) = 0;
@@ -43,35 +45,6 @@ namespace DreiZehn::FunctionMap {
         }
         return NumberNullValue;
     }
-//     Value CallScriptFunction(Environment& env,const ScriptFunction* sf, ValueSpan args)
-//     {
-//         if (sf) {
-//             auto& func = *(sf);
-//             Environment localEnv(&env);
-//
-//             for (size_t i = 0; i < func.parameterNames.size(); ++i) {
-//                 if (i < args.size()) {
-//                     localEnv.getVariableFrame()->setVariable(
-//                         SymbolTable::insert(func.parameterNames[i])
-//                         , args[i]
-//                         , true);
-//                 } else {
-//                     // 0.8d fill up arguments with 0
-//                     localEnv.getVariableFrame()->setVariable(SymbolTable::insert(func.parameterNames[i]), NumberNullValue, true);
-//                 }
-//             }
-//
-//             for (auto& statement : func.body) {
-//                 FlowStatus status= env.execute(statement.get(), localEnv);
-//
-//                 if (status.signal == FlowSignal::Return) {
-//                     return status.returnValue;
-//                 }
-//             }
-//             return NumberNullValue;
-//         }
-//         return NumberNullValue;
-//     }
     // -------------------------------------------------------------------------
     // Events
     // -------------------------------------------------------------------------
@@ -83,6 +56,13 @@ namespace DreiZehn::FunctionMap {
         event.envPtr = envPtr;
         event.sf =  DreiZehn::FunctionMap::RegisterScriptFunctionStub(funcName,parameters);
         event.desc = desc;
+    }
+
+    ScriptFunction* RegisterScriptFunctionStub(const std::string& funcName, const std::vector<std::string>& parameters ) {
+        U32 symId = SymbolTable::insert(funcName);
+        RegisteredScriptFunctions[symId] =  ScriptFunction({parameters});
+        RegisteredScriptFunctions[symId].localVarCount = (U32)parameters.size();
+        return &RegisteredScriptFunctions[symId];
     }
 
     // -------------------------------------------------------------------------

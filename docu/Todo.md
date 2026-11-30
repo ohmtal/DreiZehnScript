@@ -978,10 +978,58 @@ i should have stop at *0.91c* and never touch it again ;)
 
 - [X] Function Paren => function foo(a,b) print(a,b);end;
 
-
-- done ? nothing left ?? could continue with SDL3 parser but not now.
-
-
+- [ ] in BaseFlux:
+    - [X] Method - GarbageCollection
+        - GarbageCollection unassign objects from local variables after Functions ends.
+        - If the Object is used as an Argument this is also unassigned
+            - Two ways to solve this:
+                - THIS -> ignore argument variables on leave 
+                - MUCH EASIER - but SLOWER => assign argument variable on first use 
+                    - [X] interpreter
+                    - [X] bytecode
+    - [X] WTF: `#00002 [0x562641864db0] assigned: 266095 type:4 Array age:557683`
+        - it the Rects but why is it so high ?!
+        - it steady count up in the "::Update" loop where forEach is used.
+            - Testing with a Array assiging a entry with object does not count up
+            - it's a Vector! :
+                - adding objects with push does not count up
+                - a foreach on the vector does nicht count up
+                - i guess it's only in a function?!
+                
+        - LOL **GC is no fun**:
+            - `#00029 [0x55c4428139e0] assigned: -871 type:5 Vector age:136583`
+            - `#00030 [0x55c442817f00] assigned: -11569 type:4 Array age:136583`
+            - need a printgc param for abnorm values => `core::printgc 2`
+                - ***THIS IN ONLY IN BYTECODE MODE!!!!!!***
+            - when update is running (forEach) it's:
+                - Rects: `#00029 [0x55636b9cadd0] assigned: -15994 type:5 Vector age:133352`
+                    - in Update!
+                - Rects[0]: `#00030 [0x55636b9cf270] assigned: 80016 type:4 Array age:133352`
+                - Rects[1]: `#00031 [0x55636b9cf510] assigned: 72024 type:4 Array age:133352`
+                
+            - so what is the difference in BC?! Used in:
+                - OP_CALL_SF_METHOD 
+                - **THIS IS STRANGE:** OP_LOAD_ARRAY_SYMID 
+                    - after i disabled the last Array in  Rects[1] still count up 
+                    - it's the last in the list of ForEach so it's `item` when 
+                    leave
+                    - i guess i broke something else with removeing the assing - i 
+                    did not add it for nothing. 
+                    - how to solve this stupid thing - it's all about the locals inside
+                    a function and forEach
+                - OP_SET_LOCAL
+                - OP_CALL_SF_FUNCTION
+                - OP_CONSTRUCT_VECTOR
+                - OP_RETURN
+                
+            - [X] I disabled all gc assign on locals!!! So i need to lock gc when i enter
+              a funktion!
+              - i did not change Interpreter - AssignStatement-Evalulate does not check it's 
+              global or a local.
+              
+                
+    - [ ] `warn unknown Identifier` when using argument fields in a different function
+    than where it's created
 
 ### <<<<< 0.92c ----- 0.92d >>>>>>>  
 
@@ -1032,11 +1080,12 @@ i should have stop at *0.91c* and never touch it again ;)
 ## maybe:
 - tupple assign `a,b = {10,20}` the parser will kill me *lol*
 
-- Lambda with .map and like =>?? 
+- Lambda with .map and like =>??  or c++ like with ->
     - i use => for key value definition but can be also used for this when it 
         detects a paren
     - it have no extra local variables and use it's context. 
     - example `fooFunc = () => print Hello World` 
+    - i would like: `lam
     
 - [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
 this should be also work with Script function calls. 

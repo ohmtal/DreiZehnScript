@@ -104,11 +104,7 @@ namespace DreiZehn::FunctionMap {
 
 
     // Register an empty Script function
-    inline ScriptFunction* RegisterScriptFunctionStub(const std::string& funcName, const std::vector<std::string>& parameters = {} ) {
-        U32 symId = SymbolTable::insert(funcName);
-        RegisteredScriptFunctions[symId] =  ScriptFunction({parameters});
-        return &RegisteredScriptFunctions[symId];
-    }
+    inline ScriptFunction* RegisterScriptFunctionStub(const std::string& funcName, const std::vector<std::string>& parameters = {} );
 
     Value CallScriptFunction(Environment& env, const ScriptFunction* sf,ValueSpan args );
 

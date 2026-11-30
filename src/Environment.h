@@ -165,7 +165,7 @@ public:
         #ifdef DREIZEHN_DEBUG
         if ((index + mLocalOffset) >= mLocalsSize){
             Tools::errorf("LOAD: LOCALS REGISTER OUT OF BOUNDS: [%zu|%zu] => %zu\n", index, mLocalOffset, mLocalsRegister.size());
-            assert(true && "LOAD: LOCALS REGISTER OUT OF BOUNDS");
+            // assert(true && "LOAD: LOCALS REGISTER OUT OF BOUNDS");
         }
         Value& value = mLocalsRegister[(index + mLocalOffset)];
         // Tools::printf("LoadLocal [%zu|%zu] SIZE:%zu [P:%p] VALUE:%s\n", index, mLocalOffset,mLocalsRegister.size()

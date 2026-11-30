@@ -871,6 +871,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         U32 startIndex = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
         U32 localCount = argCount + varCount;
         callFrame.push_back({targetIP, startIndex, localCount});
+        GarbageCollection::lock();
         // update curFrame
         curFrame = &callFrame.back();
 
@@ -882,9 +883,21 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // "this" is the last but must be first
         U32 slot =  curFrame->mLocalsStartIndex;
         mLocals[slot] = POP_STACK();
+        // NOTE WE DO NOT ASSIGN ON LOCALS!
+        // // should be but to be sure:
+        // if (mLocals[slot].isObjectPointer()) {
+        //     mLocals[slot].asPointerObject()->setAssigned(true);
+        // }
 
         for (int i = (int)argCount - 1; i >= 1; i--) {
             Value param = POP_STACK();
+
+            // NOTE WE DO NOT ASSIGN ON LOCALS!
+            // // slower but safer - assign objects
+            // if (param.isObjectPointer()) {
+            //     param.asPointerObject()->setAssigned(true);
+            // }
+
             U32 slot =  i + curFrame->mLocalsStartIndex;
             mLocals[slot] = param;
         }
@@ -1039,7 +1052,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         resultPtr = obj->onGetArrayByStringSymId(symId);
         if (resultPtr) [[likely]] {
             PUSH_STACK(*resultPtr);
-            obj->setAssigned(true);
+            //BUG ? WTF?! // obj->setAssigned(true);
         } else  {
             PUSH_STACK(NumberNullValue);
         }
@@ -1143,21 +1156,34 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         Value* val = nullptr;
 
-        if (slot >= curFrame->mLocalsCount) {
-            curFrame->mLocalsCount++;
-            #ifdef DREIZEHN_DEBUG
-            if (slot  >= mLocals.size()) [[unlikely]] {
-                env.PrintRuntimeError("VM Locals Stack Overflow! raise LOCALS_SIZE as compile flag");
+        // THIS SHOULD NEVER HAPPEN !!!!!!
+        #ifdef DREIZEHN_DEBUG
+            if (slot >= curFrame->mLocalsCount) {
+                THROW_VM_ERROR(ip, OP_SET_LOCAL, "LOCAL SLOT OUT OF BOUNDS!!!!");
             }
-            #endif
-            val = &mLocals[slot];
-        } else {
-            val = &mLocals[slot];
-            if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
+        #endif
 
-        }
+        // if (slot >= curFrame->mLocalsCount) {
+        //     curFrame->mLocalsCount++;
+        //     #ifdef DREIZEHN_DEBUG
+        //     if (slot  >= mLocals.size()) [[unlikely]] {
+        //         env.PrintRuntimeError("VM Locals Stack Overflow! raise LOCALS_SIZE as compile flag");
+        //     }
+        //     #endif
+        //     val = &mLocals[slot];
+        // } else {
+        //     val = &mLocals[slot];
+        //     if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
+        //
+        // }
+        val = &mLocals[slot];
+        // NOTE WE DO NOT ASSIGN ON LOCALS!
+        // if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
+
+
         *val = PEEK_STACK(0);
-        if (val->isObjectPointer()) val->asPointerObject()->setAssigned(true);
+        // NOTE WE DO NOT ASSIGN ON LOCALS!
+        // if (val->isObjectPointer()) val->asPointerObject()->setAssigned(true);
 
         DISPATCH();
     }
@@ -1269,6 +1295,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         U32 startIndex = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
         U32 localCount = argCount + varCount;
         callFrame.push_back({targetIP, startIndex, localCount});
+        GarbageCollection::lock();
         // update curFrame
         curFrame = &callFrame.back();
 
@@ -1280,6 +1307,11 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         for (int i = (int)argCount - 1; i >= 0; i--) {
             Value param = POP_STACK();
+            // NOTE WE DO NOT ASSIGN ON LOCALS!
+            // Assign objects when the assigned local !
+            // if (param.isObjectPointer()) {
+            //     param.asPointerObject()->setAssigned(true);
+            // }
             U32 slot =  i + curFrame->mLocalsStartIndex;
             mLocals[slot] = param;
         }
@@ -1927,19 +1959,21 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         Value returnValue = POP_STACK();
 
+        // NOTE WE DO NOT ASSIGN ON LOCALS!
+        // if (!Globals::shutDownRUNNING) {
+        //     U32 endIdx = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
+        //     for (U32 i = curFrame->mLocalsStartIndex; i < endIdx; ++i) {
+        //         auto& loc = mLocals[i];
+        //         if (loc.isObjectPointer()) {
+        //             loc.asPointerObject()->setAssigned(false);
+        //         }
+        //     }
+        // }
 
-
-        if (!Globals::shutDownRUNNING) {
-            U32 endIdx = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
-            for (U32 i = curFrame->mLocalsStartIndex; i < endIdx; ++i) {
-                auto& loc = mLocals[i];
-                if (loc.isObjectPointer()) {
-                    loc.asPointerObject()->setAssigned(false);
-                }
-            }
-        }
         callFrame.pop_back();
         curFrame = &callFrame.back();
+
+        if (callFrame.size() == 1 ) GarbageCollection::unlock();
 
         PUSH_STACK(returnValue);
 

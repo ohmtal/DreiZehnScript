@@ -50,7 +50,7 @@ define WIDTH   800.0
 define HEIGTH  600.0
 define COUNT   500
 
-function flux::Init
+function Flux::Init(this)
     print " *** Init"
 //     flux::size WIDTH HEIGTH WIDTH HEIGTH
 
@@ -77,7 +77,8 @@ function flux::Init
 
 end
 -- -----------------------------------------------------------------------------
-function flux::Update dt
+function Flux::Update(this, dt)
+
     forEach item Rects
         // flux::DrawRect item["point"] item["color"] item["fill"]
         item["point"][0] += item["vec"][0] #* dt
@@ -91,16 +92,16 @@ function flux::Update dt
 
 end
 -- -----------------------------------------------------------------------------
-function flux::Render ft
+function Flux::Render(this, ft)
     flux::BatchRect Rects
     flux::Text 10 60 "BaseFlux13 Demo" 2.0 YELLOW true DARKGRAY
     flux::DrawFPS 10.0 30.0 1.5
 end
 -- -----------------------------------------------------------------------------
-function flux::ShutDown
+function Flux::ShutDown(this)
 end
 -- -----------------------------------------------------------------------------
-function flux::OnKey keycode isDown mod
+function Flux::OnKey(this, keycode, isDown, mod)
     if isDown
         if keycode == SDLK_ESCAPE
             flux::Close
@@ -108,5 +109,12 @@ function flux::OnKey keycode isDown mod
     end
 end
 -- -----------------------------------------------------------------------------
-function flux::OnMouse x y button isDown
+function Flux::OnMouse(this, x, y, button, isDown)
 end
+-- -----------------------------------------------------------------------------
+function Object::test(this)
+    this.o = Object::new
+    forEach item Rects
+    end
+end
+

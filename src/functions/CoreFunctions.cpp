@@ -154,10 +154,10 @@ namespace DreiZehn {
 
 
         RegisterFunction("core::printgc", [](ValueSpan args, Value& ret) -> bool {
-            bool onlyNotAssigned = args.size() > 0 && args[0].getBool();
-            GarbageCollection::print(onlyNotAssigned);
+            int displaymode = args.size() > 0 ? args[0].getInt() : 0;
+            GarbageCollection::print(displaymode);
             return true;
-        }, "Print the current GarbageCollection objects, call it with param 1 to show only the not assigned");
+        }, "Print the current GarbageCollection objects, call it with param 1 to show only the not assigned or 2 to show abnorm assignements");
         // ---------------------------------------------------------------------
         RegisterFunction("core::printGlob", [&env](ValueSpan args, Value& ret) -> bool {
             Tools::printf("---------------- Globals ------------------\n");

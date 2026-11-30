@@ -54,20 +54,23 @@ size_t GarbageCollection::getGarbageSize() {
 }
 // ------------------------------------------------------------------------
 ValueObject* GarbageCollection::getObjectValueByIndex(size_t index) {
-    if (mLocked || index >= mGarbageCollection.size()) {
-        Tools::errorf("GarbageCollection is locked or index out of bounds: %u", (U32)index);
+    if (/*mLocked ||*/ index >= mGarbageCollection.size()) {
+        // Tools::errorf("GarbageCollection is locked or index out of bounds: %u", (U32)index);
+        Tools::errorf("GarbageCollection is index out of bounds: %u", (U32)index);
         return nullptr;
     }
     return mGarbageCollection[index];
 }
 // ------------------------------------------------------------------------
-void GarbageCollection::listGarbageObjects(bool onlyNotAssigned) {
+// mode(s) default: all, 1: not assigned, 2=abnorm
+void GarbageCollection::listGarbageObjects(int mode) {
     Tools::printf("---------------- Garbage Collection ------------------\n");
     size_t countNotAssigned = 0;
     uint64_t curTime = Tools::time_since_start_milliseconds();
     for (size_t index = 0; index < mGarbageCollection.size(); index++) {
         ValueObject* obj = mGarbageCollection[index];
-        if (onlyNotAssigned && obj->mAssigned > 0) continue;
+        if (mode == 1 && obj->mAssigned > 0) continue;
+        else if (mode == 2 && (obj->mAssigned >= 0 && obj->mAssigned < 10)) continue;
         int objtype = obj->mType;
         Tools::printf("#%05u [%p] assigned: %d type:%d %s age:%" PRIu64 "\n"
         , (U32)index, (void*)obj, obj->mAssigned
@@ -79,6 +82,9 @@ void GarbageCollection::listGarbageObjects(bool onlyNotAssigned) {
 
         if (obj->mAssigned == 0) countNotAssigned++;
     }
+    Tools::printf("------------------------------------------------------\n");
+    if (mode == 1) Tools::printf("[ only not assigned (mode:1)]\n");
+    else if (mode == 2) Tools::printf("[ only abnorm (mode:2)]\n");
     Tools::printf("*** count is: %zu, not assigned: %zu  ***\n"
             , GarbageCollection::size(), countNotAssigned);
     if (mLocked) Tools::warnf("\n ---- GarbageCollection is locked!!! ----\n");

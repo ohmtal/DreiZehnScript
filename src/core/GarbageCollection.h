@@ -44,8 +44,8 @@ public:
     inline static size_t size() {
         return get().getGarbageSize();
     }
-    inline static void print(bool onlyNotAssigned) {
-        return get().listGarbageObjects(onlyNotAssigned);
+    inline static void print(int mode) {
+        return get().listGarbageObjects(mode);
     }
     // NOTE: this is not assigned so be carefull can be deleted soon!
     inline static ValueObject* getValueObject(size_t index) {
@@ -77,7 +77,7 @@ protected:
     void addToGarbageCollection(ValueObject* obj);
     void removeFromGarbageCollection(ValueObject* obj);
     size_t getGarbageSize();
-    void listGarbageObjects(bool onlyNotAssigned);
+    void listGarbageObjects(int mode = 0);
     ValueObject* getObjectValueByIndex(size_t index);
 
 private:

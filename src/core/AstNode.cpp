@@ -33,7 +33,7 @@ namespace DreiZehn {
             , p2.c_str()
             , p3.c_str()
         );
-         env.FatalError = true;
+         env.setFatalError(true);
     }
 
     void PrintAstRuntimeError(Environment& env, const ASTNode* node,  const std::string& p1,
@@ -47,7 +47,7 @@ namespace DreiZehn {
             , p2.c_str()
             , p3.c_str()
         );
-        env.FatalError = true;
+        env.setFatalError(true);
     }
 
 

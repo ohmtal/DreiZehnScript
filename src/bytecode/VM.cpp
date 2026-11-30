@@ -161,7 +161,7 @@ namespace DreiZehn {
     #define THROW_VM_ERROR(...) \
     do { \
         PrintVMError(__VA_ARGS__); \
-        env.FatalError = true; \
+        env.setFatalError(true); \
         goto handle_OP_EXIT; \
     } while (0)
 
@@ -172,11 +172,11 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     #endif
 
     // TEST! register const uint8_t* pc __asm__("r14");
-    if (Globals::ByteCodeRunning) {
+    if (env.getByteCodeRunning()) {
         Tools::errorf("------------ Sorry. use include to add code to the current byte code ... machine is running! \n ----------------");
         return NumberNullValue;
     }
-    Globals::ByteCodeRunning = true;
+    env.setByteCodeRunning(true);
 
     // alignas(64) constexpr void* dispatch_table[] = {
     // NOTE new X macro see also VMStructure
@@ -1978,7 +1978,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         }
         #endif
 
-        Globals::ByteCodeRunning = false;
+        env.setByteCodeRunning(false);
         return _STK == 0 ? NumberNullValue : PEEK_STACK(0);
     }
     // -------------------------------
@@ -1989,6 +1989,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_INVALID: {
         // assert(false && "RUNTIME ERROR IN VM INVALID BYTE CODE!");
+        env.setByteCodeRunning(false);
         return Value();
     }
 

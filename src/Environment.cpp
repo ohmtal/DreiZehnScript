@@ -77,4 +77,12 @@ namespace DreiZehn{
     void Environment::PrintRuntimeError(const std::string& message, const std::string& p2, const std::string& p3) {
         Tools::errorf("RunTime Error [ENV:%p]: %s %s %s", (void*) this, message.c_str(), p2.c_str(),p3.c_str());
     }
+
+    void Environment::setFatalError(const bool value) { FatalError = value; }
+    const bool Environment::getFatalError() const { return FatalError;}
+
+    const std::string& Environment::getCurrentFilename() const { return CurrentFilename;}
+    void Environment::setCurrentFilename(const std::string& file) { CurrentFilename = file;}
+
+
 } //namespace

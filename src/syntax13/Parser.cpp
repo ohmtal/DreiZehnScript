@@ -462,7 +462,6 @@ namespace DreiZehn {
                 if (!expr || (expr.get()->mNodeType != NodeType::LocalVariableExpression
                     && expr.get()->mNodeType != NodeType::GlobalVariableExpression
                     && expr.get()->mNodeType != NodeType::ObjectFieldExpression
-                    //TODO && expr.get()->mNodeType != NodeType::CallExpression
                 ) ) {
                     PrintParseError("Get by Reference (&) need a Variable!");
                     return nullptr;
@@ -728,13 +727,18 @@ namespace DreiZehn {
                 uint32_t funcNameSymbolId = SymbolTable::insert(funcName);
                 parserFrame.startFunc(funcNameSymbolId);
                 std::vector<std::string> params;
-
+                bool hadParen = checkSpacelessParenStart();
                 while (peek().mType == TokenType::Identifier) {
                     std::string varName = advance().mValue;
                     parserFrame.insertLocalVar(SymbolTable::insert(varName));
-
                     params.push_back(varName);
+                    if (checkCommaContinue()) continue;
                 }
+                if (checkSpacelessParenEndError(hadParen)) {
+                    PrintParseError("Missing closing bracket in Function definition");
+                    return nullptr;
+                }
+
                 FunctionMap::RegisteredScriptFunctions[funcNameSymbolId] = { params, {},0,0 };
                 parserFrame.mBlockOpenTypes.push_back(tokenType);
                 return std::make_unique<FunctionDefineStartNode>(funcNameSymbolId);

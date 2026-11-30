@@ -133,7 +133,7 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
     }, "Run a script file. @param filename");
 
     RegisterFunction("runbc", [&env](ValueSpan args, Value& ret) -> bool {
-        if (Globals::ByteCodeRunning) {
+        if (env.getByteCodeRunning()) {
             Tools::errorf("Sorry cant run recursive injected bytecode at the moment!");
             return false;
         }

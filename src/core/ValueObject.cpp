@@ -12,6 +12,7 @@
 #include "ValueObject.h"
 #include "VariableFrame.h"
 #include "FunctionMap.h"
+#include "Environment.h"
 #include <syntax13/Syntax13.h>
 
 
@@ -244,7 +245,7 @@ namespace DreiZehn {
 
         // ----- User defined methods first ----
         //FIXME bytecode THIS IS A AST-INTERPRETER CALL!!!!!!
-        if (! Globals::ByteCodeRunning ) {
+        if (! env.getByteCodeRunning() ) {
             FunctionMap::ScriptFunction* sf;
             // // if (Globals::gCurEnv)
             {

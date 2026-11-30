@@ -3,17 +3,23 @@
 | basic | (not complete) |
 | --- | --- | 
 | `print "hello world" 12 3.13`| no paren, space separated |
+| `print("hello world",12,3.13);`| optional with Paren, Commas and Semicolon |
 | `i=1; j=2`|semicolon only to separate multiple statement is on line else it's optional|
 | `print (math::rand) 12`|encapsulate your nested function calls with paren|
+| `print(math::rand(),12);`|or use the non space paren with commas|
 | `if foo == 1; print "it's one"; end`|if, while, function need a `end`|
 | `if foo == 1; print "it's one";;`| lazy alias for end is `;;` |
+| `// this is a comment` | '//' comment. it can be used for one line| 
 | `# this is a comment` | '#' comment. it can be used for one line| 
-| `print "hello" # this is a comment` | also on the end| 
+| `-- this is a comment` | '--' comment. it can be used for one line| 
+| `print "hello" # this is a comment` | '#' also on the end| 
+| `print "hello" // this is a comment` | '//' also on the end| 
 | math | |
 | `f = (10 * 5 + 2 ) / 4 - 1`| basic math - it respect the order|
 | `b = true && false` |  boolean and, or |
 | `b++;b--` |  increment one and then decrement one |
 | `b *= 2` |  multiply by 2 (`*=`, `+=`, `-=`, `/=`) |
+| `b ^= 2` |  also bitwise operators and assign (`|=`, `&=`, `^=`, `>>=`, `<<=`) |
 | Loops |  |
 | `forRange i 10; print i; end`|  for range loop from 0 to 9. | 
 | `for i 10 1 2; print i; end`|  for loop from 10 down to 1 step 2| 
@@ -24,5 +30,5 @@
 | `if true == false; print "Thats wrong!"; else print "OK"; end`  | if elif else |
 | Function |  |
 | `fn greeting name; print "Hello" name; end; greeting "there"`  | function greeting with parameter name  |
-| `fn getPI; return 3.1415 end; print getPI`  | function getPI return 3.1415  |
+| `function getPI; return 3.1415 end; print getPI`  | function getPI return 3.1415  |
 

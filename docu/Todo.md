@@ -972,16 +972,22 @@ i should have stop at *0.91c* and never touch it again ;)
 ### <<<<< 0.92b ----- 0.92c >>>>>>>  
 
 - [X] missing assign ops  `|=` `&=` `^=`  `>>=` `<<=` `%=`
+- [X] Interpreter config for HaltOnError and save errors to a list  ==> `env.HaltOnError = true;`
 
-- [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
-this should be also work with Script function calls. 
+- short test_var check => 1.249u 0.009s 0:01.26 98.4% :: BAD GAP 169ms BUT PASSED 
+
+- [X] Function Paren => function foo(a,b) print(a,b);end;
+
+- done ? nothing left ?? could continue with SDL3 parser but not now.
 
 
-    
-- [ ] Interpreter config for HaltOnError and save errors to a list 
+
+### <<<<< 0.92c ----- 0.92d >>>>>>>  
+
+
     
 ================================================================================
-##  SDL3 parser .... ongoing process .... wait until ByteCode is done !! 
+##  SDL3 parser .... ongoing process .... 
 
 - [X] common/FileTools.13
 - [X] common/JSONParser.13
@@ -997,68 +1003,57 @@ this should be also work with Script function calls.
         - [X] remove stdin here and load the definition from file it does not change so often!
                 This enable my console again - i guess.
         - [X] separate the Tokenizer 
-        - [ ] load hints 
-        - [ ] write a sourcefile  
         - [ ] functions
+            - heavy stuff - i started adding function calls 
+                - [ ] arguments
+                - [ ] result value
             - adding  hints for function parameter to know what is an array like the points:
             - `bool SDL_GetRectEnclosingPointsFloat(const SDL_FPoint *points, int count, const SDL_FRect *clip, SDL_FRect *result);`
                 - "points": { "passing": "array", "size_by": "count" },
                 - "clip": { "passing": "in_ref" },
                 - "result": { "passing": "out_ref" }}
             - OR: simply skip :P ... not sure
+            - [ ] load hints 
+        - [ ] write a sourcefiles
             
 
 
 ================================================================================
 
 ## still missing:
-- [ ] ByteCode: hot reload and run!
+- [~] ByteCode: hot reload and run! << it works when it's in "Eventmode" like with BaseFlux 
+        no idea how to do this when the loop is running. 
 - [ ] Imgui (now i can use the pointer) 
 - [ ] remove fenster audio and implement MiniAudio instead 
 - [ ] FileStream ->getError and test modi 
 - [ ] from hex: int::cast "0x37" ==> 7 , note: float::cast works but depends on compiler! 
 
 ## maybe:
+- tupple assign `a,b = {10,20}` the parser will kill me *lol*
 
-
+- Lambda with .map and like =>?? 
+    - it have no extra local variables and use it's context. 
+    - example `fooFunc = () => print Hello World` 
     
+- [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
+this should be also work with Script function calls. 
 
-
-
-
-- [ ] think about adding parent to calls with comma separated parameters this would 
-    enable multi line and lamda calls - add a new syntax folder and switch to it ? 
-    I need to rewrite all scripts but ok 
-    - [ ] Interface to switch Syntax
-    - [ ] support for common for 
-    - [ ] switch case 
-
--  ScriptFunction Lambda << would say NO.
-    - need to define FunctionDefineStartNode as expression 
-    - return the pointer in evalute and compile 
-    - but how to call ?! this would be at runtime bad idea for performance OR add it as
-      lambda token. 
+    -  ScriptFunction Lambda << would say NO.
+        - need to define FunctionDefineStartNode as expression 
+        - return the pointer in evalute and compile 
+        - but how to call ?! this would be at runtime bad idea for performance OR add it as
+        lambda token. 
     
-- heavy stuff should be in function like : ConstructArray
-    - OP_LOAD_OBJECT_FIELD
-    - OP_LOAD_OBJECT_FIELD_GENERIC
-    - OP_PUSHPTR_OBJECT_FIELD
-    - OP_PUSHPTR_OBJECT_FIELD_GENERIC
-    - OP_SAVE_OBJECT_FIELD
-    - OP_SAVE_OBJECT_FIELD_GENERIC
-    - OP_CALL_OBJECT_METHOD
-    - OP_PUSHPTR_OBJECT_METHOD
-    - OP_SAVE_OBJECT_METHOD
-    - ... lots of ^^ ...
     
 -  Array: compileAssignment still uses SymbolTable::insert! - not sure how to change
-- [.] Handbook: CheatSheet for basic syntax and functions.
-- [ ] while `foo = "abc"; print foo[2]` is working foo[2] = "a" is not. 
+- [X] Handbook: CheatSheet for basic syntax and functions.
+- [~] while `foo = "abc"; print foo[2]` is working foo[2] = "a" is not. 
       ok yes, it is only working with object which support it like Vector
       not sure if i want do change this
 
 ## maybe maybe
 - need a die command ?! 
+- finish SDL3 bindings 
 - finish Raylib importer << stuck at structs inside structs and pointer returns 
 - validate if there is a usable SDL3 auto bind script parser 
     - maybe https://github.com/TerensTare/SDL_parser
@@ -1069,15 +1064,6 @@ this should be also work with Script function calls.
  
 ## aborted but still in code:
  
-- [~] StructObject add a assign like {1 ,2 ,3} THIS SHOULD NOT override the 
-        Objects content it should set the first 3 fields - unordered_map save? -
-    - *ROLLBACK* RCurly/LCurly/CurlyArgumentsExpression - was nonsence! 
-    - [X] vector mFieldOrder
-    - [X] overwrite setfield/getfieldptr to deny new fields 
-    - [X] Lexer {}
-    - [.] parser + ast expression
-    - [~] Value object method to support this 
-    - [~] assign special handling 
         
 - [ ] Marshall ===> my fast Pointer caching make this impossible! DLS would be able to use this.
     mhh how to make the bridge?! onGetFieldPtr is a bit tricky since i do not have

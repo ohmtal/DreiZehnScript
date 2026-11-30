@@ -81,7 +81,7 @@ namespace DreiZehn {
         // ---------------------------------------------------------------------
         RegisterFunction("debug::bc", [&env](ValueSpan args, Value& ret) -> bool {
 
-            if (Globals::ByteCodeMode || Globals::ByteCodeRunning) {
+            if (Globals::ByteCodeMode || env.getByteCodeRunning()) {
                 Tools::errorf("Sorry, can't call ByteCode inside bytecode - use include!\n");
                 return false;
             }

@@ -91,7 +91,7 @@ namespace DreiZehn::FunctionMap {
             Tools::errorf("FireScriptEvent - Init first - function not found!");
             return NumberNullValue;
         }
-        if (event.envPtr->FatalError) [[unlikely]] {
+        if (event.envPtr->getFatalError()) [[unlikely]] {
             return NumberNullValue;
         }
         if ( Globals::ByteCodeMode ) {

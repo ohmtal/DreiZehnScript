@@ -54,10 +54,13 @@ private:
 
     // ----
 
-public:
     std::string CurrentFilename = "";
     bool FatalError = false;
-    bool HaltOnError = false;
+
+    bool mByteCodeRunning = false;
+
+public:
+    bool HaltOnError = false; // set this if you want to halt on error
 
     Environment() {
         mLocalsRegister.resize(LOCALS_SIZE);
@@ -67,7 +70,15 @@ public:
     ~Environment() {
     }
 
+    void setByteCodeRunning(const bool value) { mByteCodeRunning = value; }
+    const bool getByteCodeRunning() { return mByteCodeRunning; }
+
     void PrintRuntimeError(const std::string& message, const std::string& p2 = "", const std::string& p3 = "");
+    void setFatalError(const bool value);
+    const bool getFatalError() const;
+    const std::string& getCurrentFilename() const;
+    void setCurrentFilename(const std::string& file);
+
 
     inline VM& getVM() { return mVM; }
 

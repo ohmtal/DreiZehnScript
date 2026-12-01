@@ -21,7 +21,7 @@ function Loader::Init(this)
     // Create Module Objects with Sequence directly inside Vector Constructor:
     this.modules = Vector::new( \
         (tmp = Object::new(), tmp->setClassName("FensterDemo"), tmp) \
-        (tmp = Object::new(), tmp->setClassName("RayFirst"), tmp) \
+        ,(tmp = Object::new(), tmp->setClassName("RayFirst"), tmp) \
     )
     this.moduleIndex = -1
     this.module      = 0
@@ -44,6 +44,9 @@ function Loader::Load( this, moduleIndex )
 
     this.moduleIndex = -1;
 
+    // -------------------
+    //FIXME THIS DOES NOT WORK IN BYTECODE -- no idea why so far:
+    // must be a cache issue!
     this.module = this.modules[moduleIndex];
     print "Call Enter on object:" this.module "moduleIndex:" moduleIndex
     if (!this.module->Enter())
@@ -51,6 +54,8 @@ function Loader::Load( this, moduleIndex )
         this.module = 0;
         return false;
     end
+    // -------------------
+
     this.moduleIndex = moduleIndex;
 
     return true;

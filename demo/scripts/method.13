@@ -1,0 +1,74 @@
+
+list = Vector::new( \
+               (tmp = Object::new, tmp.value = 1, tmp) \
+               (tmp = Object::new, tmp.value = 2, tmp) \
+)
+
+list->dump
+
+
+function Object::pv(this); print("this:", this, "value", this.value);;
+
+forEach o list; o->pv();;
+
+print("--------------- TEST 2 WITH classname: -----------------")
+
+list = Vector::new( \
+(tmp = Object::new, tmp.value = 1,tmp->setClassName("TEST"), tmp) \
+(tmp = Object::new, tmp.value = 2,tmp->setClassName("TEST"), tmp) \
+(tmp = Object::new, tmp.value = 3,tmp->setClassName("TESTTEST"), tmp) \
+)
+
+list->dump
+
+
+function TEST::pv2(this); print("this:", this,"class:", this->getClassName(), "value", this.value);;
+function TESTTEST::pv2(this); print("TESTTEST! this:", this,"class:", this->getClassName(), "value", this.value);;
+
+forEach o list; o->pv();;
+
+print("--------------- TEST 3 called in function: -----------------")
+function dopv(obj)
+    obj->pv2
+end
+dopv(list[0])
+dopv(list[1])
+
+// debug::printByteCode
+
+print("--------------- TEST 4 called in method: -----------------")
+function Loader::call(this,idx)
+    this.module = this.list[idx]
+    this.module->pv2()
+end
+
+loader = Object::new;
+loader->setClassName("Loader")
+loader.list = list
+loader->call(0)
+loader->call(1)
+loader->call(2)
+
+
+print("--------------- TEST 5 called in method with init: -----------------")
+function Loader::Init(this,idx)
+    this.list = Vector::new( \
+        (tmp = Object::new, tmp.value = 1,tmp->setClassName("TEST"), tmp) \
+        (tmp = Object::new, tmp.value = 2,tmp->setClassName("TEST"), tmp) \
+        (tmp = Object::new, tmp.value = 3,tmp->setClassName("TESTTEST"), tmp) \
+    )
+end
+function Loader::call(this,idx)
+    this.module = this.list[idx]
+    this.module->pv2()
+end
+
+loader = Object::new;
+loader->setClassName("Loader")
+loader->Init
+
+forRange i 3; loader->call(i);;
+
+
+
+while core::breath;core::sleep(16);;

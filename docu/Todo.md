@@ -1050,7 +1050,17 @@ i should have stop at *0.91c* and never touch it again ;)
             - it call the rewrite with `targetIP` and not lookup the object again!
                 - too bad the "holy cow" must die !
                     - need to think about this ^^ 
+    - mhh in my testscript => scripts/method.13 it works perfect .. 
+        - let the holy cow live! 
+    - so what went wrong in main_objects?!??!??
+        - in my test script it change to TESTTEST 
+        - in main_objects it use the right object but call the wrong method!
+        - when i call it manually `loader.modules[1]->Enter` it works
+        - is it the include this is the only difference between method.13 and main_objects.13
+            -> THIS! it's the include! put all in main_pack.13 this works!
     
+- [ ] Bytecode: include cause strange behavoiur! (main_objects)
+- [ ] Method Call: classname should be looked up first ! 
     
 - Stateless lamda => only it's own local scope and globals like the other functions
     - [ ] Value 

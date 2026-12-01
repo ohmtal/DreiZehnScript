@@ -2,7 +2,7 @@
 //              DreiZehn Fenster Object Module Demo
 // -----------------------------------------------------------------------------
 function FensterDemo::Enter(this)
-    print("--- Fenster Enter ---")
+    print("--- Fenster Enter", this,  "---")
     fenster = Fenster::new("DreiZehn Fenster", 320, 240, 2)
     print "fenster is:" fenster
     if (!fenster); return false;;

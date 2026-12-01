@@ -1066,6 +1066,16 @@ i should have stop at *0.91c* and never touch it again ;)
 - [X] Method Call: classname should be looked up first ! 
     
 - Stateless lamda => only it's own local scope and globals like the other functions
+    - [X] fn is now excluive used for lambda!
+        - [X] updated lexer/Parser to TokenType::Function
+        - [X] replaced all "fn " in scripts with "function "
+        - [X] removed fn from help
+        
+    - [ ] To Script
+        - [ ] lol! => it must be a blockfunction for Interpreter again ?! - need a break!
+        - [ ] Add to AST 
+        - [ ] Add to parsePrimary
+        
     - [ ] Value 
         - [X] TAG_SF_ID 
         - [ ] add constructor, getter and validator 

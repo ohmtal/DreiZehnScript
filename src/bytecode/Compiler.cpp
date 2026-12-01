@@ -50,10 +50,6 @@ namespace DreiZehn {
             Tools::errorf("Failed to compile code!\n");
             return NumberNullValue;
         }
-        // after Compile we patch :)
-        // moved to attachFunctions==> Patch(chunk);
-
-        // Value res = VM::runVM(env, chunk,mCompilerScope.getLocalCount(), offset);
         Value res = runVM(env, chunk,mCompilerScope.getLocalCount(), offset);
         #ifdef DEBUG_TRACE_EXECUTION
         Tools::printf("*** CompileExec VALUE IS: %s\n", res.toString().c_str());

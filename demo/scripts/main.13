@@ -1,5 +1,16 @@
 # ------------------------------------------------------------------------------
 #   DreiZehn Module Loader - Finit State Machine
+#
+#   NOTE: This only works in Interpreter so far!
+#       - bytecode is compiled once - includes are directly added into code
+#       - run would be add bytecode at the end ?!
+#           - so if you call run("foo.13") 100 times we have a bytecode which
+#             have a lot of dead code. Rebuilding while running cause a crash
+#             because the adresses are replaced.
+#           - i have no solution for this problem so far.
+#       - The Interpreter  "run" start a new instance of mainProgram while the
+#         old is still running - the Body in Scriptfunctions is replaced with the
+#         new code so it run seamless.
 # ------------------------------------------------------------------------------
 # Every Module need the functions:
 #   - ModuleCreate
@@ -9,7 +20,7 @@
 import All
 
 -- Avail Modules in subfolder modules:
-global loader::Modules = Vector::new "FensterShooter" "Fenster" "RayFirst" "Scope"
+global loader::Modules = Vector::new("FensterShooter","Fenster","RayFirst")
 global loader::ModuleIndex = -1
 global loader::ModuleName = ""
 
@@ -29,26 +40,26 @@ include "scripts/modules/stub.13" true
 -- since i had the namespace object call not in place when i designed this
 -- script, the following functions are static.
 # ------------------------------------------------------------------------------
-fn loader::Load moduleIndex
-    if moduleIndex < 0 || moduleIndex >= loader::Modules->size
+fn loader::Load( moduleIndex )
+    if moduleIndex < 0 || moduleIndex >= loader::Modules->size()
         print "Loader Error: moduleIndex" moduleIndex "out of bounds!"
         return false
     end
 
     if loader::ModuleIndex >= 0
-        ModuleDelete
+        ModuleDelete()
     end
 
     loader::ModuleIndex = -1
-    loader::ModuleName = loader::Modules->at moduleIndex
-    runRes = run str::format "scripts/modules/%s.13" loader::ModuleName
+    loader::ModuleName = loader::Modules->at(moduleIndex)
+    runRes = run(str::format("scripts/modules/%s.13",loader::ModuleName))
     if (!runRes)
-        print "Loader Error: unable to load module" loader::ModuleName
+        print("Loader Error: unable to load module",loader::ModuleName)
         return false
     end
 
-    if !ModuleCreate
-        print "Loader Error: failed to CreateMod:" loader::ModuleName
+    if !ModuleCreate()
+        print("Loader Error: failed to CreateMod:", loader::ModuleName)
         return false
     end
 
@@ -56,24 +67,24 @@ fn loader::Load moduleIndex
     return true
 end
 # ------------------------------------------------------------------------------
-fn loader::MainLoop
-    while core::breath
+fn loader::MainLoop()
+    while core::breath()
         if loader::ModuleIndex >= 0
-            if ( !ModuleLoop )
-                 ModuleDelete
+            if ( !ModuleLoop() )
+                 ModuleDelete()
                  loader::ModuleIndex = -1
             end
         else
-            core::sleep 16
+            core::sleep(16)
         end
     end
 end
 # ------------------------------------------------------------------------------
 
-loader::Load 0
-loader::MainLoop
+loader::Load(0)
+loader::MainLoop()
 if loader::ModuleIndex >= 0
-    ModuleDelete
+    ModuleDelete()
     loader::ModuleIndex = -1
     loader::ModuleName = 0
 end

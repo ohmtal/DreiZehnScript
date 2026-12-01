@@ -33,11 +33,6 @@ define BEIGE      Vector::new 211 176 131 255    # Beige
 define BROWN      Vector::new 127 106 79 255     # Brown
 define DARKBROWN  Vector::new 76 63 47 255       # Dark Brown
 
-// NOTE: only define NOT set because on reload this is set to 0 and we have no
-//       object assigned
-// A global here is bad anyway
-// global Rects = 0
-global Rects
 -- -----------------------------------------------------------------------------
 -- To set parameters before it open the window
 fn flux::Setup
@@ -55,9 +50,9 @@ function Flux::Init(this)
 //     flux::size WIDTH HEIGTH WIDTH HEIGTH
 
     template = Array::new "point" => 0 "color" => 0 "fill" => 0 "vec" => 0
-    Rects = Vector::new
-    Rects->fill COUNT template
-    forEach item Rects
+    this.Rects = Vector::new
+    this.Rects->fill COUNT template
+    forEach item this.Rects
         item["point"] = Vector::new 0 0 0 0
         item["point"][2] = 5 + math::randomf * 30
         item["point"][3] = 5 + math::randomf * 20
@@ -79,7 +74,7 @@ end
 -- -----------------------------------------------------------------------------
 function Flux::Update(this, dt)
 
-    forEach item Rects
+    forEach item this.Rects
         // flux::DrawRect item["point"] item["color"] item["fill"]
         item["point"][0] += item["vec"][0] #* dt
         if item["point"][0] + item["point"][2] >= WIDTH;  item["vec"][0] *= (-1.0);;
@@ -93,7 +88,7 @@ function Flux::Update(this, dt)
 end
 -- -----------------------------------------------------------------------------
 function Flux::Render(this, ft)
-    flux::BatchRect Rects
+    flux::BatchRect this.Rects
     flux::Text 10 60 "BaseFlux13 Demo" 2.0 YELLOW true DARKGRAY
     flux::DrawFPS 10.0 30.0 1.5
 end
@@ -114,8 +109,7 @@ end
 -- -----------------------------------------------------------------------------
 function Object::test(this)
     this.o = Object::new
-    forEach item Rects
+    forEach item this.Rects
     end
 end
 
-funny = Vector2::new

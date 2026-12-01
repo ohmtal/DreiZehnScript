@@ -848,14 +848,8 @@ namespace DreiZehn {
                 advance();
 
                 if (parserFrame.mBlockOpenTypes.size() > 0) {
-                    TokenType startToken = parserFrame.mBlockOpenTypes.back();
+                    // TokenType startToken = parserFrame.mBlockOpenTypes.back();
                     parserFrame.mBlockOpenTypes.pop_back();
-
-                    // NOTE 2026-11-23: why did i remove this ?!
-                    // in onliner i need it
-                    // but this cause double end on other scripts!
-
-
                     return std::make_unique<FunctionDefineEndNode>();
                 }
             }
@@ -1023,7 +1017,6 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     //      --- parse :: MainEntry ---
     // -------------------------------------------------------------------------
-    // std::vector< std::unique_ptr< DreiZehn::ASTNode > > Parser::parse() {
     std::shared_ptr<BlockStatement> Parser::parse() {
         parserFrame.mLocalVariables.push_back({}); //init base path
 
@@ -1200,7 +1193,6 @@ namespace DreiZehn {
             return nullptr;
         }
 
-        // // mainProgram->mVarCount = parserFrame.mLocalVariables.back().size();
         parserFrame.mLocalVariables.clear();
         return mainProgram;
     }

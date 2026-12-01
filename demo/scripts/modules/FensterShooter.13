@@ -45,7 +45,7 @@ define enemyCount 20
 define starCount  30
 
 -- -----------------------------------------------------------------------------
-fn doesCollide objA objB
+fn doesCollide(objA, objB)
     if not objA.active or not objB.active; return false; end
 
     if (objA.x > objB.x + objB.w or \
@@ -60,40 +60,40 @@ end
 -- -----------------------------------------------------------------------------
 --      Star Script-Methods
 
-fn Star::init this initial
-    this.x = math::randomf * GAMEWIDTH
-    this.y = initial ? math::randomf * GAMEHEIGHT : 0
-    this.speed = 0.40 + math::randomf * 1.5
+fn Star::init( this, initial)
+    this.x = math::randomf() * GAMEWIDTH
+    this.y = initial ? math::randomf() * GAMEHEIGHT : 0
+    this.speed = 0.40 + math::randomf() * 1.5
     this.color = (this.speed > 1.2) ? 0xFFFFFF : 0x888888
 end
 
-fn Star::process this
+fn Star::process(this)
     this.y += this.speed
     if this.y > GAMEHEIGHT
         this->init false
     end
-    Fenster->setPixel this.x this.y this.color
+    Fenster->setPixel(this.x, this.y, this.color)
 end
 -- -----------------------------------------------------------------------------
 --      Enemy Script-Methods
-fn Enemy::init this
+fn Enemy::init(this)
     this.w = 16
     this.h = 16
     this->spawn
     this.active = false
 end
 
-fn Enemy::spawn this
-    this.x = math::randomf * (GAMEWIDTH - this.w)
+fn Enemy::spawn(this)
+    this.x = math::randomf() * (GAMEWIDTH - this.w)
     this.y = 0
-    this.speed = 0.5 + math::randomf * 1.0
+    this.speed = 0.5 + math::randomf() * 1.0
     this.color = (this.speed > 1.0) ? COLOR_RED : 0x884444
     this.active = true
-    id = math::random 0 (Boulders->size - 1)
-    this.boulderId = int::cast id
+    id = math::random( 0, Boulders->size() - 1)
+    this.boulderId = int::cast(id)
 end
 
-fn Enemy::process this
+fn Enemy::process(this)
     if (not this.active) or Game.gameOver return;;
 
     this.y += this.speed
@@ -101,21 +101,21 @@ fn Enemy::process this
         this.active = false
     end
 
-    if doesCollide this Player
-        Audio->explo
-        Game->gameOver
+    if doesCollide(this, Player)
+        Audio->explo()
+        Game->gameOver()
         return
     end
 
 --     b = Boulders->at this.boulderId
 --     Fenster->drawBuffer this.x this.y b
-    Fenster->drawBuffer this.x this.y Boulders[this.boulderId]
+    Fenster->drawBuffer(this.x, this.y, Boulders[this.boulderId])
 
 end
 
 -- -----------------------------------------------------------------------------
 -- Bullets
-fn Bullet::spawn this x y isPlayer
+fn Bullet::spawn( this, x, y, isPlayer)
     this.x = x
     this.y = y
     this.w = 2
@@ -128,29 +128,19 @@ fn Bullet::spawn this x y isPlayer
 --     print "Spawn bullet at " x y
 end
 
-fn Bullet::process this
+fn Bullet::process(this)
     if not this.active return;;
     if this.isPlayer
         this.y -= this.speed
         if this.y < 0
             this.active = false
         end
---         forRange i enemyCount
---             enemy = Enemies->at i
---             if (doesCollide this enemy )
---                 Game.score += 10
---                 enemy.active = false
---                 this.active = false
---                 Audio->explo
---                 return
---             end
---         end
         forEach enemy Enemies
             if (doesCollide this enemy )
                 Game.score += 10
                 enemy.active = false
                 this.active = false
-                Audio->explo
+                Audio->explo()
                 return
             end
         end
@@ -161,13 +151,13 @@ fn Bullet::process this
         end
     end
 
-    Fenster->rect this.x this.y this.w this.h this.color
+    Fenster->rect(this.x, this.y, this.w, this.h, this.color)
 end
 
 -- -----------------------------------------------------------------------------
 --      Player Script-Methods
 
-fn Player::init this
+fn Player::init(this)
     this.w = 16
     this.h = 16
     this.x = GAMEWIDTH / 2.0
@@ -179,29 +169,29 @@ fn Player::init this
     this.active = true
 end
 
-fn Player::process this
+fn Player::process(this)
     if (Game.gameOver) return;;
 
 
-    Fenster->drawBuffer this.x this.y Ship
+    Fenster->drawBuffer( this.x, this.y, Ship)
 
-    if (Fenster->isKeyDown KEY_LEFT)
-        this.x = math::max 0 (this.x - this.speed)
+    if (Fenster->isKeyDown( KEY_LEFT ))
+        this.x = math::max( 0, this.x - this.speed)
     end
-    if (Fenster->isKeyDown KEY_RIGHT)
-        this.x = math::min (GAMEWIDTH - this.w )(this.x + this.speed)
+    if (Fenster->isKeyDown(KEY_RIGHT))
+        this.x = math::min(GAMEWIDTH - this.w, this.x + this.speed)
     end
 
-    if (Fenster->isKeyDown KEY_SPACE)
+    if (Fenster->isKeyDown(KEY_SPACE))
 
-        Fenster->rect (this.x + this.w / 2 - 1) (this.y - 1) 3 3 COLOR_WHITE
-        if (this.releasedSpace && Fenster->getTime - this.lastshoot > this.shootDelay)
-            bullet = Object::new
-            bullet->setClassName "Bullet"
-            bullet->spawn (this.x + this.w / 2) (this.y - this.h) true
-            Bullets->push bullet
-            this.lastshoot = Fenster->getTime
-            Audio->laser
+        Fenster->rect(this.x + this.w / 2 - 1, this.y - 1, 3, 3, COLOR_WHITE)
+        if (this.releasedSpace && Fenster->getTime() - this.lastshoot > this.shootDelay)
+            bullet = Object::new()
+            bullet->setClassName("Bullet")
+            bullet->spawn(this.x + this.w / 2, this.y - this.h, true)
+            Bullets->push(bullet)
+            this.lastshoot = Fenster->getTime()
+            Audio->laser()
         end
         this.releasedSpace = false
     else
@@ -212,7 +202,7 @@ end
 -- -----------------------------------------------------------------------------
 --      Game Script-Methods
 -- -----------------------------------------------------------------------------
-fn Game::init this
+fn Game::init(this)
     this.hiScore = 0
     this.spawnDelay = 100
     this.gameOverTime = 0
@@ -221,74 +211,56 @@ fn Game::init this
 
 end
 
-fn Game::gameOver this
+fn Game::gameOver(this)
     print "enter gameover..." this
-    this.gameOverTime = Fenster->getTime
-    Bullets->clear
+    this.gameOverTime = Fenster->getTime()
+    Bullets->clear()
     this.gameOver = true
     if ( this.score > this.hiScore )
         this.hiScore = this.score
     end
---     forRange i enemyCount
--- --         enemy = Enemies->at i
--- --         enemy.active = false
---         Enemies[i].active = false
---     end
     forEach e Enemies
         e.active = false
     end
 end
 
-fn Game::reset this
+fn Game::reset(this)
     this.gameOver  = false
     this.score     = 0
-    this.lastSpawn = Fenster->getTime
-    -- print "RESET " this "lastSpawn=" this.lastSpawn "GameOver:" this.gameOver
+    this.lastSpawn = Fenster->getTime()
     Player->init
 
 end
 
-fn Game::processEnemies this
+fn Game::processEnemies(this)
 
-    doSpawn = Fenster->getTime - this.lastSpawn >  this.spawnDelay
---     forRange i enemyCount
---         enemy = Enemies->at i
---         if !enemy.active
---             if doSpawn
---                 enemy->spawn
---                 this.lastSpawn = Fenster->getTime
---                 doSpawn = false
---             end
---         else
---             enemy->process
---         end
---     end
+    doSpawn = Fenster->getTime() - this.lastSpawn >  this.spawnDelay
     forEach enemy Enemies
         if !enemy.active
             if doSpawn
-                enemy->spawn
-                this.lastSpawn = Fenster->getTime
+                enemy->spawn()
+                this.lastSpawn = Fenster->getTime()
                 doSpawn = false
             end
         else
-            enemy->process
+            enemy->process()
         end
     end
 end
 -- -----------------------------------------------------------------------------
 -- Audio
 -- -----------------------------------------------------------------------------
-fn Audio::laser this
+fn Audio::laser(this)
     this.laser_counter = 0
     this.laserActive = true;
 end
-fn Audio::explo this
+fn Audio::explo(this)
     Audio.explo_counter = 0
     Audio.exploActive = true
 end
 
-fn Audio::process this
-    n = this->getAvail
+fn Audio::process(this)
+    n = this->getAvail()
     if n > 0
 
         forRange i n
@@ -299,19 +271,17 @@ fn Audio::process this
             -- music
 
             if Game.gameOver
-                t = int::cast (this.counter * SOUND_RATE_12K)
+                t = int::cast(this.counter * SOUND_RATE_12K)
                 music_sample = (((t & t ^ t >> 6 | t * 3) - t  ) & 255) * 0.2
             else
-                t = int::cast (this.counter * SOUND_RATE_8K)
+                t = int::cast(this.counter * SOUND_RATE_8K)
                  music_sample  =  (t*(3+(1^t>>10&5))*(5+(3&t>>14))>>(t>>8&3) & 255) * 0.3
             end
             float_value += music_sample / 255.0
 
-
-
             if this.laserActive
                 this.laser_counter++
-                lt = int::cast (this.laser_counter * SOUND_RATE_8K)
+                lt = int::cast(this.laser_counter * SOUND_RATE_8K)
 --                 laser_sample = ((lt * (64 - (lt >> 7 & 63)) & 128) >> (lt >> 10)) ;
 --                 laser_sample = ((lt * (32 - (lt >> 7 & 31)) & 255) >> (lt >> 8)) ;
                 laser_sample = ((lt * (16 - (lt >> 2 ))) & 64) >> (lt >> 8) ;
@@ -323,7 +293,7 @@ fn Audio::process this
 
             if this.exploActive
                 this.explo_counter++
-                lt = int::cast (this.explo_counter * SOUND_RATE_8K)
+                lt = int::cast(this.explo_counter * SOUND_RATE_8K)
                 explo_sample = ((lt * (lt >> 7 | lt >> 9)) & 128) & (255 >> (lt >> 11));
                 float_value += explo_sample / 255.0;
 
@@ -334,76 +304,73 @@ fn Audio::process this
 
 
             -- mix
-            this->set i (float_value  * this.vol)
+            this->set( i, float_value  * this.vol)
         end
-        this->write n
+        this->write(n)
     end
 end
 -- -----------------------------------------------------------------------------
 -- MAIN
 -- -----------------------------------------------------------------------------
-fn ModuleCreate
+fn ModuleCreate()
     print "--- Fenster Create ---"
-    Fenster = Fenster::new WINDOW_TITLE WIDTH HEIGHT SCALE
+    Fenster = Fenster::new(WINDOW_TITLE, WIDTH, HEIGHT, SCALE)
     if !Fenster; return false;;
---     Fenster.now = Fenster->getTime
-
-
 
     -- Ship --
-    Ship = PixelBuffer::new 16 16
+    Ship = PixelBuffer::new( 16, 16)
     file = "scripts/modules/ship.tga"
-    if (!Ship->load file) print "ERROR: failed to load Ship! must be uncompressed TGA." file; end
+    if (!Ship->load(file)) print("ERROR: failed to load Ship! must be uncompressed TGA.", file); end
 
     -- Boulder --
     boulder = PixelBuffer::new 16 16
     file = "scripts/modules/boulder1.tga"
-    if (!boulder->load file) print "ERROR: failed to load Boulder! must be uncompressed TGA." file; end
+    if (!boulder->load(file)) print("ERROR: failed to load Boulder! must be uncompressed TGA.", file); end
 
-    Boulders = Vector::new
-    Boulders->push boulder
+    Boulders = Vector::new()
+    Boulders->push(boulder)
     d = 0
     while d <= 360.0
-        Boulders->push (boulder->cloneRotateFree d)
+        Boulders->push(boulder->cloneRotateFree(d))
         d += 15.0;
     end
     boulder = 0
 
     -- Player --
-    Player = Object::new
-    Player->setClassName "Player"
-    Player->init
+    Player = Object::new()
+    Player->setClassName("Player")
+    Player->init()
 
     -- Enemies --
-    Enemies = Vector::new
+    Enemies = Vector::new()
     forRange i enemyCount
-        enemy = Object::new
-        enemy->setClassName "Enemy"
-        enemy->init true
-        Enemies->push enemy
+        enemy = Object::new()
+        enemy->setClassName("Enemy")
+        enemy->init(true)
+        Enemies->push(enemy)
     end
 
     -- Stars --
-    Stars = Vector::new
+    Stars = Vector::new()
     forRange i starCount
-        star = Object::new
-        star->setClassName "Star"
-        star->init true
-        Stars->push star
+        star = Object::new()
+        star->setClassName("Star")
+        star->init(true)
+        Stars->push(star)
     end
 
     -- Game --
-    Game = Object::new
-    Game->setClassName "Game"
-    Game->init
+    Game = Object::new()
+    Game->setClassName("Game")
+    Game->init()
 
 
     -- Bullets --
-    Bullets = Vector::new
+    Bullets = Vector::new()
 
     -- Audio --
-    Audio   = FensterAudio::new
-    Audio->setClassName "Audio"
+    Audio   = FensterAudio::new()
+    Audio->setClassName("Audio")
     Audio.vol   = 0.5
     Audio.rate  = 12000
     Audio.counter = 0
@@ -417,9 +384,9 @@ fn ModuleCreate
 end
 
 -- -----------------------------------------------------------------------------
-fn ModuleDelete
+fn ModuleDelete()
     print "--- Fenster Delete ---"
-    Fenster->close
+    Fenster->close()
 
     -- release the Objects for garbage collection
     Fenster = 0     # The Fenster Object
@@ -432,51 +399,48 @@ fn ModuleDelete
     Ship     = 0     # TGA ship :)
     Boulders = 0     # TGA boulder Vector :)
 
-    Audio->close
+    Audio->close()
     Audio    = 0
 
 end
 -- -----------------------------------------------------------------------------
-fn ModuleLoop
-    Fenster->clear BACK_COLOR
+fn ModuleLoop()
+    Fenster->clear(BACK_COLOR)
 
     -- Stars --
     forEach s Stars
-        s->process
+        s->process()
     end
 
     if Game.gameOver
-        Fenster->text 90 (GAMEHEIGHT / 2 - 20) "Game over" 4 0xFFFFFF
+        Fenster->text(90, GAMEHEIGHT / 2 - 20, "Game over",4, 0xFFFFFF)
 
-        -- Fenster->text 5 (GAMEHEIGHT - 20) \
-        --    ( str::format "fenstertime %f gameOverTime: %f" (Fenster->getTime) Game.gameOverTime) 1 0xFFFFFF
-
-        if (Fenster->getTime - Game.gameOverTime > 1000)
-            Fenster->text 70 (GAMEHEIGHT / 2 + 30) "press space to restart" 2 0xFFFFFF
-            if (Fenster->isKeyDown KEY_SPACE)
-                Game->reset
+        if (Fenster->getTime() - Game.gameOverTime > 1000)
+            Fenster->text( 70, GAMEHEIGHT / 2 + 30, "press space to restart", 2, 0xFFFFFF)
+            if (Fenster->isKeyDown(KEY_SPACE))
+                Game->reset()
             end
         end
 
     else
         -- Player
-        Player->process
+        Player->process()
 
         -- Enemies
-        Game->processEnemies
+        Game->processEnemies()
 
         forEach bullet Bullets
-             bullet->process
+             bullet->process()
         end
     end
 
-   Fenster->rect 0 GAMEHEIGHT 320 20 0x003000
-   Fenster->text 20 (GAMEHEIGHT + 5) (str::format "Score: %04d  Hi: %04d" Game.score Game.hiScore) 2 0xFFFFFF
+   Fenster->rect(0, GAMEHEIGHT, 320, 20, 0x003000)
+   Fenster->text( 20, GAMEHEIGHT + 5, str::format("Score: %04d  Hi: %04d", Game.score, Game.hiScore), 2, 0xFFFFFF)
 
 
-   Audio->process
+   Audio->process()
 
-   if (!Fenster->loop )|| (Fenster->isKeyDown KEY_ESC)
+   if (!Fenster->loop()) || (Fenster->isKeyDown(KEY_ESC))
        return false
    end
 

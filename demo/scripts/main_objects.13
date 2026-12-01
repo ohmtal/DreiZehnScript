@@ -14,8 +14,8 @@
 import All
 
 // Include all Modules
-include "scripts/moduleobjects/Fenster.13"
-include "scripts/moduleobjects/RayFirst.13"
+include "scripts/moduleobjects/Fenster.13"  # false
+include "scripts/moduleobjects/RayFirst.13" false
 # ------------------------------------------------------------------------------
 function Loader::Init(this)
     // Create Module Objects with Sequence directly inside Vector Constructor:
@@ -39,14 +39,10 @@ function Loader::Load( this, moduleIndex )
     if this.module
         print("--- unloading current module ---", this.module->getClassName() )
         this->UnLoadModule()
-
     end
-
-    this.moduleIndex = -1;
 
     // -------------------
     //FIXME THIS DOES NOT WORK IN BYTECODE -- no idea why so far:
-    // must be a cache issue!
     this.module = this.modules[moduleIndex];
     print "Call Enter on object:" this.module "moduleIndex:" moduleIndex
     if (!this.module->Enter())

@@ -136,10 +136,21 @@ namespace DreiZehn {
         } else {
             // lookup Object name
             std::string methodStr = SymbolTable::getName(methodId);
-            uint32_t fnId = SymbolTable::insert(std::string(mObjectTypeName + "::" + methodStr));
-            sf = FunctionMap::GetScriptFunction(fnId);
-            if (!sf && !mClassName.empty()) {
-                fnId = SymbolTable::insert(std::string(mClassName + "::" + methodStr));
+
+            // uint32_t fnId = SymbolTable::insert(std::string(mObjectTypeName + "::" + methodStr));
+            // sf = FunctionMap::GetScriptFunction(fnId);
+            // if (!sf && !mClassName.empty()) {
+            //     fnId = SymbolTable::insert(std::string(mClassName + "::" + methodStr));
+            //     sf = FunctionMap::GetScriptFunction(fnId);
+            // }
+
+            // className first !
+            if (!mClassName.empty()) {
+                U32 fnId = SymbolTable::insert(std::string(mClassName + "::" + methodStr));
+                sf = FunctionMap::GetScriptFunction(fnId);
+            }
+            if (!sf) {
+                uint32_t fnId = SymbolTable::insert(std::string(mObjectTypeName + "::" + methodStr));
                 sf = FunctionMap::GetScriptFunction(fnId);
             }
             // add to mMethodMap

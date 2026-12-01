@@ -1044,7 +1044,7 @@ i should have stop at *0.91c* and never touch it again ;)
     - i also have to think about map or filter to make a usage of it 
 
     
-- ByteCode methods:
+- [X] ByteCode methods:
     - Problem: i rewite the bytecode to `OP_CALL_SF_METHOD` nice idea but BAD!
         - when i change the object like in main_objects.13 `Loader::Load`
             - it call the rewrite with `targetIP` and not lookup the object again!
@@ -1057,10 +1057,13 @@ i should have stop at *0.91c* and never touch it again ;)
         - in main_objects it use the right object but call the wrong method!
         - when i call it manually `loader.modules[1]->Enter` it works
         - is it the include this is the only difference between method.13 and main_objects.13
-            -> THIS! it's the include! put all in main_pack.13 this works!
+            -> NOT!
+        - still try to find out what the difference between method.13 and main_objects.13 or main_pack.13
+            -> still think it'a the "holy cow" rewrite. why it's working in method.13 - no idea
+    - [X] replaced the bytecode rewrite so OP_CALL_SF_METHOD is obsolete 
     
-- [ ] Bytecode: include cause strange behavoiur! (main_objects)
-- [ ] Method Call: classname should be looked up first ! 
+    
+- [X] Method Call: classname should be looked up first ! 
     
 - Stateless lamda => only it's own local scope and globals like the other functions
     - [ ] Value 

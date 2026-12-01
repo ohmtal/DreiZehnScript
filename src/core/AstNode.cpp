@@ -2003,6 +2003,16 @@ namespace DreiZehn {
         return mBody->execute(env);
     }
 
+    // TEST WITH NO JUMPS AT ALL!
+    // bool IncludeStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
+    //     if (!mBody) {
+    //         return true; //empty file ?!
+    //     }
+    //
+    //     if (!mBody->compile(env, chunk, scope, requestType)) return false;
+    //     return true;
+    // }
+
     bool IncludeStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (!mBody) {
             return true;
@@ -2194,10 +2204,11 @@ namespace DreiZehn {
 
         chunk.patch(jumpOffset, chunk.tell());
 
-        if (requestType != ValueType::NONE) {
-            //FIXME set Type!!!
-            chunk.emitValue(Value(mFnNameSymbolId));
-        }
+        // FIXME parser first !
+        // if (requestType != ValueType::NONE) {
+        //     //FIXME set Type!!!
+        //     chunk.emitValue(Value(mFnNameSymbolId));
+        // }
 
         return true;
     }

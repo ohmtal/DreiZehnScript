@@ -810,24 +810,60 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             // holy cow crossing fingers!
             if (!skipSF) {
                 FunctionMap::ScriptFunction* sf = obj->getScriptMethod(symID);
+
+                //--------------------------------------------------------------
+                // need do check it all because the object may change.
+                //--------------------------------------------------------------
                 if (sf) {
-                    // patch_ptr(code, ptrPOS, sf);
+                    argCount++; //one up for this
+                    U32 targetIP = sf->bytecodeAddress;
+                    U32 varCount = sf->localVarCount;
+
+                    // save current ip in curFrame
+                    curFrame->mIP = ip;
+                    // push new frame with offsets:
+                    U32 startIndex = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
+                    U32 localCount = argCount + varCount;
+                    callFrame.push_back({targetIP, startIndex, localCount});
+                    GarbageCollection::lock();
+
+                    // update curFrame
+                    curFrame = &callFrame.back();
+
+                    #ifdef DREIZEHN_DEBUG
+                    if (argCount + curFrame->mLocalsStartIndex  >= mLocals.size()) [[unlikely]] {
+                        env.PrintRuntimeError("VM Locals Stack Overflow in Script Method.");
+                    }
+                    #endif
+
+                    // "this" is the last but must be first
+                    U32 slot =  curFrame->mLocalsStartIndex;
+                    mLocals[slot] = objectValue;
+
+                    for (int i = (int)argCount - 1; i >= 1; i--) {
+                        Value param = POP_STACK();
+                        U32 slot =  i + curFrame->mLocalsStartIndex;
+                        mLocals[slot] = param;
+                    }
+                    ip = targetIP;
+                    DISPATCH();
+
+                }
+                //--------------------------------------------------------------
+
+                /* pure "holy cow"
+                if (sf) {
                     ip -= 4;
                     code[ ip ] = OP_CALL_SF_METHOD;
                     code[ ip + 1 ] = argCount + 1;
                     code[ ip + 2 ] = sf->bytecodeAddress;
                     code[ ip + 3 ] = sf->localVarCount;
                     PUSH_STACK(obj); //push this
-
-                    // only works once!
-                    // PUSH_STACK(obj);
-                    // for (U32 i = 0; i < argCount; i++) {
-                    //     PEEK_STACK(i) = PEEK_STACK(i + 1);
-                    // }
-                    // PEEK_STACK(argCount) = obj;
-
                     DISPATCH();
                 }
+                */
+
+
                 // did not find a script method next time we skip this
                 *sfLoopUpPtr = 1;
             }
@@ -850,52 +886,40 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_CALL_SF_METHOD: {
-        U32 argCount = ADVANCE_U32();
-
-        // 0.91 back to emitted values instead of pointer!
-        U32 targetIP = ADVANCE_U32();
-        U32 varCount = ADVANCE_U32();
-
-        // save current ip in curFrame
-        curFrame->mIP = ip;
-        // push new frame with offsets:
-        U32 startIndex = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
-        U32 localCount = argCount + varCount;
-        callFrame.push_back({targetIP, startIndex, localCount});
-        GarbageCollection::lock();
-        // update curFrame
-        curFrame = &callFrame.back();
-
-        #ifdef DREIZEHN_DEBUG
-        if (argCount + curFrame->mLocalsStartIndex  >= mLocals.size()) [[unlikely]] {
-            env.PrintRuntimeError("VM Locals Stack Overflow in Script Method.");
-        }
-        #endif
-        // "this" is the last but must be first
-        U32 slot =  curFrame->mLocalsStartIndex;
-        mLocals[slot] = POP_STACK();
-        // NOTE WE DO NOT ASSIGN ON LOCALS!
-        // // should be but to be sure:
-        // if (mLocals[slot].isObjectPointer()) {
-        //     mLocals[slot].asPointerObject()->setAssigned(true);
-        // }
-
-        for (int i = (int)argCount - 1; i >= 1; i--) {
-            Value param = POP_STACK();
-
-            // NOTE WE DO NOT ASSIGN ON LOCALS!
-            // // slower but safer - assign objects
-            // if (param.isObjectPointer()) {
-            //     param.asPointerObject()->setAssigned(true);
-            // }
-
-            U32 slot =  i + curFrame->mLocalsStartIndex;
-            mLocals[slot] = param;
-        }
-        ip = targetIP;
-        DISPATCH();
-    }
+    // NOTE OBSOLETE UNTIL I GET AN IDEA HOW TO SAFE CACHE IT AGAIN!!! NOTE
+    // handle_OP_CALL_SF_METHOD: {
+    //     U32 argCount = ADVANCE_U32();
+    //
+    //     U32 targetIP = ADVANCE_U32();
+    //     U32 varCount = ADVANCE_U32();
+    //
+    //     // save current ip in curFrame
+    //     curFrame->mIP = ip;
+    //     // push new frame with offsets:
+    //     U32 startIndex = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
+    //     U32 localCount = argCount + varCount;
+    //     callFrame.push_back({targetIP, startIndex, localCount});
+    //     GarbageCollection::lock();
+    //
+    //     // update curFrame
+    //     curFrame = &callFrame.back();
+    //
+    //     #ifdef DREIZEHN_DEBUG
+    //     if (argCount + curFrame->mLocalsStartIndex  >= mLocals.size()) [[unlikely]] {
+    //         env.PrintRuntimeError("VM Locals Stack Overflow in Script Method.");
+    //     }
+    //     #endif
+    //     // "this" is the last but must be first
+    //     U32 slot =  curFrame->mLocalsStartIndex;
+    //     mLocals[slot] = POP_STACK();
+    //     for (int i = (int)argCount - 1; i >= 1; i--) {
+    //         Value param = POP_STACK();
+    //         U32 slot =  i + curFrame->mLocalsStartIndex;
+    //         mLocals[slot] = param;
+    //     }
+    //     ip = targetIP;
+    //     DISPATCH();
+    // }
     // -----------------
     handle_OP_PUSHPTR_OBJECT_METHOD : {
         // pull method name id

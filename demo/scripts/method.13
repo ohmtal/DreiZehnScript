@@ -4,7 +4,7 @@ list = Vector::new( \
                (tmp = Object::new, tmp.value = 2, tmp) \
 )
 
-list->dump
+// list->dump
 
 
 function Object::pv(this); print("this:", this, "value", this.value);;
@@ -19,17 +19,17 @@ list = Vector::new( \
 (tmp = Object::new, tmp.value = 3,tmp->setClassName("TESTTEST"), tmp) \
 )
 
-list->dump
+// list->dump
 
 
-function TEST::pv2(this); print("this:", this,"class:", this->getClassName(), "value", this.value);;
-function TESTTEST::pv2(this); print("TESTTEST! this:", this,"class:", this->getClassName(), "value", this.value);;
+function TEST::pv(this); print("this:", this,"class:", this->getClassName(), "value", this.value);;
+function TESTTEST::pv(this); print("TESTTEST! this:", this,"class:", this->getClassName(), "value", this.value);;
 
 forEach o list; o->pv();;
 
 print("--------------- TEST 3 called in function: -----------------")
 function dopv(obj)
-    obj->pv2
+    obj->pv();
 end
 dopv(list[0])
 dopv(list[1])
@@ -39,7 +39,7 @@ dopv(list[1])
 print("--------------- TEST 4 called in method: -----------------")
 function Loader::call(this,idx)
     this.module = this.list[idx]
-    this.module->pv2()
+    this.module->pv()
 end
 
 loader = Object::new;
@@ -59,8 +59,9 @@ function Loader::Init(this,idx)
     )
 end
 function Loader::call(this,idx)
+    this.module = 0
     this.module = this.list[idx]
-    this.module->pv2()
+    this.module->pv()
 end
 
 loader = Object::new;

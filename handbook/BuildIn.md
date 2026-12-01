@@ -9,7 +9,7 @@ You may find my build in help usefull. This is placed in the Core Functions
 import Core
 help
 ```
-This will list the sub cathegories of help. `help::fn "core::"` for example. List
+This will list the sub cathegories of help. `help::function "core::"` for example. List
 all functions which begins with "core::". 
 
 

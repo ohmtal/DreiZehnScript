@@ -189,7 +189,7 @@ This is not the fastest way to calculate a fibonacci. It shows recursive calls.
 import Core
 
 -- calculate fibonacci n number
-fn fib(n)                               # define a user function with parameter 'n'
+function fib(n)                               # define a user function with parameter 'n'
     if n <= 1; return n;;               # 2 statements separated by ';' using ';;' as 'end' alias
     return fib(n - 1) + fib(n - 2)      # recursive function call. Brackets encapsulate the parameter scope
 end

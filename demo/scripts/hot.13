@@ -1,14 +1,14 @@
 -- DreiZehn HOT Reload Testscript
 import Core
 
-fn rl
+function rl
     # reload itself....
     run "scripts/hot.13"
 end
 
 global i = 0
 
-fn Main
+function Main
     while core::breath
         i++;
         if i % 66 == 0; print "i=" i;;

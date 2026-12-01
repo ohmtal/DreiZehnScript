@@ -29,7 +29,7 @@ global Points_Y    = 0
 global Points_Z    = 0
 
 
-fn Init
+function Init
     if ( SDL_Init SDL_INIT_VIDEO ) == false
         print "Failed to init SDL3"
         return false

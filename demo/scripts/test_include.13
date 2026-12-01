@@ -1,4 +1,4 @@
-fn myPI multi
+function myPI multi
     return 3.14 * multi
 end
 

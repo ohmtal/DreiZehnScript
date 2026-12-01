@@ -30,7 +30,7 @@ ILOOPS = 1000000
 
 localX = 0
 
-fn loop1
+function loop1
     for i 0 (ILOOPS - 1)
 --         localX = localX + 1
         localX++
@@ -38,7 +38,7 @@ fn loop1
     print  "SUM (++) IS: " localX
 end
 
-fn loop2
+function loop2
     for i 0 (ILOOPS - 1)
 --         localX = localX - 1
         localX--
@@ -46,12 +46,12 @@ fn loop2
     print  "SUM (--) IS: " localX
 end
 
-fn loopReset
+function loopReset
     localX = 66
     print  "set Sum to 66 == " (localX * 1)
 end
 
-fn loop3
+function loop3
     for i 0 (ILOOPS - 1)
 --         localX = localX * (i + 1)
 --         localX = localX / (i + 1)
@@ -61,7 +61,7 @@ fn loop3
     print  "SUM (*/ %i+1) IS: " localX
 end
 
-fn loop4
+function loop4
     limit = (ILOOPS / 2) - 1
     ran = 0.0
     for i 0 limit

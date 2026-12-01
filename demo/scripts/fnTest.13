@@ -3,7 +3,7 @@ global i = 47.11;
 
 global bla = Vector::new 10 20
 
-fn foo i
+function foo i
     print "inside i=" i
     forRange j 20;
         if (j == 1)

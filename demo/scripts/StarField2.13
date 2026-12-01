@@ -32,7 +32,7 @@ forEach arg sys::args
 end
 if doBenchMark print "*** running benchmark 3000 loops ***";;
 
-fn Init
+function Init
     print "enter Init"
     if !( SDL_Init SDL_INIT_VIDEO )
         print "Failed to init SDL3"
@@ -60,7 +60,7 @@ fn Init
     return true
 end
 
-fn check
+function check
     forEach p Points
         if p->getAssigned < 1
             error "BUG point is not assinged !"

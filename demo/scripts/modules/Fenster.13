@@ -2,7 +2,7 @@
 
 global fenster = 0
 
-fn ModuleCreate()
+function ModuleCreate()
     print("--- Fenster Create ---")
     fenster = Fenster::new("DreiZehn Fenster", 320, 240, 2)
     print "fenster is:" fenster
@@ -18,13 +18,13 @@ end
 
 
 
-fn ModuleDelete()
+function ModuleDelete()
     print("--- Fenster Delete ---")
     fenster->close()
     fenster = 0
 end
 
-fn ModuleLoop()
+function ModuleLoop()
     if (!fenster) || (!fenster->loop()) || fenster->isKeyDown(KEY_ESC)
         return false
     end

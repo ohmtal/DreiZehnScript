@@ -1,5 +1,5 @@
 global counter = 0
-fn fib n
+function fib n
     if n <= 1; return n;;
     counter++
     return (fib (n - 1)) + (fib (n - 2))

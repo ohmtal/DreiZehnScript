@@ -7,13 +7,13 @@ core::sleep 1000
 global GlobalObject = 0
 global globalVar = 10
 
-fn ModuleCreate
+function ModuleCreate
     GlobalObject = Object::new
     print "CREATE:" GlobalObject
     return true
 end
 
-fn foo p1
+function foo p1
     v1 = 10
     print p1 * v1
     print "global is" globalVar
@@ -23,7 +23,7 @@ fn foo p1
     GlobalObject->dump
 end
 
-fn ModuleLoop
+function ModuleLoop
    foo 100
 
    print "should be  , ,20,Object [P] =>" p1 "," v1 "," globalVar "," GlobalObject
@@ -33,6 +33,6 @@ fn ModuleLoop
 
 end
 
-fn ModuleDelete
+function ModuleDelete
     GlobalObject = 0
 end

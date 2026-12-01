@@ -5,7 +5,7 @@ define screenHeight 450
 global bgColor = rl::Color(10, 30, 10, 255)
 global myText = 0;
 
-fn ModuleCreate()
+function ModuleCreate()
 
     rl::InitWindow(screenWidth,screenHeight,"raylib [core] example - basic window")
     rl::SetTargetFPS(60)
@@ -21,17 +21,17 @@ fn ModuleCreate()
     return true
 end
 
-fn ModuleDelete()
+function ModuleDelete()
     rl::CloseWindow()
     myText = 0;
 
 end
 
-fn MyText::draw(this)
+function MyText::draw(this)
     rl::DrawText(this.text, this.x, this.y, this.fontSize, rl::LIGHTGRAY)
 end
 
-fn ModuleLoop()
+function ModuleLoop()
     if rl::WindowShouldClose(); return false; end
     rl::BeginDrawing()
     rl::ClearBackground(bgColor)

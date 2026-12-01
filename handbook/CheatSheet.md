@@ -29,7 +29,7 @@
 | Condition |  |
 | `if true == false; print "Thats wrong!"; else print "OK"; end`  | if elif else |
 | Function |  |
-| `fn greeting name; print "Hello" name; end; greeting "there"`  | function greeting with parameter name  |
+| `function greeting name; print "Hello" name; end; greeting "there"`  | function greeting with parameter name  |
 | `function getPI; return 3.1415 end; print getPI`  | function getPI return 3.1415  |
 | Sequence |  |
 | `obj = ( tmp = Object::new(), tmp->setClassName("MyClass"), tmp)`  | comma separated Sequence, the last value is returned. Should be encapsulated in Paren. Does not support postfixes like(`->`). |
@@ -37,8 +37,8 @@
 | `print("Result is:",(a = 1, b = 2, a+b))`  | Like before but print `Result is: 3`  |
 | Help |  |
 | `help()`  | print the help overview |
-| `help::fn()`  | print all available functions |
-| `help::fn("str::")`  | print functions filtered by "str::"|
+| `help::function()`  | print all available functions |
+| `help::function("str::")`  | print functions filtered by "str::"|
 | `help::objects()`  | print all available classes with it's id|
 | `help::objects(2)`  | print information about class with id '2'"|
 | `help::const()`  | print all defined constants "|

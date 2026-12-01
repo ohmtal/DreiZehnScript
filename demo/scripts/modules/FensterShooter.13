@@ -45,7 +45,7 @@ define enemyCount 20
 define starCount  30
 
 -- -----------------------------------------------------------------------------
-fn doesCollide(objA, objB)
+function doesCollide(objA, objB)
     if not objA.active or not objB.active; return false; end
 
     if (objA.x > objB.x + objB.w or \
@@ -60,14 +60,14 @@ end
 -- -----------------------------------------------------------------------------
 --      Star Script-Methods
 
-fn Star::init( this, initial)
+function Star::init( this, initial)
     this.x = math::randomf() * GAMEWIDTH
     this.y = initial ? math::randomf() * GAMEHEIGHT : 0
     this.speed = 0.40 + math::randomf() * 1.5
     this.color = (this.speed > 1.2) ? 0xFFFFFF : 0x888888
 end
 
-fn Star::process(this)
+function Star::process(this)
     this.y += this.speed
     if this.y > GAMEHEIGHT
         this->init false
@@ -76,14 +76,14 @@ fn Star::process(this)
 end
 -- -----------------------------------------------------------------------------
 --      Enemy Script-Methods
-fn Enemy::init(this)
+function Enemy::init(this)
     this.w = 16
     this.h = 16
     this->spawn
     this.active = false
 end
 
-fn Enemy::spawn(this)
+function Enemy::spawn(this)
     this.x = math::randomf() * (GAMEWIDTH - this.w)
     this.y = 0
     this.speed = 0.5 + math::randomf() * 1.0
@@ -93,7 +93,7 @@ fn Enemy::spawn(this)
     this.boulderId = int::cast(id)
 end
 
-fn Enemy::process(this)
+function Enemy::process(this)
     if (not this.active) or Game.gameOver return;;
 
     this.y += this.speed
@@ -115,7 +115,7 @@ end
 
 -- -----------------------------------------------------------------------------
 -- Bullets
-fn Bullet::spawn( this, x, y, isPlayer)
+function Bullet::spawn( this, x, y, isPlayer)
     this.x = x
     this.y = y
     this.w = 2
@@ -128,7 +128,7 @@ fn Bullet::spawn( this, x, y, isPlayer)
 --     print "Spawn bullet at " x y
 end
 
-fn Bullet::process(this)
+function Bullet::process(this)
     if not this.active return;;
     if this.isPlayer
         this.y -= this.speed
@@ -157,7 +157,7 @@ end
 -- -----------------------------------------------------------------------------
 --      Player Script-Methods
 
-fn Player::init(this)
+function Player::init(this)
     this.w = 16
     this.h = 16
     this.x = GAMEWIDTH / 2.0
@@ -169,7 +169,7 @@ fn Player::init(this)
     this.active = true
 end
 
-fn Player::process(this)
+function Player::process(this)
     if (Game.gameOver) return;;
 
 
@@ -202,7 +202,7 @@ end
 -- -----------------------------------------------------------------------------
 --      Game Script-Methods
 -- -----------------------------------------------------------------------------
-fn Game::init(this)
+function Game::init(this)
     this.hiScore = 0
     this.spawnDelay = 100
     this.gameOverTime = 0
@@ -211,7 +211,7 @@ fn Game::init(this)
 
 end
 
-fn Game::gameOver(this)
+function Game::gameOver(this)
     print "enter gameover..." this
     this.gameOverTime = Fenster->getTime()
     Bullets->clear()
@@ -224,7 +224,7 @@ fn Game::gameOver(this)
     end
 end
 
-fn Game::reset(this)
+function Game::reset(this)
     this.gameOver  = false
     this.score     = 0
     this.lastSpawn = Fenster->getTime()
@@ -232,7 +232,7 @@ fn Game::reset(this)
 
 end
 
-fn Game::processEnemies(this)
+function Game::processEnemies(this)
 
     doSpawn = Fenster->getTime() - this.lastSpawn >  this.spawnDelay
     forEach enemy Enemies
@@ -250,16 +250,16 @@ end
 -- -----------------------------------------------------------------------------
 -- Audio
 -- -----------------------------------------------------------------------------
-fn Audio::laser(this)
+function Audio::laser(this)
     this.laser_counter = 0
     this.laserActive = true;
 end
-fn Audio::explo(this)
+function Audio::explo(this)
     Audio.explo_counter = 0
     Audio.exploActive = true
 end
 
-fn Audio::process(this)
+function Audio::process(this)
     n = this->getAvail()
     if n > 0
 
@@ -312,7 +312,7 @@ end
 -- -----------------------------------------------------------------------------
 -- MAIN
 -- -----------------------------------------------------------------------------
-fn ModuleCreate()
+function ModuleCreate()
     print "--- Fenster Create ---"
     Fenster = Fenster::new(WINDOW_TITLE, WIDTH, HEIGHT, SCALE)
     if !Fenster; return false;;
@@ -384,7 +384,7 @@ fn ModuleCreate()
 end
 
 -- -----------------------------------------------------------------------------
-fn ModuleDelete()
+function ModuleDelete()
     print "--- Fenster Delete ---"
     Fenster->close()
 
@@ -404,7 +404,7 @@ fn ModuleDelete()
 
 end
 -- -----------------------------------------------------------------------------
-fn ModuleLoop()
+function ModuleLoop()
     Fenster->clear(BACK_COLOR)
 
     -- Stars --

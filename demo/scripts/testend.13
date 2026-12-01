@@ -1,12 +1,12 @@
 
-fn bar; print "BAR"
+function bar; print "BAR"
 
 foo = 1
 if foo == 1
     print "it's 1"
 
 
-fn foo
+function foo
 end
 
 -- test error  message on missing end

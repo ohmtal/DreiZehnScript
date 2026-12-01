@@ -1,17 +1,17 @@
 -- DreiZehn Module Template
 
 
-fn ModuleCreate
+function ModuleCreate
     print "--- Create ---"
 
     return true
 end
 
-fn ModuleDelete
+function ModuleDelete
     print "--- Delete ---"
 end
 
-fn ModuleLoop
+function ModuleLoop
    return true
 end
 

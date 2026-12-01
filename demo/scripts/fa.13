@@ -18,7 +18,7 @@ print str::concat "* melody  = " melody "  ==> 0..5 available"
 print str::concat "* vol     = " vol    "  ==> Volume"
 print "* quit ==> call to stop the loop"
 
-fn MainLoop
+function MainLoop
     while core::breath
         n = fa->getAvail
         if n > 0

@@ -33,7 +33,7 @@
     - else      Conditional else
     - elif      Conditional elif
     - function  start a function definition
-    - fn        alias for function: start a function definition
+    - function        alias for function: start a function definition
     - end       end a if,else,elif,for, forRange, forEach the short alias is `;;`
     - for       Start a loop `for i 1 10` count from 1 to 10 (inclusive), you can add a positive step value as 3th parameter. It auto detect forward or backward.
     - break     break a loop 
@@ -65,7 +65,7 @@ You always need a end at the end. Same for loops.
 - libary function calls are all lower case like `math::randomf`
 - methods on objects are called with a Arrow: `arr->pop` 
 - fields on objects used the Dot: `vec.x = 10.0`
-- fn: function definition: `fn hello param1 param2;print param1 param2; end; hello`
+- function definition: `function hello param1 param2;print param1 param2; end; hello`
 
 - Uncomment: 
     - Full Line at the start of a line: `#` or `--`
@@ -114,7 +114,7 @@ global speed = 100
 multiplier = 2
 total_speed = speed * multiplier
 
-fn newSpeed()
+function newSpeed()
    x = 10       # was not defined before it's in the local scope
    speed += x   # the speed variable defined as global
    return speed 
@@ -199,7 +199,7 @@ Functions parse their AST blocks exactly once and run them on demand inside a pr
 
 ```
 # Function definition with arguments
-fn calculate_bonus score factor
+function calculate_bonus score factor
     if score < 50
         # Early exit with return value
         return 0 
@@ -217,7 +217,7 @@ print my_bonus
 ### Script Methods with NameSpace:
 
 ```
-fn Player::init this
+function Player::init this
     this.x = math::random 0 WIDTH
     this.y = math::random 0 HEIGHT
     this.speed = 0.5 + math::randomf * 1.5

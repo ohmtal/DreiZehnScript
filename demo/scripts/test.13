@@ -4,7 +4,7 @@
 
 include "scripts/test_include.13"
 
-# fn myPI2 multi
+# function myPI2 multi
 # return 3.14 * multi
 # end
 
@@ -16,16 +16,16 @@ print "myPI=" testPi
 
 // return;
 
-fn Holy::Cow; print "Muhhhh!";end;
+function Holy::Cow; print "Muhhhh!";end;
 
 global doReload = false
--- fn postRL; doReload = false if sys::args.argc > 1; run sys::args.argv_1 ;; end
-fn postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
-fn rl; doReload = true;;
+-- function postRL; doReload = false if sys::args.argc > 1; run sys::args.argv_1 ;; end
+function postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
+function rl; doReload = true;;
 -- -----------------------------------------------------------------------------
 
 
-fn Array::Tree this depth
+function Array::Tree this depth
     forRange i this->count
         if (obj::isType this[i] TypeArray)
             forRange d depth; printraw "│  ";;
@@ -59,7 +59,7 @@ a->tree
 
 print ("while return value test")
 global iter = 0
-fn doIter
+function doIter
     if iter > 9; iter = 0; return 0;;
     iter++
     return str::concat "HUHU" iter
@@ -87,15 +87,15 @@ o = 0; core::gc
 
 foo = Object::new;
 bar = Object::new;
-fn p obj name
+function p obj name
     print obj name
 end;
 
-fn Object::p this name;
+function Object::p this name;
     print this name;
     end;
 
-print "--- cached with fn --- "
+print "--- cached with function --- "
 p foo  "foo"; p bar "bar";
 print "--- cached with method --- "
 foo->p "foo"; bar->p "bar"
@@ -105,7 +105,7 @@ foo->p "foo"; bar->p "bar"
 
 
 -- calculate fibonacci n number
-fn fib n
+function fib n
     if n <= 1; return n;;
     return (fib n - 1) + (fib n - 2)
 end
@@ -118,20 +118,20 @@ print "Fib" i "=" (fib i)
 
 print "--- Run Engine-Test ---"
 print "------ UserMethods and BaseObject --------"
-fn Foo::Bar this; print "Foo::Bar this=" this; end
+function Foo::Bar this; print "Foo::Bar this=" this; end
 o = Object::new
 o->setClassName "Foo"
 o->Bar
 o->dump
 
-fn Object::getBar this; return this.bar; end;
+function Object::getBar this; return this.bar; end;
 
 o.bar = 4711.0815
 print o.bar
 o.bar /= 2;
 print o.bar
 
-print "Bar from fn is:" o->getBar
+print "Bar from function is:" o->getBar
 
 o->dump
 
@@ -171,7 +171,7 @@ while i < 6
     print "i:" i;
 end
 -- if (i == 1); print 1; else print "?"; end
-fn FuncBla
+function FuncBla
     x = 0
     while x < 2
         a = 1; b = 1;
@@ -194,7 +194,7 @@ end
 FuncBla
 print "-----------------------------------"
 // return
--- fn sel
+-- function sel
 --     if i == 1 return true;;
 --     if i == 2 return true;;
 --     if i == 3 return true;;
@@ -228,7 +228,7 @@ print "......."
 
 
 # functions
-fn calc faktor
+function calc faktor
     result = (faktor * 10) + 5
     print result
     return result
@@ -253,7 +253,7 @@ for i 0 10
    if (i == 5) break end
 end
 
-fn scriptAdd a b
+function scriptAdd a b
     return (a+b)
 end
 
@@ -281,7 +281,7 @@ while 1; print "lo is" lo; lo = lo + 1; if lo > 4 break;end;  end
 
 print "---- one line separated while break test inside a function ----- "
 i = 4711
-fn whiler; i = 0;while i < 3;  i = i + 1;if i > 4 break; end; print i; end;end
+function whiler; i = 0;while i < 3;  i = i + 1;if i > 4 break; end; print i; end;end
 print "Run whiler:"
 whiler
 print "final i is" i;
@@ -292,9 +292,9 @@ print ""; print "----------- another local var test: --------------"
 
 bla2 = 1212;
 
-fn fasel
+function fasel
     bla2 = 12;
-    print "inside fn bla (12) is:" bla2
+    print "inside function bla (12) is:" bla2
 end
 
 fasel

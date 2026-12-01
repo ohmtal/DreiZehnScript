@@ -7,9 +7,9 @@ print "--- Run Engine-Test ---"
 print "at start:"; debug::printenv
 # functions
 
-fn calc faktor
+function calc faktor
     result = (faktor * 10) + 5
-    print "fn calc:"; debug::printenv
+    print "function calc:"; debug::printenv
     print result
 end
 
@@ -26,7 +26,7 @@ while i < 5
     i = i -3
 end
 
-fn nested
+function nested
     print "nestet I:"; debug::printenv
     for i 1 2
         print "nestet for:"; debug::printenv

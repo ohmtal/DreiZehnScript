@@ -3,7 +3,7 @@ import All
 
 define DEEP_COUNT 1000
 
-fn RunCrazy
+function RunCrazy
     vec = Vector::new
     forRange _ 10
         forRange i DEEP_COUNT

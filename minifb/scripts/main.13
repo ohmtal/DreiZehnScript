@@ -72,17 +72,17 @@ end
 define SOUND_RATE_8K   1.0
 define SOUND_RATE_12K  12000.0 / 8000.0
 // -----------------------------------------------------------------------------
-fn Audio::laser this
+function Audio::laser this
     this.laser_counter = 0
     this.laserActive = true;
 end
 
-fn Audio::explo this
+function Audio::explo this
     this.explo_counter = 0
     this.exploActive = true
 end
 
-fn Audio::process this
+function Audio::process this
     n = this->getAvail
     if n > 0
 

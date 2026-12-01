@@ -32,7 +32,7 @@ namespace DreiZehn{
 
         , Greater, Less, Equal, NotEqual
         // fn functions
-        , Fn, End
+        , Fn, Function, End
 
 
         // for iter

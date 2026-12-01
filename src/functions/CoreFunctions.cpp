@@ -173,7 +173,7 @@ namespace DreiZehn {
             Tools::printf("---------------- DreiZehn Help ------------------\n");
             Tools::printf(
                 "help::syntax    => print syntax informations.\n"
-                "help::fn        => print the available Function\n"
+                "help::function  => print the available Function\n"
                 "help::objects   => print the available Object-Types\n"
                 "help::const     => print the registered Constants\n"
             );
@@ -218,7 +218,7 @@ namespace DreiZehn {
 
 
         // ---------------------------------------------------------------------
-        RegisterFunction("help::fn", [](ValueSpan args, Value& ret) -> bool {
+        RegisterFunction("help::function", [](ValueSpan args, Value& ret) -> bool {
             bool doFilter = false;
             std::string filter;
             if (!args.empty() && args[0].isString()) {
@@ -270,7 +270,7 @@ namespace DreiZehn {
             }
 
             return true;
-        }, "list the registered functions. you can call it with a filter like `help::fn \"str\"`");
+        }, "list the registered functions. you can call it with a filter like `help::function \"str\"`");
 
         // ---------------------------------------------------------------------
 

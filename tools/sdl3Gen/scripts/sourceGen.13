@@ -28,14 +28,14 @@ getFieldSetFieldStr .="       return false;\n"
 getFieldSetFieldStr .="   }\n"
 getFieldSetFieldStr .="\n"
 -- -----------------------------------------------------------------------------
-fn createConst tokenObject
+function createConst tokenObject
     result = ""
     result .= str::format "REGISTER_CONST(%s);\n" tokenObject.name
     REGISTER_CONST .= result
     return result
 end
 -- -----------------------------------------------------------------------------
-fn headerLine text linelen
+function headerLine text linelen
     if linelen < 1; linelen = 80;;
     result = ""
     result .= "// " forRange i linelen - 3; result .= "-";; result .= "\n"
@@ -54,7 +54,7 @@ fn headerLine text linelen
     return result;
 end
 -- -----------------------------------------------------------------------------
-fn createStruct tokenObject
+function createStruct tokenObject
 
 
     objname  = str::format "%sObject" tokenObject.name
@@ -197,7 +197,7 @@ fn createStruct tokenObject
     return result
 end
 // ==================== FUNCTION ===============================================
-fn getTypeIsObject var_type
+function getTypeIsObject var_type
     return var_type != "void" \
         && var_type != "int" \
         && var_type != "const char" \
@@ -205,7 +205,7 @@ fn getTypeIsObject var_type
 end
 
 // --- tricky ;)
-fn functionParameterSetup tokenObject
+function functionParameterSetup tokenObject
     result = ""
     function_name = tokenObject.name
     argNo = 0
@@ -237,7 +237,7 @@ fn functionParameterSetup tokenObject
     return result
 end
 
-fn functionBuilder tokenObject
+function functionBuilder tokenObject
     function_name = tokenObject.name
     result = ""
     argNo = 0
@@ -267,7 +267,7 @@ fn functionBuilder tokenObject
     return result;
 end
 
-fn createFunction tokenObject
+function createFunction tokenObject
 
     tokenObject->dump
 

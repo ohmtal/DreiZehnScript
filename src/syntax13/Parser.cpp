@@ -723,15 +723,13 @@ namespace DreiZehn {
 
         TokenType tokenType = peek().mType;
         switch (tokenType) {
-            case TokenType::Fn: {
+            case TokenType::Function: {
                 advance(); //eat fn
-
 
                 if (peek().mType != TokenType::Identifier) {
                     PrintParseError("function name required after fn\n");
                     return nullptr;
                 }
-
 
                 std::string funcName = advance().mValue;
                 uint32_t funcNameSymbolId = SymbolTable::insert(funcName);

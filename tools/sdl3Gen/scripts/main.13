@@ -36,8 +36,8 @@ tokenWorker  = Tokens::new parser true
 --  TEST with CONSOLE
 -- -----------------------------------------------------------------------------
 global doReload = false
-fn postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
-fn rl; doReload = true;;
+function postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
+function rl; doReload = true;;
 -- -----------------------------------------------------------------------------
 print "SAVING CONST: " (REGISTER_CONST != "")
 if (REGISTER_CONST != "")

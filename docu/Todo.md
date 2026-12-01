@@ -1072,10 +1072,10 @@ i should have stop at *0.91c* and never touch it again ;)
     
     - [ ] let functiondef return a value ? but since i save the symid it should not be 
             a problem so i simple return the symId of the name of the function. 
-        - [ ] `[error] [Parser LINE:1]: Assignment but no Assign Expression!`
+        - `[error] [Parser LINE:1]: Assignment but no Assign Expression!`
             - `bla = fn foo();;`
             -  it's a block statement which does not return a value ...gee
-            
+        - It's an BlockStatement so it will be hard to change it to parsePrimary?!
         - [ ] Bytecode  **added dummy return the id**
         - [ ] Interpreter
     - [ ] parse Identifier need to handle new calls using parsePostFix for arguments

@@ -20,7 +20,7 @@ if (filename == "" || filename == 0)
     return 1
 end
 
-fn rl
+function rl
     run args.argv_1
 end
 
@@ -34,7 +34,7 @@ global filter = str::concat "{" strSep "file" strSep ":" strSep filename strSep 
 -- -----------------------------------------------------------------------------
 
 -- -----------------------------------------------------------------------------
-fn Parser::advance this
+function Parser::advance this
     if this._index_ >= this._len_
         return ""
     end
@@ -45,7 +45,7 @@ fn Parser::advance this
 end
 
 
-fn Parser::peek this offset
+function Parser::peek this offset
     idx = this._index_
     if offset
         if idx + offset < 0 || idx + offset > this._len_; return "";;
@@ -55,7 +55,7 @@ fn Parser::peek this offset
     return this._line_[idx]
 end
 
-fn Parser::skipSpaces this
+function Parser::skipSpaces this
     while this->peek() == " " ||  \
             this->peek() == "\r" || \
             this->peek() == "\n" || \
@@ -67,7 +67,7 @@ end
 -- -----------------------------------------------------------------------------
 -- {"file":"SDL_rect.h","kind":"function","name":"SDL_GetRectAndLineIntersectionFloat","return_type":"int","params":[{"name":"rect","type":"const SDL_FRect *"},{"name":"X1","type":"float *"},{"name":"Y1","type":"float *"},{"name":"X2","type":"float *"},{"name":"Y2","type":"float *"}]}
 -- -----------------------------------------------------------------------------
-fn Parser::parse this
+function Parser::parse this
     curlyPos = 0
     squarePos = 0
 
@@ -153,7 +153,7 @@ fn Parser::parse this
 end
 
 
-fn parseLine line
+function parseLine line
     log->writeln (str::concat "LINE: " line); log->flush
     pos = (str::strpos line filter)
     if pos != 0; return 0 ;;
@@ -172,7 +172,7 @@ fn parseLine line
     return parser
 end
 -- -----------------------------------------------------------------------------
-fn ToToken tokenvector
+function ToToken tokenvector
 
 
     forEach token tokenvector
@@ -208,7 +208,7 @@ fn ToToken tokenvector
 
 end
 -- -----------------------------------------------------------------------------
-fn readLoop
+function readLoop
     while  (buffer = fs->readln buffer_size) != 0
         if buffer != ""
             curParsed = parseLine buffer
@@ -219,10 +219,10 @@ fn readLoop
     end
 end
 -- -----------------------------------------------------------------------------
-fn createStruct dummy;;     # -- forward --
-fn createConst dummy;;     # -- forward --
+function createStruct dummy;;     # -- forward --
+function createConst dummy;;     # -- forward --
 
-fn TokensTree
+function TokensTree
     Tokens->dump
     count = Tokens->getFieldCount
 
@@ -272,14 +272,14 @@ getFieldSetFieldStr +="       return false;\n"
 getFieldSetFieldStr +="   }\n"
 getFieldSetFieldStr +="\n"
 -- -----------------------------------------------------------------------------
-fn createConst tokenObject
+function createConst tokenObject
     result = ""
     result += str::format "REGISTER_CONST(%s);\n" tokenObject.name
     REGISTER_CONST += result
     return result
 end
 -- -----------------------------------------------------------------------------
-fn createStruct tokenObject
+function createStruct tokenObject
     result = ""
     objname  = str::format "%sObject" tokenObject.name
     typename = str::format "Type%s" objname
@@ -384,7 +384,7 @@ fn createStruct tokenObject
     return result
 end
 -- -----------------------------------------------------------------------------
-fn DebugPrint
+function DebugPrint
 
 forRange i Tokens->getFieldCount
     v = Tokens->getField i

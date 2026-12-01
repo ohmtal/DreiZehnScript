@@ -45,8 +45,9 @@ const char* tokenTypeToString(TokenType type) {
         case TokenType::ElIf:          return "ElIf";
 
         // fn functions
-        case TokenType::Fn:            return "Fn";
-        case TokenType::End:           return "End";
+        case TokenType::Function:      return "functions"
+        case TokenType::Fn:            return "fn lambda";
+        case TokenType::End:           return "end";
 
         // for / while iter
         case TokenType::For:           return "For";

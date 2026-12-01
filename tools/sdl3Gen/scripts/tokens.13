@@ -10,7 +10,7 @@ import All
 
 
 -- -----------------------------------------------------------------------------
-fn Tokens::debug this p1 p2 p3 p4 p5
+function Tokens::debug this p1 p2 p3 p4 p5
     if this._debug_
         if p1==0 p1 ="";; if p2==0 p2 ="";; if p3==0 p3 ="";; if p4==0 p4 ="";;
         if p5==0 p5 ="";;
@@ -18,7 +18,7 @@ fn Tokens::debug this p1 p2 p3 p4 p5
     end
 end
 -- -----------------------------------------------------------------------------
-fn Tokens::run this jsonTree
+function Tokens::run this jsonTree
 
     forEach token jsonTree
         if (token.kind == "param")
@@ -57,7 +57,7 @@ fn Tokens::run this jsonTree
 end
 
 -- -----------------------------------------------------------------------------
-fn Tokens::generateSource this
+function Tokens::generateSource this
 
 print "........ SDL_Rect.params >>>>>>>>>>"
     this.SDL_Rect.params->dump
@@ -109,7 +109,7 @@ print "<<<<<<<< SDL_Rect.params "
 end
 
 -- -----------------------------------------------------------------------------
-fn Tokens::new jsonTree debug
+function Tokens::new jsonTree debug
     this = Vector::new
     this->setClassName "Tokens"
     this._debug_ = debug

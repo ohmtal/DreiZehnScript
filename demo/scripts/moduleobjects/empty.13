@@ -1,0 +1,5 @@
+// ------------ Empty Object Example -----------
+
+function Empty::Enter() end
+function Empty::Loop() end
+function Empty::Leave() end

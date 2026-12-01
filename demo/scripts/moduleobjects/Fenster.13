@@ -1,0 +1,38 @@
+// -----------------------------------------------------------------------------
+//              DreiZehn Fenster Object Module Demo
+// -----------------------------------------------------------------------------
+function FensterDemo::Enter(this)
+    print("--- Fenster Enter ---")
+    fenster = Fenster::new("DreiZehn Fenster", 320, 240, 2)
+    print "fenster is:" fenster
+    if (!fenster); return false;;
+
+    backcolor = 0x000CDD
+    fenster->clear(backcolor)
+    fenster->line(0, 210, 320, 210, 0x00004400)
+    fenster->text(20, 20, "Hello Fenster!", 4, 0xFFFFFF)
+
+    this.fenster = fenster
+    return true
+end
+// -----------------------------------------------------------------------------
+function FensterDemo::Loop(this)
+    fenster = this.fenster
+    if (!fenster) || (!fenster->loop()) || fenster->isKeyDown(KEY_ESC)
+        return false
+    end
+
+    if (fenster->isKeyDown(KEY_ESC)); print("ESC PRESSED!!!!!");;
+
+   fenster->rect(0, 210, 320, 30, COLOR_DARKGRAY)
+   fenster->text(20, 220, \
+     str::concat("mouse: x:",fenster->getMouseX(), ", y:", fenster->getMouseY(), ", down:", fenster->getMouseDown()), \
+     2, 0xFFFFFF)
+   return true
+end
+// -----------------------------------------------------------------------------
+function FensterDemo::Leave(this)
+    print("--- Fenster Leave ---")
+    this.fenster->close()
+    this.fenster = 0
+end

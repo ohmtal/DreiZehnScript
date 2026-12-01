@@ -1,0 +1,24 @@
+//
+// 32killohertz and floatbeat by Anonymous 2022-09-07 Floatbeat 32000Hz
+function beat_32killohertz t
+    t /= 4
+    return  \
+        ( \
+            ( \
+                ( \
+                    ((((t*{1,1,1.5,2}[t>>10&3])*"2235"[t>>14&3])|t>>3)%128) \
+                    + ( 3E5 / (t & 4095 ) & 64 ) \
+                    + (math::randomf) * \
+                    (( -t >> {6,5,5,5,4,5,5,5}[ (t>>12) % 8]) % 64 + 64 ) \
+                )/1.5  \
+            ) \
+            + ( ( ( t >> 1 ) * "2235"[t>>14&3] ) % 128 ) / (math::pow 1.0005 t & 4095) \
+        )/128-1
+end
+
+print "---- BYTES: ----"
+// for i 10000000 STEP 100;printraw (str::format "0x%04X " (beat i ));;print ""
+forRange i 1000
+    print (beat i)
+;;
+print ""

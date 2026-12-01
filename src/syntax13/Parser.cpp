@@ -334,7 +334,10 @@ namespace DreiZehn {
                 if (!isGlobal) {
                     S32 globalRes = parserFrame.guessGlobalVar(*mEnvPtr,nameTokenSymbolId);
                     if (globalRes < 0 && peekOffset(0).mType != TokenType::Assign) {
-                        PrintParseWarning("Unknown Identifier :", nameToken.mValue);
+                        // // should stop! PrintParseWarning("Unknown Identifier :", nameToken.mValue);
+                        // else we have a problem !
+                        PrintParseError("Unknown Identifier :", nameToken.mValue);
+                        return nullptr;
                     }
                     isGlobal = globalRes > 0;
                 }

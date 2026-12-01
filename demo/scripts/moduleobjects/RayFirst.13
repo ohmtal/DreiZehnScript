@@ -1,0 +1,43 @@
+// -----------------------------------------------------------------------------
+//              DreiZehn RayFirst Object Module Demo
+// -----------------------------------------------------------------------------
+function RayFirst::Enter(this)
+    this.screenWidth  = 800
+    this.screenHeight = 450
+    this.bgColor = rl::Color(10, 30, 10, 255)
+    rl::InitWindow(this.screenWidth,this.screenHeight,"raylib [core] example - basic window")
+    rl::SetTargetFPS(60)
+
+    myText = Object::new()
+    myText->setClassName("MyText")
+    myText.text = "Congrats! You created your first window!"
+    myText.fontSize = 30
+    myText.textWidth  = rl::MeasureText(myText.text, myText.fontSize)
+    myText.x = this.screenWidth  / 2 - myText.textWidth / 2
+    myText.y = this.screenHeight / 2 - myText.fontSize  / 2
+    this.myText = myText;
+
+    return true
+end
+
+function RayFirst::Leave(this)
+    rl::CloseWindow()
+    // release the objects:
+    this.myText = 0;
+    this.bgColor = 0;
+end
+
+function MyText::draw(this)
+    rl::DrawText(this.text, this.x, this.y, this.fontSize, rl::LIGHTGRAY)
+end
+
+function RayFirst::Loop(this)
+    if rl::WindowShouldClose(); return false; end
+    rl::BeginDrawing()
+    rl::ClearBackground(this.bgColor)
+    rl::DrawFPS(10, 10)
+    this.myText->draw()
+    rl::EndDrawing()
+    return true
+end
+

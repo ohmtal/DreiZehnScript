@@ -282,7 +282,7 @@ namespace DreiZehn {
         }
 
         // ------ Base methods ----------
-        if (methodNameSymbolId == sClassNameMethodId) {
+        if (methodNameSymbolId == sSetClassNameMethodId) {
             if (args.size() != 1 || !args[0].isString()) {
                 Tools::errorf("Usage: setClassName string ClassName\n");
                 ret = NumberNullValue;
@@ -292,7 +292,11 @@ namespace DreiZehn {
             ret = Value(1);
             return true;
         }
-       else if (methodNameSymbolId == sDumpMethodId) {
+        else if (methodNameSymbolId == sGetClassNameMethodId) {
+            ret = Value(mClassName);
+            return true;
+        }
+        else if (methodNameSymbolId == sDumpMethodId) {
             Dump();
 
             ret = Value(1);

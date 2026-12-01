@@ -1,0 +1,108 @@
+# ------------------------------------------------------------------------------
+#   DreiZehn Module Object Loader Demo - Finit State Machine
+#   - Also demonstrate the new Sequence.
+# ------------------------------------------------------------------------------
+# TODO: change this from Loop to event driven like BaseFlux Demo, this would
+#       enable commands in bytecode and hot reload (TODO:run with reset chunk).
+#
+# ------------------------------------------------------------------------------
+# Every Module need the methods:
+#   - Enter
+#   - Loop
+#   - Leave
+# ------------------------------------------------------------------------------
+import All
+
+// Include all Modules
+include "scripts/moduleobjects/Fenster.13"
+include "scripts/moduleobjects/RayFirst.13"
+# ------------------------------------------------------------------------------
+function Loader::Init(this)
+    // Create Module Objects with Sequence directly inside Vector Constructor:
+    this.modules = Vector::new( \
+        (tmp = Object::new(), tmp->setClassName("FensterDemo"), tmp) \
+        (tmp = Object::new(), tmp->setClassName("RayFirst"), tmp) \
+    )
+    this.moduleIndex = -1
+    this.module      = 0
+end
+# ------------------------------------------------------------------------------
+function Loader::Load( this, moduleIndex )
+    if moduleIndex < 0 || moduleIndex >= this.modules->size()
+        print "Loader Error: moduleIndex" moduleIndex "out of bounds!"
+        return false
+    end
+
+    if this.module
+        print("--- unloading current module ---", this.module->getClassName() )
+        this->UnLoadModule()
+
+    end
+
+    this.moduleIndex = -1;
+
+    this.module = this.modules[moduleIndex];
+    if (!this.module->Enter())
+        error("Module:", this.module->getClassName(), " init failed!")
+        this.module = 0;
+        return false;
+    end
+    this.moduleIndex = moduleIndex;
+
+    return true;
+end
+# ------------------------------------------------------------------------------
+function Loader::UnLoadModule(this)
+    print "UnLoadModule:" this.module
+    if ( !this.module )
+        return
+    end
+    this.module->Leave()
+    this.moduleIndex = -1
+    this.module = 0
+end
+# ------------------------------------------------------------------------------
+function Loader::MainLoop(this)
+    while core::breath()
+        if ( this.module )
+            if ( !this.module->Loop() )
+                this->UnLoadModule()
+            end
+        else
+            core::sleep(16)
+        end
+    end
+end
+
+# ------------------------------------------------------------------------------
+function Loader::List(this)
+    i = 0
+    forEach(mod, this.modules)
+        print(str::format("    #%02d: %s", i, mod->getClassName()))
+        i++;
+    end
+end
+
+function Loader::Greet(this)
+    print("  ----------------------------------------")
+    print("  Welcome to Module Loader Demo.")
+    print("  ----------------------------------------")
+    print("  Available Modules:")
+    this->List();
+    print("  ----------------------------------------")
+    print("   - use loader->Load(id) to load a other module.")
+    print("   - use loader->List() to list the modules.")
+    print("   - use quit to leave the programm")
+    print("  ----------------------------------------")
+
+end
+# ------------------------------------------------------------------------------
+
+loader = Object::new();
+loader->setClassName("Loader");
+loader->Init()
+loader->Load(0)
+loader->Greet()
+loader->MainLoop()
+loader->UnLoadModule()
+loader = 0

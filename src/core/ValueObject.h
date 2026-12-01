@@ -40,7 +40,8 @@ struct ValueObject {
     std::string mClassName = "";
 
 
-    static inline uint32_t sClassNameMethodId = SymbolTable::insert("setClassName");
+    static inline uint32_t sSetClassNameMethodId = SymbolTable::insert("setClassName");
+    static inline uint32_t sGetClassNameMethodId = SymbolTable::insert("getClassName");
     static inline uint32_t sDumpMethodId = SymbolTable::insert("dump");
     static inline uint32_t sIsMethodId = SymbolTable::insert("isScriptMethod");
     static inline uint32_t sIsFieldId = SymbolTable::insert("isField");

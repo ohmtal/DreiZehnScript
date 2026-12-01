@@ -1159,7 +1159,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         // THIS SHOULD NEVER HAPPEN !!!!!!
         #ifdef DREIZEHN_DEBUG
-            if (slot >= curFrame->mLocalsCount) {
+            if (slot >=  mLocals.size()) {
                 THROW_VM_ERROR(ip, OP_SET_LOCAL, "LOCAL SLOT OUT OF BOUNDS!!!!");
             }
         #endif

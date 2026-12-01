@@ -4,11 +4,11 @@
 import Core
 
 -- calculate fibonacci n number
-fn fib n                              # define a user function with parameter 'n'
-    if n <= 1; return n;;             # 2 statements separated by ';' using ';;' as 'end' alias
-    return (fib n - 1) + (fib n - 2)  # recursive function call. Brackets encapsulate the parameter scope
+fn fib(n)                               # define a user function with parameter 'n'
+    if n <= 1; return n;;               # 2 statements separated by ';' using ';;' as 'end' alias
+    return fib(n - 1) + fib(n - 2)      # recursive function call. Brackets encapsulate the parameter scope
 end
 
-forRange i 14                         # forRange counts 'i' from 0 to 13, it does 14 loops
-    print "Fib" i "=" (fib i)
+forRange i 14                           # forRange counts 'i' from 0 to 13, it does 14 loops
+    print("Fib", i, "=", fib(i))
 end

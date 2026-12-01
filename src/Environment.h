@@ -72,7 +72,7 @@ public:
 
     void assignByteCodeInstance(const bool value) { if (value) mByteCodeRunning++; else mByteCodeRunning--; }
     const S32 getByteCodeInstances() { return mByteCodeRunning; }
-    const bool isByteCodeRunning() { return mByteCodeRunning <= 0; }
+    const bool isByteCodeRunning() { return mByteCodeRunning > 0; }
 
     void PrintRuntimeError(const std::string& message, const std::string& p2 = "", const std::string& p3 = "");
     void setFatalError(const bool value);

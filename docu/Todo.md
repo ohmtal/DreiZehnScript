@@ -978,7 +978,7 @@ i should have stop at *0.91c* and never touch it again ;)
 
 - [X] Function Paren => function foo(a,b) print(a,b);end;
 
-- [ ] in BaseFlux:
+- [X] in BaseFlux:
     - [X] Method - GarbageCollection
         - GarbageCollection unassign objects from local variables after Functions ends.
         - If the Object is used as an Argument this is also unassigned
@@ -1043,6 +1043,15 @@ i should have stop at *0.91c* and never touch it again ;)
     - `print(abFun 10 20) // => should print 30 2 times.`
     - i also have to think about map or filter to make a usage of it 
 
+    
+- ByteCode methods:
+    - Problem: i rewite the bytecode to `OP_CALL_SF_METHOD` nice idea but BAD!
+        - when i change the object like in main_objects.13 `Loader::Load`
+            - it call the rewrite with `targetIP` and not lookup the object again!
+                - too bad the "holy cow" must die !
+                    - need to think about this ^^ 
+    
+    
 - Stateless lamda => only it's own local scope and globals like the other functions
     - [ ] Value 
         - [X] TAG_SF_ID 
@@ -1141,11 +1150,7 @@ this should be also work with Script function calls.
 - need a die command ?! 
 - finish SDL3 bindings 
 - finish Raylib importer << stuck at structs inside structs and pointer returns 
-- validate if there is a usable SDL3 auto bind script parser 
-    - maybe https://github.com/TerensTare/SDL_parser
-    - or https://deepwiki.com/ppy/SDL3-CS/2.1-c-binding-generation
 - switch / case
-- Objects: change the methodCall to Lambda !!!! so i can directly looked up
 
  
 ## aborted but still in code:

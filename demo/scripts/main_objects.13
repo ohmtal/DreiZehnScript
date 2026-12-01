@@ -28,6 +28,9 @@ function Loader::Init(this)
 end
 # ------------------------------------------------------------------------------
 function Loader::Load( this, moduleIndex )
+
+    print "Enter Loader: this:" this "moduleIndex:" moduleIndex
+
     if moduleIndex < 0 || moduleIndex >= this.modules->size()
         print "Loader Error: moduleIndex" moduleIndex "out of bounds!"
         return false
@@ -42,6 +45,7 @@ function Loader::Load( this, moduleIndex )
     this.moduleIndex = -1;
 
     this.module = this.modules[moduleIndex];
+    print "Call Enter on object:" this.module "moduleIndex:" moduleIndex
     if (!this.module->Enter())
         error("Module:", this.module->getClassName(), " init failed!")
         this.module = 0;

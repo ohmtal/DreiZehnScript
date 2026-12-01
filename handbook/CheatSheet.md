@@ -1,12 +1,12 @@
 # DreiZehn Cheat Sheet
 
-| basic | (not complete) |
+| basic |  |
 | --- | --- | 
 | `print "hello world" 12 3.13`| no paren, space separated |
 | `print("hello world",12,3.13);`| optional with Paren, Commas and Semicolon |
 | `i=1; j=2`|semicolon only to separate multiple statement is on line else it's optional|
 | `print (math::rand) 12`|encapsulate your nested function calls with paren|
-| `print(math::rand(),12);`|or use the non space paren with commas|
+| `print(math::rand(),12);`|or use the non space after command paren with commas|
 | `if foo == 1; print "it's one"; end`|if, while, function need a `end`|
 | `if foo == 1; print "it's one";;`| lazy alias for end is `;;` |
 | `// this is a comment` | '//' comment. it can be used for one line| 
@@ -31,4 +31,16 @@
 | Function |  |
 | `fn greeting name; print "Hello" name; end; greeting "there"`  | function greeting with parameter name  |
 | `function getPI; return 3.1415 end; print getPI`  | function getPI return 3.1415  |
+| Sequence |  |
+| `obj = ( tmp = Object::new(), tmp->setClassName("MyClass"), tmp)`  | comma separated Sequence, the last value is returned. Should be encapsulated in Paren. Does not support postfixes like(`->`). |
+| `print((a = 1, b = 2, a+b))`  | Sequence with function call double paren: print `3`  |
+| `print("Result is:",(a = 1, b = 2, a+b))`  | Like before but print `Result is: 3`  |
+| Help |  |
+| `help()`  | print the help overview |
+| `help::fn()`  | print all available functions |
+| `help::fn("str::")`  | print functions filtered by "str::"|
+| `help::objects()`  | print all available classes with it's id|
+| `help::objects(2)`  | print information about class with id '2'"|
+| `help::const()`  | print all defined constants "|
+| `help::const("SDL")`  | print constants filtered by "SDL""|
 

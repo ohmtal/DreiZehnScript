@@ -2194,6 +2194,11 @@ namespace DreiZehn {
 
         chunk.patch(jumpOffset, chunk.tell());
 
+        if (requestType != ValueType::NONE) {
+            //FIXME set Type!!!
+            chunk.emitValue(Value(mFnNameSymbolId));
+        }
+
         return true;
     }
 

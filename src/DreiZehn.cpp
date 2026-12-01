@@ -132,33 +132,6 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
         return true;
     }, "Run a script file. @param filename");
 
-    // RegisterFunction("runbc", [&env](ValueSpan args, Value& ret) -> bool {
-    //     if (env.getByteCodeRunning()) {
-    //         Tools::errorf("Sorry cant run recursive injected bytecode at the moment!");
-    //         return false;
-    //     }
-    //
-    //     if (args.size() != 1) {
-    //         Tools::errorf("file name requires for run, Usage: run filename\n");
-    //         ret = NumberNullValue;
-    //         return true;
-    //     }
-    //
-    //     if (args[0].isString() ) {
-    //         Tools::printf("Loading Script: %s\n", args[0].getStringRef().c_str());
-    //         bool success = false;
-    //         success = RunScriptFile(args[0].getStringRef(), env, true);
-    //
-    //         ret = Value(success ? 1 : 0);
-    //         return success;
-    //     }
-    //
-    //
-    //     Tools::errorf("file name requires for run\n");
-    //     ret = NumberNullValue;
-    //     return true;
-    // }, "Compile Script to ByteCode and run. @param filename");
-
     // ---------------------------------------------------------------------
     // list modules
     // ---------------------------------------------------------------------

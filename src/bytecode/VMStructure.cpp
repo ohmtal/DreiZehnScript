@@ -12,7 +12,8 @@
 namespace DreiZehn {
 
 // #ifdef DREIZEHN_DEBUG
-    size_t disassembleInstruction(const uint32_t* code, size_t offset, const S32 stk, const size_t callstk, size_t localsSize) {
+    size_t disassembleInstruction(const uint32_t* code, size_t offset, const S32 stk
+                , const size_t callstk, const size_t localsSize, const size_t startoffset) {
         uint32_t opcode = code[offset];
 
         char buffer[512] = {};
@@ -26,7 +27,7 @@ namespace DreiZehn {
             }
         };
 
-        append("%04zu: [%02u]", offset, opcode);
+        append("%04zu: [%02u]", offset + startoffset, opcode);
 
         if (opcode < OP_INVALID) {
             append("%-20s", OpCodeInfos[opcode].name);
@@ -80,11 +81,12 @@ namespace DreiZehn {
         return offset;
     }
 
-    void disassembleCode(const uint32_t* code, size_t codeSize) {
+    // NOTE: handle with care :P
+    void disassembleCode(const uint32_t* code, const size_t codeSize, const size_t startoffset) {
         Tools::printf("=== BYTECODE DUMP ===\n");
         size_t offset = 0;
         while (offset < codeSize) {
-            offset = disassembleInstruction(code, offset);
+            offset = disassembleInstruction(code, offset, -1, 0,0, startoffset);
         }
         Tools::printf("=====================\n");
     }

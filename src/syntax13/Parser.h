@@ -16,11 +16,23 @@
 
 namespace DreiZehn{
 
+
+// save Capture by Value ! if you want it hard!
+// struct CaptureInfo {
+//     uint32_t symId;
+//     uint32_t parentSlot;
+//     bool isFromParentCapture;
+// };
+
+struct ParserLocalsList {
+    std::vector<uint32_t> mVariables;
+    bool mCaptureParent = false; //<< prepared for lamda but capture is tricky
+};
+
 struct ParserFrame {
     Environment* mEnvPtr = nullptr;
     // -- Function Vars ---------------
-    std::vector<std::vector<uint32_t>> mLocalVariables;
-    bool mBlockInFunction = false;
+    std::vector<ParserLocalsList> mLocalVariables;
     std::vector<TokenType> mBlockOpenTypes;
     // -------------------------------------------------------------------------
     int64_t findLocalVar(uint32_t symId) const;
@@ -28,6 +40,7 @@ struct ParserFrame {
     S32 guessGlobalVar(Environment& env, uint32_t symId);
     void startFunc(uint32_t funcSymId);
     void endFunc(uint32_t funcSymId);
+    bool blockInFunction() const;
 }; // ParserFrame
 
 

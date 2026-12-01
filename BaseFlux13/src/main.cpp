@@ -350,7 +350,7 @@ int main(int argc, char* argv[]) {
     };
 
     // -------------------------------------------------------------------------
-    app.OnUpdate = [&env, &evUpdate, &FluxObjectValue](const float dt) {
+    app.OnUpdate = [&env, evUpdate, FluxObjectValue](const float dt) {
         FunctionMap::FireScriptEvent(env,evUpdate,{FluxObjectValue,Value(dt)});
     };
     // -------------------------------------------------------------------------

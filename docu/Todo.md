@@ -1028,12 +1028,46 @@ i should have stop at *0.91c* and never touch it again ;)
               global or a local.
               
     - [X] what's about the Root locals ?!?!?!?!? ... bsss ... i'am so ... *lol*
-    - [ ] `warn unknown Identifier` when using argument fields in a different function
-    than where it's created
 
 ### <<<<< 0.92c ----- 0.92d >>>>>>>  
 
+- [X] fixed ParserFrame mIsInBlock ... and prepared it for lamda
 
+- thinking of lamda:
+    - reusing fn - instead of an error because of no function name it should
+      switch into lamda mode.
+    - Ticky: Capture-by-Value need to copy the parent values into the lamda stack
+            every time it is called!
+        - Alternativ: only it's local and global scope like the other functions. 
+    - `abFun = fn(a,b); print a + b ; return a+b;;`
+    - `print(abFun 10 20) // => should print 30 2 times.`
+    - i also have to think about map or filter to make a usage of it 
+
+- Stateless lamda => only it's own local scope and globals like the other functions
+    - [ ] Value 
+        - [X] TAG_SF_ID 
+        - [ ] add constructor, getter and validator 
+    
+    - [ ] let functiondef return a value ? but since i save the symid it should not be 
+            a problem so i simple return the symId of the name of the function. 
+        - [ ] `[error] [Parser LINE:1]: Assignment but no Assign Expression!`
+            - `bla = fn foo();;`
+            -  it's a block statement which does not return a value ...gee
+            
+        - [ ] Bytecode  **added dummy return the id**
+        - [ ] Interpreter
+    - [ ] parse Identifier need to handle new calls using parsePostFix for arguments
+    - [ ] Add to AST 
+        - [ ] Add to Interpreter to call the ScriptFunction 
+        - [ ] Add to ByteCode to call the ScriptFunction 
+    - [ ] Nameless fn becomes a lamda.
+        - register with "fake" function name like `___lamda__id__`
+        - implement with => single call fiddle with KeyValue - should lookup 
+          last AST and create a the function call here. NOTE: the right of => is
+          the return value! maybe mixed with sequence ? 
+    - [ ] ->map for VectorObject. 
+        - bytecode: i need to allow a second VM::run instance then - why should'nt this work?! 
+            - look at FireScriptEvent here i do what i need . 
     
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 

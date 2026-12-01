@@ -42,14 +42,6 @@ namespace DreiZehn {
 
     }
 
-    #ifdef DREIZEHN_DEBUG
-    void VM::PrintChunk(BytecodeChunk& chunk) {
-        if (chunk.mTape.size() == 0) return;
-        disassembleCode(chunk.mTape.data(), chunk.mTape.size());
-    }
-    #endif
-
-
     //-----------------------------------------------------------------------------
     Value ConstructArray(Value* values, U32 argCount) {
         ValueVector evaluatedArgs;
@@ -171,12 +163,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         PrintChunk(chunk);
     #endif
 
-    // TEST! register const uint8_t* pc __asm__("r14");
-    if (env.getByteCodeRunning()) {
-        Tools::errorf("------------ Sorry. use include to add code to the current byte code ... machine is running! \n ----------------");
-        return NumberNullValue;
-    }
-    env.setByteCodeRunning(true);
+// TEST REMOVE THIS !
+    // if (env.isByteCodeRunning()) {
+    //     Tools::errorf("------------ Sorry. use include to add code to the current byte code ... machine is running! \n ----------------");
+    //     return NumberNullValue;
+    // }
+    env.assignByteCodeInstance(true);
 
     // alignas(64) constexpr void* dispatch_table[] = {
     // NOTE new X macro see also VMStructure
@@ -2018,7 +2010,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         }
         #endif
 
-        env.setByteCodeRunning(false);
+        env.assignByteCodeInstance(false);
         return _STK == 0 ? NumberNullValue : PEEK_STACK(0);
     }
     // -------------------------------
@@ -2029,7 +2021,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_INVALID: {
         // assert(false && "RUNTIME ERROR IN VM INVALID BYTE CODE!");
-        env.setByteCodeRunning(false);
+        env.assignByteCodeInstance(false);
         return Value();
     }
 
@@ -2051,7 +2043,7 @@ void VM::dumpTape(size_t start, size_t end) {
     }
     const U32* code = mChunk.mTape.data() + start;
     size_t codeSize = end - start;
-    disassembleCode(code, codeSize);
+    disassembleCode(code, codeSize, start);
 }
 
 

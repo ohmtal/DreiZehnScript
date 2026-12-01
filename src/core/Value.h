@@ -41,9 +41,9 @@ constexpr uint64_t TAG_OBJ_PTR      = 0x0002000000000000ULL; // 2 (binary 010) =
 constexpr uint64_t TAG_VALUE_PTR    = 0x0003000000000000ULL; // 3 (binary 011) =>  Pointer to a Value - will be used in byte code
 constexpr uint64_t TAG_STRING_ID    = 0x0004000000000000ULL; // 4 (binary 100) =>  StringTable uint32_t Identifier
 
-constexpr uint64_t TAG_RAW_PTR      = 0x0005000000000000ULL; // 5 (binary 101)
-constexpr uint64_t TAG_DUMMY_6       = 0x0006000000000000ULL; // 6 (binary 110)
-constexpr uint64_t TAG_DUMMY_7       = 0x0007000000000000ULL; // 7 (binary 111)
+constexpr uint64_t TAG_RAW_PTR      = 0x0005000000000000ULL; // 5 (binary 101) => unused at the moment
+constexpr uint64_t TAG_SF_ID        = 0x0006000000000000ULL; // 6 (binary 110) => for stateless lamda
+constexpr uint64_t TAG_DUMMY_7      = 0x0007000000000000ULL; // 7 (binary 111)
 // ----
 constexpr uint64_t TAG_MASK         = 0x0007000000000000ULL; // for type safty - last type
 

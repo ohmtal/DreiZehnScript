@@ -57,7 +57,7 @@ private:
     std::string CurrentFilename = "";
     bool FatalError = false;
 
-    bool mByteCodeRunning = false;
+    S32 mByteCodeRunning = 0;
 
 public:
     bool HaltOnError = false; // set this if you want to halt on error
@@ -70,8 +70,9 @@ public:
     ~Environment() {
     }
 
-    void setByteCodeRunning(const bool value) { mByteCodeRunning = value; }
-    const bool getByteCodeRunning() { return mByteCodeRunning; }
+    void assignByteCodeInstance(const bool value) { if (value) mByteCodeRunning++; else mByteCodeRunning--; }
+    const S32 getByteCodeInstances() { return mByteCodeRunning; }
+    const bool isByteCodeRunning() { return mByteCodeRunning <= 0; }
 
     void PrintRuntimeError(const std::string& message, const std::string& p2 = "", const std::string& p3 = "");
     void setFatalError(const bool value);

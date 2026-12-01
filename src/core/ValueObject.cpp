@@ -245,7 +245,7 @@ namespace DreiZehn {
 
         // ----- User defined methods first ----
         //FIXME bytecode THIS IS A AST-INTERPRETER CALL!!!!!!
-        if (! env.getByteCodeRunning() ) {
+        if (!env.isByteCodeRunning() ) {
             FunctionMap::ScriptFunction* sf;
             // // if (Globals::gCurEnv)
             {

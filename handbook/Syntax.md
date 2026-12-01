@@ -9,17 +9,22 @@
     - And: &&
     - Equal: ==
     - Non Equal: !=
+    - Greater Equal: >=
+    - Lower Equal: <=
+    - Greater: >
+    - Lower: <
     
 - Supported operations: 
     - Add: +, ++, +=
     - Sub: -, --, -=
     - Mul: *, *=
     - Div: /, /=
-    - Bitwise shift right: >>
-    - Bitwise shift left: <<
-    - Bitwise Or: |
-    - Bitwise XOr: ^
-    - Bitwise And: &
+    - Bitwise shift right: >>, >>=
+    - Bitwise shift left: <<, <<=
+    - Bitwise Or: |, |=
+    - Bitwise XOr: ^, ^=
+    - Bitwise And: &, &=
+    - Bitwise Modulo: %, %=
     - Strings can be concat with `..`, `.=` and compared with `==`/`!=`
     - `"key" => 32` create a KeyValue Object  
     
@@ -27,7 +32,8 @@
     - if        Conditional if
     - else      Conditional else
     - elif      Conditional elif
-    - fn        start a function definition
+    - function  start a function definition
+    - fn        alias for function: start a function definition
     - end       end a if,else,elif,for, forRange, forEach the short alias is `;;`
     - for       Start a loop `for i 1 10` count from 1 to 10 (inclusive), you can add a positive step value as 3th parameter. It auto detect forward or backward.
     - break     break a loop 
@@ -44,8 +50,6 @@
     - define    define a constants `define HALF_PI 3.14159265358979323846 / 2.0`, optional "=" `define FOO = "bar"`
     - global    define a variable as global. Must be done early in script so the parser know which var is global
     
-- Note Object fields only allow assign Inline Operation (`++`) or Operation Assign (`+=`) is not 
-implemented so far.
 - If: `if i == 5; print "is 5"; else print "is not 5"; end` 
 You always need a end at the end. Same for loops.
 - Loops: 
@@ -86,13 +90,14 @@ The language automatically infers types during runtime evaluations.
 # Integers and Floating-Point numbers (Doubles)
 x = 5
 y = 3.1415
+z = 6.28f
 color = 0x0000FF
 
 # String Literals 
 message = "Hello World"
 
 # Objects 
-obj = Object::new
+obj = Object::new()
 
 ```
 
@@ -109,7 +114,7 @@ global speed = 100
 multiplier = 2
 total_speed = speed * multiplier
 
-fn newSpeed
+fn newSpeed()
    x = 10       # was not defined before it's in the local scope
    speed += x   # the speed variable defined as global
    return speed 
@@ -229,5 +234,3 @@ player->init
 * **Infinite Loop Prevention:** Parser-level locks intercept stalled index trackers and throw non-blocking compiler alerts.
 * **String Memory Safety:** The lexer forces automatic emergency lookbehinds on unclosed string sequences (`"hello...`) to prevent state corruption.
 * **Garbage Collection (GC):** Destructors walks through all dynamically tracked memory nodes upon exit to prevent memory leaks in the host C++ application. You can trigger a Garbage Collection with: "core:gc" and check it with "core:printgc"
-
-

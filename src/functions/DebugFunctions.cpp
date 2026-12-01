@@ -65,10 +65,11 @@ namespace DreiZehn {
         // ---------------------------------------------------------------------
         RegisterFunction("debug::printByteCode", [&env](ValueSpan args, Value& ret) -> bool {
             #ifdef DREIZEHN_DEBUG
-            if (args.size() > 0) {
-                Tools::warnf("Usage:debug::printByteCode");
-            }
-            VM::PrintChunk(env.getVM().getChunk());
+            size_t start = 0;
+            size_t end = SIZE_MAX;
+            if (args.size() > 0 ) start = args[0].getUInt();
+            if (args.size() > 1 ) end = args[1].getUInt();
+            env.getVM().dumpTape(start,end);
             return true;
             #else
             Tools::warnf("Sorry only available in debug build");
@@ -81,10 +82,11 @@ namespace DreiZehn {
         // ---------------------------------------------------------------------
         RegisterFunction("debug::bc", [&env](ValueSpan args, Value& ret) -> bool {
 
-            if (Globals::ByteCodeMode || env.getByteCodeRunning()) {
-                Tools::errorf("Sorry, can't call ByteCode inside bytecode - use include!\n");
-                return false;
-            }
+            // TEST
+            // if (Globals::ByteCodeMode || env.isByteCodeRunning()) {
+            //     Tools::errorf("Sorry, can't call ByteCode inside bytecode - use include!\n");
+            //     return false;
+            // }
 
             if (args.size() != 1 || !args[0].isString()) {
                 Tools::errorf("Usage: debug::bc codelet\n");

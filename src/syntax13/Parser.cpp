@@ -32,12 +32,14 @@ namespace DreiZehn {
             Tools::errorf("parserFrame enviroment not set! exit here\n");
             exit(1);
         }
-        if (!mBlockInFunction) {
+        if (!blockInFunction()) {
             return mEnvPtr->getLocalsRootRegister(symId);
         }
-        auto it = std::find(mLocalVariables.back().begin(), mLocalVariables.back().end(), symId);
-        if (it != mLocalVariables.back().end()) {
-            return static_cast<int64_t>(std::distance(mLocalVariables.back().begin(), it));
+        auto it = std::find(mLocalVariables.back().mVariables.begin()
+            , mLocalVariables.back().mVariables.end()
+            , symId);
+        if (it != mLocalVariables.back().mVariables.end()) {
+            return static_cast<int64_t>(std::distance(mLocalVariables.back().mVariables.begin(), it));
         }
         return -1;
     }
@@ -55,7 +57,7 @@ namespace DreiZehn {
         //      like 512 or 1024 so console can access them .. :) it also
         //      need a lookup then
 
-        if (!mBlockInFunction) {
+        if (!blockInFunction()) {
             return static_cast<U32>(mEnvPtr->reserveRootLocal(symId));
         }
 
@@ -65,14 +67,14 @@ namespace DreiZehn {
         }
 
 
-        mLocalVariables.back().push_back(symId);
+        mLocalVariables.back().mVariables.push_back(symId);
         #ifdef DREIZEHN_DEBUG
         // Tools::printf(" ** INSERT:VAR %s [REG:%d] {block:%d}\n",
         //               SymbolTable::getName(symId).c_str(),
         //               mLocalVariables.back().size() - 1,
         //               mBlockInFunction);
         #endif
-        return static_cast<U32>(mLocalVariables.back().size() - 1);
+        return static_cast<U32>(mLocalVariables.back().mVariables.size() - 1);
     }
 
     S32 ParserFrame::guessGlobalVar(Environment& env, uint32_t symId) {
@@ -85,7 +87,7 @@ namespace DreiZehn {
         #endif
         if (!foundAGlobal && !foundLocalVar) return -1;
 
-        if (!mBlockInFunction) return (S32)foundAGlobal;
+        if (!blockInFunction()) return (S32)foundAGlobal;
         if (!foundLocalVar && foundAGlobal) return 1;
         return 0;
     }
@@ -95,17 +97,22 @@ namespace DreiZehn {
         // Tools::printf("StartFunc %s ......\n", SymbolTable::getName(funcSymId).c_str());
         #endif
         mLocalVariables.push_back({});
-        mBlockInFunction = true;
     }
+    // -------
+    bool ParserFrame::blockInFunction() const {
+        return mLocalVariables.size() > 1;
+    }
+    // -------
     void ParserFrame::endFunc(uint32_t funcSymId) {
         #ifdef DREIZEHN_DEBUG
         // Tools::printf("..... EndFunc %s {block:%d} variables: %zu \n"
         //     , SymbolTable::getName(funcSymId).c_str(), mBlockInFunction, mLocalVariables.back().size());
         #endif
-        FunctionMap::RegisteredScriptFunctions[funcSymId].localVarCount = mLocalVariables.back().size();
+        FunctionMap::RegisteredScriptFunctions[funcSymId].localVarCount = mLocalVariables.back().mVariables.size();
 
         mLocalVariables.pop_back();
-        mBlockInFunction = false;
+        // mBlockInFunction = false;
+        // mBlockInFunction = mLocalVariables.size() > 1;
     }
 
     bool Parser::checkCommaContinue() {
@@ -1021,7 +1028,7 @@ namespace DreiZehn {
     //      --- parse :: MainEntry ---
     // -------------------------------------------------------------------------
     std::shared_ptr<BlockStatement> Parser::parse() {
-        parserFrame.mLocalVariables.push_back({}); //init base path
+        parserFrame.mLocalVariables.push_back({}); //init base path / root locals
 
         std::vector<std::unique_ptr<ASTNode>> statements;
 

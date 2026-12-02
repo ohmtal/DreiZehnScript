@@ -26,7 +26,7 @@ struct ValueObject;
 class GarbageCollection {
 
     std::vector<ValueObject*> mGarbageCollection;
-    bool mLocked = false;
+    int mLocked = 0;
     size_t mInsertCounter = 0;
 
     size_t garbage_chech_border = size_t( DREIZEHN_INITIAL_GARBAGE_SIZE / 2);
@@ -53,15 +53,15 @@ public:
     }
 
     inline static void lock() {
-       get().mLocked = true;
+       get().mLocked++;
     }
 
     inline static void unlock() {
-        get().mLocked = false;
+        get().mLocked--;
     }
 
     inline static const bool isLocked() {
-        return get().mLocked ;
+        return get().mLocked > 0 ;
     }
 
     GarbageCollection() {

@@ -58,6 +58,13 @@ namespace DreiZehn {
         inline static ValueObjectProperty mAppendProp;
         inline static ValueObjectProperty mClearProp;
         inline static ValueObjectProperty mFillProp;
+        // Lambda methods:
+        inline static ValueObjectProperty mMapProp;
+        inline static ValueObjectProperty mFilterProp;
+        inline static ValueObjectProperty mReduceProp;
+        inline static ValueObjectProperty mFindProp;
+        inline static ValueObjectProperty mSomeProp;
+        inline static ValueObjectProperty mEveryProp;
 
         inline static void RegisterSymbols() {
             static bool mSymbolsLoaded = false;
@@ -76,6 +83,31 @@ namespace DreiZehn {
             mClearProp   = ValueObjectProperty("clear", 0,0,  "clear the list.", TypeVectorObject);
 
             mFillProp   = ValueObjectProperty("fill", 2,2,  "fill the vector with n values", TypeVectorObject);
+
+            mMapProp   = ValueObjectProperty("map", 1,1,
+                    " (fn(value, [index], [this]): boolean) return a new Vector object with values modified by the lambda function"
+                    , TypeVectorObject);
+
+            mFilterProp   = ValueObjectProperty("filter", 1,1,
+                    " (fn(value, [index], [this]): boolean) return a new Vector object filtered by the lambda function"
+                    , TypeVectorObject);
+
+            mReduceProp   = ValueObjectProperty("reduce", 1,2,
+                            "(fn(accumulator, currentValue, [index], [this]): value), initialValue) reduce the list to one value"
+                            , TypeVectorObject);
+
+            mFindProp   = ValueObjectProperty("find", 1,1,
+                    " (fn(value, [index], [this]): boolean) return the first match Value filtered by the lambda function condition"
+                    , TypeVectorObject);
+
+            mSomeProp   = ValueObjectProperty("some", 1,1,
+                    " (fn(value, [index], [this]): boolean) return true if some values match the  lambda function condition"
+                    , TypeVectorObject);
+
+            mEveryProp   = ValueObjectProperty("every", 1,1,
+                    " (fn(value, [index], [this]): boolean) return true if every values match the  lambda function condition"
+                    , TypeVectorObject);
+
             mSymbolsLoaded = true;
         }
 
@@ -119,6 +151,44 @@ namespace DreiZehn {
             return nullptr;
         }
         // -------------------------------------------------------------------------
+        template<typename Callback>
+        void iterateWithLambda( Environment& env, FunctionMap::ScriptFunction* sf
+            , size_t startIndex, Callback&& onResult)
+        {
+            GarbageCollectionLockGuard guard;
+            const size_t paramCount = sf->parameterNames.size();
+            ValueVector p(paramCount);
+
+            for (size_t i = startIndex; i < mElements.size(); ++i) {
+                p[0] = mElements[i];
+                if (paramCount > 1) p[1] = Value(static_cast<U32>(i));
+                if (paramCount > 2) p[2] = Value(this);
+
+                Value res = FunctionMap::CallScriptFunction(env, sf, p);
+                onResult(mElements[i], res, i);
+            }
+        }
+
+        size_t findFirstMatch( Environment& env, FunctionMap::ScriptFunction* sf, bool targetState)
+        {
+            GarbageCollectionLockGuard guard;
+            const size_t paramCount = sf->parameterNames.size();
+            ValueVector p(paramCount);
+
+            for (size_t i = 0; i < mElements.size(); ++i) {
+                p[0] = mElements[i];
+                if (paramCount > 1) p[1] = Value(static_cast<U32>(i));
+                if (paramCount > 2) p[2] = Value(this);
+
+                Value res = FunctionMap::CallScriptFunction(env, sf, p);
+                if (res.getBool() == targetState) {
+                    return i;
+                }
+            }
+            return mElements.size();
+        }
+
+        // -------------------------------------------------------------------------
         inline bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override {
 
 
@@ -136,8 +206,7 @@ namespace DreiZehn {
                 ret = Value(args[0]);
                 return true;
             }
-            else
-            if (methodId == mPopProp.mSymbolId) {
+            else if (methodId == mPopProp.mSymbolId) {
                 if (!mPopProp.ValidateArgs(args)) return false;
                 if (mElements.size() > 0) {
                     ret = Value(mElements.back());
@@ -148,22 +217,19 @@ namespace DreiZehn {
                 }
                 return true;
             }
-            else
-            if (methodId == mSizeProp.mSymbolId) {
+            else if (methodId == mSizeProp.mSymbolId) {
                 if (!mSizeProp.ValidateArgs(args)) return false;
                 ret = Value(static_cast<int>(mElements.size()));
                 return true;
             }
-            else
-            if (methodId == mGetProp.mSymbolId|| methodId == mAtProp.mSymbolId) {
+            else if (methodId == mGetProp.mSymbolId|| methodId == mAtProp.mSymbolId) {
                 if (!mGetProp.ValidateArgs(args)) return false;
                 if (mElements.size() > args[0].getInt()) {
                     ret = Value(mElements.at(args[0].getInt()));
                 }
                 return true;
             }
-            else
-            if (methodId == mSetProp.mSymbolId)  {
+            else if (methodId == mSetProp.mSymbolId)  {
                 if (!mSetProp.ValidateArgs(args)) return false;
                 // slowdown a bit but need it for GarbageCollection
                 Value pre = mElements[args[0].getInt()];
@@ -182,20 +248,17 @@ namespace DreiZehn {
                 return true;
 
             }
-            else
-            if (methodId == mFrontProp.mSymbolId) {
+            else if (methodId == mFrontProp.mSymbolId) {
                 if (!mFrontProp.ValidateArgs(args)) return false;
                 ret = Value(mElements.front());
                 return true;
             }
-            else
-            if (methodId == mBackProp.mSymbolId) {
+            else if (methodId == mBackProp.mSymbolId) {
                 if (!mBackProp.ValidateArgs(args)) return false;
                 ret = Value(mElements.back());
                 return true;
             }
-            else
-            if (methodId == mAppendProp.mSymbolId) {
+            else if (methodId == mAppendProp.mSymbolId) {
                 if (!mAppendProp.ValidateArgs(args)) return false;
                 for (auto& arg: args) {
                     this->mElements.push_back(arg);
@@ -203,16 +266,13 @@ namespace DreiZehn {
                 ret = Value(1);
                 return true;
             }
-            else
-            if (methodId == mClearProp.mSymbolId) {
+            else if (methodId == mClearProp.mSymbolId) {
                 if (!mClearProp.ValidateArgs(args)) return false;
                 this->mElements.clear();
                 ret = Value(1);
                 return true;
             }
-            else
-
-            if (mFillProp.matchMethod(methodId, args)) {
+            else if (mFillProp.matchMethod(methodId, args) == 1) {
 
                 // set GarbageCollection lock/unlock
                 GarbageCollectionLockGuard guard;
@@ -265,7 +325,95 @@ namespace DreiZehn {
                 ret = Value(count);
                 return true;
             }
+            else if (mMapProp.matchMethod(methodId, args) == 1) {
+                FunctionMap::ScriptFunction* sf = nullptr;
+                if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->map(fn(value, [index], [this]))", sf))[[unlikely]]
+                    return false;
 
+                VectorValueObject* result = new VectorValueObject();
+                result->mElements.resize(mElements.size());
+
+                iterateWithLambda(env, sf, 0, [&](const Value&, Value& res, size_t i) {
+                    if (res.isObjectPointer()) res.asPointerObject()->setAssigned(true);
+                    result->mElements[i] = res;
+                });
+
+                ret = Value(result);
+                return true;
+            }
+            else if (mFilterProp.matchMethod(methodId, args) == 1 ) {
+                FunctionMap::ScriptFunction* sf = nullptr;
+                if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->filter(fn(value, [index], [this]))", sf))[[unlikely]]
+                    return false;
+
+                VectorValueObject* result = new VectorValueObject();
+                result->mElements.reserve(mElements.size()); // Vermeidet unnötige Re-Allokationen
+
+                iterateWithLambda(env, sf, 0, [&](const Value& elem, Value& res, size_t) {
+                    if (res.getBool()) {
+                        if (elem.isObjectPointer()) elem.asPointerObject()->setAssigned(true);
+                        result->mElements.push_back(elem);
+                    }
+                });
+
+                ret = Value(result);
+                return true;
+            }
+            else if (mReduceProp.matchMethod(methodId, args) == 1) {
+                FunctionMap::ScriptFunction* sf = nullptr;
+                if (!FunctionMap::ValidateLambda(args[0], 2,
+                    "Usage: ->reduce(fn(accumulator, currentValue, [index], [this]),[initialValue])", sf)) [[unlikely]]
+                    return false;
+
+                Value result;
+                size_t startIndex = 0;
+                if (args.size() > 1) {
+                    result = args[1];
+                } else {
+                    if (mElements.empty()) [[unlikely]] {
+                        ret = NaNValue;
+                        return true;
+                    }
+                    result = mElements[0];
+                    startIndex = 1;
+                }
+                U32 paramCount = sf->parameterNames.size();
+                GarbageCollectionLockGuard guard;
+                ValueVector p(paramCount);
+                for (size_t i = startIndex; i < mElements.size(); i++) {
+                    p[0] = result;
+                    p[1] = mElements[i];
+                    if (paramCount > 2 ) {
+                        p[2] = Value(static_cast<U32>(i));
+                        if (paramCount > 3) {
+                            p[3] = Value(this);
+                        }
+                    }
+                    result  = FunctionMap::CallScriptFunction(env,sf,p);
+                }
+
+                ret = result;
+                return true;
+            }
+            else if (mFindProp.matchMethod(methodId, args)== 1) {
+                FunctionMap::ScriptFunction* sf = nullptr;
+                if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->find(fn(value, [index], [this]))", sf)) return false;
+                size_t idx = findFirstMatch(env, sf, true);
+                ret = (idx < mElements.size()) ? mElements[idx] : NaNValue;
+                return true;
+            }
+            else if (mSomeProp.matchMethod(methodId, args)== 1) {
+                FunctionMap::ScriptFunction* sf = nullptr;
+                if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->some(fn(value, [index], [this]))", sf)) return false;
+                ret = Value(findFirstMatch(env, sf, true) < mElements.size());
+                return true;
+            }
+            else if (mEveryProp.matchMethod(methodId, args)== 1) {
+                FunctionMap::ScriptFunction* sf = nullptr;
+                if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->every(fn(value, [index], [this]))", sf)) return false;
+                ret = Value(findFirstMatch(env, sf, false) == mElements.size());
+                return true;
+            }
 
             return ValueObject::onMethodCall(env, methodId, args, ret);
         }

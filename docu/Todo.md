@@ -1096,13 +1096,29 @@ i should have stop at *0.91c* and never touch it again ;)
         
     - [X] parse Identifier need to handle new calls using parsePostFix for arguments
     
-    - [ ] Add to AST 
+    - [X] Add to AST 
         - [X] Add to Interpreter to call the ScriptFunction 
-        - [ ] Add to ByteCode to call the ScriptFunction 
+        - [X] Add to ByteCode to call the ScriptFunction 
     
-    - [ ] ->map for VectorObject. 
+    - [ ] VectorValueObject
         - bytecode: i need to allow a second VM::run instance then - why should'nt this work?! 
             - look at FireScriptEvent here i do what i need . 
+        - [ ] map : Returns a new modified by lambda calculation vector 
+            - fn(value, [index], [this]): value
+            - check we have at least ONE argument in function
+            - call the script with the current value
+            - add the result to an new result 
+        - [ ] filter: Return a new Vector filtered by condition result
+            - fn(value, [index], [this]): boolean
+            - check we have at least ONE argument 
+            - call the script with the current value
+            - add the current value to a new if condition is true
+        - [ ] reduce(fn, [initialValue]) : Returns ONE aggregated Value
+            - fn(accumulator, currentValue, [index], [this]): value
+            - check we have at least ONE argument (fn), second (initialValue) is optional
+            - if initialValue is given: start with initialValue as accumulator at index 0
+            - if no initialValue: use vector[0] as accumulator and start at index
+            
     
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 

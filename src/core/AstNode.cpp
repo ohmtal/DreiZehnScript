@@ -97,7 +97,7 @@ namespace DreiZehn {
             bool  haveDot = mRawValue.find('.') != std::string::npos;
             double resDouble = std::strtod(mRawValue.c_str(), &endptr);
             if (mRawValue.empty() || *endptr != '\0') {
-                mEvaluatedValue =  NumberNullValue;
+                mEvaluatedValue =  NaNValue;
             } else {
                 if (haveDot) mEvaluatedValue = Value(resDouble);
                 else mEvaluatedValue =  Value((int32_t)resDouble);
@@ -346,7 +346,7 @@ namespace DreiZehn {
     Value ArrayVariableExpression::evaluate(Environment& env) {
         if (!mVarExpr || !mIndexExpr ) {
             PrintAstRuntimeError( env, this,"Array Field invalid Variable or index");
-            return NumberNullValue;
+            return NaNValue;
         }
         Value varValue = mVarExpr->evaluate(env);
         Value indexValue = mIndexExpr->evaluate(env);

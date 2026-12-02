@@ -166,7 +166,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 // TEST REMOVE THIS !
     // if (env.isByteCodeRunning()) {
     //     Tools::errorf("------------ Sorry. use include to add code to the current byte code ... machine is running! \n ----------------");
-    //     return NumberNullValue;
+    //     return NaNValue;
     // }
     env.assignByteCodeInstance(true);
 
@@ -530,7 +530,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         //     double r = rVal.asFastDouble();
         //     if (r == 0.0) {
         //         THROW_VM_ERROR(ip, OP_MODULO,"Modulo Division by 0.0!");
-        //         PUSH_STACK(NumberNullValue);
+        //         PUSH_STACK(NaNValue);
         //     } else {
         //         PUSH_STACK(Value(std::fmod(lVal.asFastDouble(), r)));
         //     }
@@ -539,7 +539,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         //     int64_t r = rVal.getInt64();
         //     if (r == 0) {
         //         THROW_VM_ERROR(ip, OP_MODULO,"Modulo Division by 0!");
-        //         PUSH_STACK(NumberNullValue);
+        //         PUSH_STACK(NaNValue);
         //     } else {
         //         int64_t res = l % r;
         //         PUSH_STACK(Value(static_cast<uint32_t>(res)));
@@ -584,7 +584,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value objectValue = POP_STACK();
         if (!objectValue.isObjectPointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD,"Object not found:",objectValue.toString());
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         ValueObject* obj = objectValue.asPointerObject();
@@ -601,7 +601,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                 THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD, "Object have no field named:",
                              objectValue.toString(),
                              SymbolTable::getName(fieldSymId));
-                PUSH_STACK(NumberNullValue);
+                PUSH_STACK(NaNValue);
                 DISPATCH();
             }
             // PATCH_PTR(saveObjPtrPos, obj);
@@ -623,7 +623,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value objectValue = POP_STACK();
         if (!objectValue.isObjectPointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD_GENERIC,"RunTime Error: Object not found:",objectValue.toString());
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         ValueObject* obj = objectValue.asPointerObject();
@@ -634,7 +634,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD_GENERIC, "Object have no field named:",
                          objectValue.toString(),
                          SymbolTable::getName(fieldSymId));
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         PUSH_STACK(*fieldValuePtr);
@@ -671,7 +671,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                 THROW_VM_ERROR(ip, OP_PUSHPTR_OBJECT_FIELD, "Object have no field named:",
                              objectValue.toString(),
                              SymbolTable::getName(fieldSymId));
-                PUSH_STACK(NumberNullValue);
+                PUSH_STACK(NaNValue);
                 DISPATCH();
             }
             // PATCH_PTR(saveObjPtrPos, obj);
@@ -796,13 +796,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value objectValue = POP_STACK();
         if (!objectValue.isObjectPointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_CALL_OBJECT_METHOD, "Object not found:",objectValue.toString());
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         ValueObject* obj = objectValue.asPointerObject();
         if (!obj) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_CALL_OBJECT_METHOD, "Object INVALID:",objectValue.toString());
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         {
@@ -873,7 +873,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                 evaluatedArgs[i] = POP_STACK();
             }
 
-            Value returnValue = NumberNullValue;
+            Value returnValue = NaNValue;
             bool success = obj->onMethodCall(env, symID, evaluatedArgs, returnValue);
             if (!success) [[unlikely]]{
                 THROW_VM_ERROR(ip, OP_CALL_OBJECT_METHOD
@@ -929,13 +929,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value objectValue = POP_STACK();
         if (!objectValue.isObjectPointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_METHOD, "Object not found:",objectValue.toString());
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
         ValueObject* obj = objectValue.asPointerObject();
         if (!obj) [[unlikely]]{
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_METHOD, "Object not INVALID:",objectValue.toString());
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
 
@@ -950,7 +950,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         }
         if (!destPrt) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_METHOD, "Cant find method on object:",objectValue.toString());
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
 
@@ -966,13 +966,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value objectValue = POP_STACK();
         if (!objectValue.isObjectPointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_METHOD, "Object not found:",objectValue.toString());
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
         ValueObject* obj = objectValue.asPointerObject();
         if (!obj) {
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_METHOD, "Object not INVALID:",objectValue.toString());
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
 
@@ -987,7 +987,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         }
         if (!destPrt) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_METHOD, "Cant find assign enabled method on object:",objectValue.toString());
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
 
@@ -1015,7 +1015,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
             if (!varValue.isObjectPointer() ) [[unlikely]]{
                 THROW_VM_ERROR(ip, OP_LOAD_ARRAY,"Array is not an Object!");
-                PUSH_STACK(NumberNullValue);
+                PUSH_STACK(NaNValue);
                 DISPATCH();
             }
 
@@ -1023,13 +1023,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         } else if (indexValue.isString()) {
             if (!varValue.isObjectPointer() ) [[unlikely]]{
                 THROW_VM_ERROR(ip, OP_LOAD_ARRAY,"Array is not an Object!");
-                PUSH_STACK(NumberNullValue);
+                PUSH_STACK(NaNValue);
                 DISPATCH();
             }
 
             resultPtr =varValue.asPointerObject()->onGetArrayByStringSymId(SymbolTable::insert( indexValue.getStringRef()));
         }
-        PUSH_STACK(resultPtr ? *resultPtr : NumberNullValue);
+        PUSH_STACK(resultPtr ? *resultPtr : NaNValue);
         DISPATCH();
     }
     // ---------------------
@@ -1045,12 +1045,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         if (!varValue.isObjectPointer() ) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_LOAD_ARRAY,"Array by index is not an Object!");
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         const Value* resultPtr = nullptr;
         resultPtr = varValue.asPointerObject()->onGetArrayIndexPtr((size_t)index);
-        PUSH_STACK(resultPtr ? *resultPtr : NumberNullValue);
+        PUSH_STACK(resultPtr ? *resultPtr : NaNValue);
         DISPATCH();
     }
     // ---------------------
@@ -1060,7 +1060,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         if (!varValue.isObjectPointer()) [[unlikely]]{
             THROW_VM_ERROR(ip, OP_LOAD_ARRAY,"Array by name is not an Object!");
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         const Value* resultPtr = nullptr;
@@ -1070,7 +1070,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             PUSH_STACK(*resultPtr);
             //BUG ? WTF?! // obj->setAssigned(true);
         } else  {
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
         }
         DISPATCH();
     }
@@ -1081,12 +1081,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         if (!varValue.isObjectPointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_PUSHPTR_ARRAY_INDEX,"Array assign by index is not an Object!");
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         Value* resultPtr = nullptr;
         resultPtr = varValue.asPointerObject()->onGetArrayIndexPtr((size_t)index);
-        PUSH_STACK(resultPtr ? resultPtr : NumberNullValue);
+        PUSH_STACK(resultPtr ? resultPtr : NaNValue);
         DISPATCH();
     }
     // ---------------------
@@ -1096,12 +1096,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         if (!varValue.isObjectPointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_PUSHPTR_ARRAY_SYMID,"Array assign by string is not an Object!");
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         Value* resultPtr = nullptr;
         resultPtr =varValue.asPointerObject()->onGetArrayByStringSymId(symId);
-        PUSH_STACK(resultPtr ? resultPtr : NumberNullValue);
+        PUSH_STACK(resultPtr ? resultPtr : NaNValue);
         DISPATCH();
     }
     // ---------------------
@@ -1111,7 +1111,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         if (!varValue.isObjectPointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_PUSHPTR_ARRAY,"Array assign  is not an Object!");
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
         Value* resultPtr = nullptr;
@@ -1120,7 +1120,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         } else if (indexValue.isString()) {
             resultPtr =varValue.asPointerObject()->onGetArrayByStringSymId(SymbolTable::insert( indexValue.getStringRef()));
         }
-        PUSH_STACK(resultPtr ? resultPtr : NumberNullValue);
+        PUSH_STACK(resultPtr ? resultPtr : NaNValue);
         DISPATCH();
     }
     // ---------------------
@@ -1131,7 +1131,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         if (!varValue.isObjectPointer()) {
             THROW_VM_ERROR(ip, OP_SAVE_ARRAY,"Array is not an Object!");
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
         ValueObject* arrPtr = varValue.asPointerObject();
@@ -1147,7 +1147,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             _set_var_pointer_value(resultPtr, assignValue);
             DISPATCH();
         }
-        PEEK_STACK(0) = NumberNullValue;
+        PEEK_STACK(0) = NaNValue;
         DISPATCH();
     }
     // -------------------------------------------------------------------------
@@ -1229,7 +1229,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         {
             const size_t numArgs = argCount;
             bool success = false;
-            Value returnValue = NumberNullValue;
+            Value returnValue = NaNValue;
 
             if (numArgs <= 12) [[likely]] {
                 Value evaluatedArgsStack[12];
@@ -1276,7 +1276,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         {
             const size_t numArgs = argCount;
             bool success = false;
-            Value returnValue = NumberNullValue;
+            Value returnValue = NaNValue;
 
             if (numArgs <= 12) [[likely]] {
                 Value evaluatedArgsStack[12];
@@ -1398,7 +1398,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         Value* varPTR = POP_STACK().asValuePointer();
         if (!varPTR) [[unlikely]] {
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             THROW_VM_ERROR(ip, OP_INC_PTR, "Invalid variable!!");
             DISPATCH();
         }
@@ -1437,7 +1437,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         Value* varPTR = POP_STACK().asValuePointer();
         if (!varPTR) [[unlikely]] {
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             THROW_VM_ERROR(ip, OP_UNARY_INC_PTR, "Invalid variable!!");
             DISPATCH();
         }
@@ -1474,7 +1474,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value* varPTR = POP_STACK().asValuePointer();
         Value b = PEEK_STACK(0);
         if (!varPTR) [[unlikely]] {
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             THROW_VM_ERROR(ip, OP_ASSIGN_PTR, "Invalid variable!!");
             DISPATCH();
         }
@@ -1487,7 +1487,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& varVal = PEEK_STACK(0);
         Value* varPTR = varVal.asValuePointer();
         if (!varPTR) [[unlikely]] {
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             THROW_VM_ERROR(ip, OP_ADD_PTR, "Invalid variable!!");
             DISPATCH();
         }
@@ -1529,7 +1529,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& varValue = PEEK_STACK(0);
         Value* varPTR = varValue.asValuePointer();
         if (!varPTR) [[unlikely]] {
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             THROW_VM_ERROR(ip, OP_SUB_PTR, "Invalid variable!!");
             DISPATCH();
         }
@@ -1568,7 +1568,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& varVal = PEEK_STACK(0);
         Value* varPTR = varVal.asValuePointer();
         if (!varPTR) [[unlikely]] {
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             THROW_VM_ERROR(ip, OP_MUL_PTR, "Invalid variable!!");
             DISPATCH();
         }
@@ -1611,7 +1611,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& varVal = PEEK_STACK(0);
         Value* varPTR = varVal.asValuePointer();
         if (!varPTR) [[unlikely]] {
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             THROW_VM_ERROR(ip, OP_DIV_PTR, "Invalid variable!!");
             DISPATCH();
         }
@@ -1729,7 +1729,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
         // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
         // if (target_b == 0.0) [[unlikely]]  {
-        //     PUSH_STACK(NumberNullValue);
+        //     PUSH_STACK(NaNValue);
         //     DISPATCH();
         // }
         //
@@ -1902,7 +1902,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         if (!keyVal.isString())  {
             THROW_VM_ERROR(ip, OP_CREATE_KEYVALUE,"KeyValueExpression value must be a string,.");
-            PUSH_STACK(NumberNullValue);
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
 
@@ -1967,13 +1967,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // get Value pointer to pointer
         if (!PEEK_STACK(0).isValuePointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_VALUE_PTR_PTR_TO_VALUE,"Value is not a pointer");
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
         Value* varPTR = PEEK_STACK(0).asValuePointer();
         if (!varPTR->isValuePointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_VALUE_PTR_PTR_TO_VALUE,"Value from pointer is not a pointer");
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
         // get Value pointer to value ...
@@ -1987,13 +1987,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // get Value pointer to pointer
         if (!PEEK_STACK(0).isValuePointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_VALUE_PTR_PTR_TO_VALUE,"Value is not a pointer");
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
         Value* varPTR = PEEK_STACK(0).asValuePointer();
         if (!varPTR->isValuePointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_VALUE_PTR_PTR_TO_VALUE,"Value from pointer is not a pointer");
-            PEEK_STACK(0) = NumberNullValue;
+            PEEK_STACK(0) = NaNValue;
             DISPATCH();
         }
         // get Value pointer to value ...
@@ -2069,7 +2069,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         #endif
 
         env.assignByteCodeInstance(false);
-        return _STK == 0 ? NumberNullValue : PEEK_STACK(0);
+        return _STK == 0 ? NaNValue : PEEK_STACK(0);
     }
     // -------------------------------
     handle_OP_DUP: {
@@ -2085,7 +2085,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
 
     // Tools::errorf("SHOULD NOT BE HERE !!! Did you forget OP_EXIT?");
-    return NumberNullValue;
+    return NaNValue;
 } // run
 
 

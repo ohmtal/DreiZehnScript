@@ -108,6 +108,7 @@ namespace DreiZehn::FunctionMap {
 
     Value CallScriptFunction(Environment& env, const ScriptFunction* sf,ValueSpan args );
 
+    bool ValidateLambda( const Value& arg, size_t minParams, const char* usageMsg, FunctionMap::ScriptFunction*& outSf);
     // -------------------------------------------------------------
     // combined for parser
     inline bool IsFunction (uint32_t symbolId) {

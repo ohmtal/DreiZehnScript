@@ -26,7 +26,7 @@ void GarbageCollection::addToGarbageCollection(ValueObject* obj) {
 
     // garbage collection border check before new object !!
     mInsertCounter++;
-    if (!mLocked && (mInsertCounter > garbage_chech_border)) {
+    if (mLocked <= 0 && (mInsertCounter > garbage_chech_border)) {
         mInsertCounter = 0;
         doGarbageCollection(false);
     }
@@ -54,7 +54,7 @@ size_t GarbageCollection::getGarbageSize() {
 }
 // ------------------------------------------------------------------------
 ValueObject* GarbageCollection::getObjectValueByIndex(size_t index) {
-    if (/*mLocked ||*/ index >= mGarbageCollection.size()) {
+    if ( index >= mGarbageCollection.size()) {
         // Tools::errorf("GarbageCollection is locked or index out of bounds: %u", (U32)index);
         Tools::errorf("GarbageCollection is index out of bounds: %u", (U32)index);
         return nullptr;
@@ -87,7 +87,7 @@ void GarbageCollection::listGarbageObjects(int mode) {
     else if (mode == 2) Tools::printf("[ only abnorm (mode:2)]\n");
     Tools::printf("*** count is: %zu, not assigned: %zu  ***\n"
             , GarbageCollection::size(), countNotAssigned);
-    if (mLocked) Tools::warnf("\n ---- GarbageCollection is locked!!! ----\n");
+    if (mLocked > 0) Tools::warnf("\n ---- GarbageCollection is locked!!! ----\n");
     Tools::printf("------------------------------------------------------\n");
 }
 // ------------------------------------------------------------------------

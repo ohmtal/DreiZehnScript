@@ -417,7 +417,7 @@ namespace DreiZehn {
 
         sLambdaCounter++;
         std::string funcName = std::string( "___l_a_m_b_d_a_" + std::to_string(sLambdaCounter) + "___");
-Tools::printf("lamda fake function name: %s\n", funcName.c_str());
+        // Tools::printf("lamda fake function name: %s\n", funcName.c_str());
         uint32_t funcNameSymbolId = SymbolTable::insert(funcName);
         parserFrame.startFunc(funcNameSymbolId);
         std::vector<std::string> params;

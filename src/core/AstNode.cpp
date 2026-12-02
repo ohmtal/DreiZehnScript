@@ -2251,7 +2251,43 @@ namespace DreiZehn {
     };
 
     bool FnLambdaExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType)  {
+
         if (requestType != ValueType::NONE) {
+            FunctionMap::ScriptFunction* sf = FunctionMap::GetScriptFunction(mFnNameSymbolId);
+
+            if (!sf) {
+                PrintASTCompileError( env, this,"Lambda Function not found:", SymbolTable::getName(mFnNameSymbolId));
+                return false;
+            }
+
+            // when running jump over definition
+            chunk.emitOP(OP_JUMP);
+            U32 jumpOffset = chunk.tell();
+            chunk.emit(0); //placeholder
+
+            // here we start
+            sf->bytecodeAddress = chunk.tell();
+
+            CompilerScope funcScope;
+
+            for (U32 u = 0; u <  sf->parameterNames.size(); u++) {
+                funcScope.insert(u);
+            }
+
+            for (auto& statement : sf->body) {
+                statement->compile(env, chunk, funcScope, ValueType::NONE);
+            }
+
+            chunk.emitOP(OP_PUSH_VALUE);
+            chunk.emitValue(NumberNullValue);
+            chunk.emitOP(OP_RETURN);
+
+            sf->localVarCount = funcScope.getLocalCount();
+
+            chunk.patch(jumpOffset, chunk.tell());
+
+            // finally emit number for assign
+            chunk.emitOP(OP_PUSH_VALUE);
             chunk.emitValue(Value(mFnNameSymbolId, TAG_SF_ID));
             return true;
         }

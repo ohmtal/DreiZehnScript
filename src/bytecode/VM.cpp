@@ -1337,7 +1337,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_CALL_LAMBDA_FUNCTION: {
         U32 argCount = ADVANCE_U32();
-        Value& stackValue = PEEK_STACK(0);
+        Value stackValue = POP_STACK();
         if (!stackValue.isFunctionId()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_CALL_LAMBDA_FUNCTION, "Invalid lambda variable!!");
             DISPATCH();
@@ -1346,7 +1346,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         FunctionMap::ScriptFunction* sf =  FunctionMap::GetScriptFunction(funcSymid);
         if (!sf) [[unlikely]]{
             // Error ?!
-            stackValue = NaNValue;
+            PUSH_STACK(NaNValue);
             DISPATCH();
         }
 

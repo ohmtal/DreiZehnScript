@@ -29,6 +29,8 @@ struct ParserLocalsList {
     bool mCaptureParent = false; //<< prepared for lamda but capture is tricky
 };
 
+inline U32 sLambdaCounter = 0;
+
 struct ParserFrame {
     Environment* mEnvPtr = nullptr;
     // -- Function Vars ---------------

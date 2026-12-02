@@ -641,9 +641,7 @@ struct FunctionDefineStartNode : public BlockStatement {
         mNodeType  = NodeType::FunctionDefineStartNode;
     }
 
-
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
 };
 // end -------------------------------------------------------------------------
 struct FunctionDefineEndNode : public ASTNode {

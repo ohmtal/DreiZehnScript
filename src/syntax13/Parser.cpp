@@ -1051,7 +1051,6 @@ namespace DreiZehn {
             size_t startIndex = mPos;
             auto stmt = parseStatement();
 
-
             #ifdef DREIZEHN_DEBUG
             if (Globals::gDumpStateNodes) {
                 Tools::printf("---------- LINE parsed ------ Pos:%d next:%d :: %s\n", (int)mPos, (int)mTokens[mPos].mType, tokenTypeToString(mTokens[mPos].mType));
@@ -1080,6 +1079,7 @@ namespace DreiZehn {
                     if (auto* startNode = dynamic_cast<FunctionDefineStartNode*>(ast.get())) {
                         blockStack.push_back({BlockType::Function, startNode->mFnNameSymbolId, startNode, startNode->mLineNumber});
                         mainProgram->mBody.push_back(std::make_shared<FunctionDefineStartNode>(startNode->mFnNameSymbolId)) ;
+                        mainProgram->mBody.back()->mLineNumber = lineNumber;
                         continue;
                     }
 

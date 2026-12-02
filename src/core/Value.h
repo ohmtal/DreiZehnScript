@@ -112,6 +112,11 @@ public:
         uint64_t ptrBits = std::bit_cast<uint64_t>(ptr);
         mBits = QNAN_MASK | TAG_RAW_PTR| (ptrBits & 0x0000FFFFFFFFFFFFULL);
     }
+    // -------------------------------------------------------------------------
+    // curently used for TAG_SF_ID
+    Value(U32 symId, uint64_t tagFlag) {
+        mBits = QNAN_MASK | tagFlag | static_cast<uint32_t>(symId);
+    }
 
     // -------------------------------------------------------------------------
     // --- Typ-Check ---
@@ -122,6 +127,7 @@ public:
     inline bool isValuePointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_VALUE_PTR); }
     inline bool isRawPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_RAW_PTR); }
     inline bool isString() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_STRING_ID); }
+    inline bool isFunctionId() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_SF_ID); }
 
     inline ValueType getType() const {
         if ((mBits & QNAN_MASK) != QNAN_MASK) {
@@ -201,6 +207,11 @@ public:
         assert(isValuePointer());
         uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
         return std::bit_cast<Value*>(ptrBits);
+    }
+
+    inline uint32_t asFunctionId() const {
+        assert(isFunctionId());
+        return asFastInt();
     }
 
     // -------------------------------------------------------------------------

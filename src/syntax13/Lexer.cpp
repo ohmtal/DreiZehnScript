@@ -64,7 +64,7 @@ TokenVector Lexer::tokenize() {
         // ----------------------------------------------------------------
         if (peek() == '.' && peekNext() == '.') { advance();advance(); tokens.push_back({TokenType::DotDot, ".."}); continue; }
         if (peek() == '.' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::DotAssign, ".="}); continue; }
-        if (peek() == '=' && peekNext() == '>') { advance();advance(); tokens.push_back({TokenType::KeyValue, "=>"}); continue; }
+        if (peek() == '=' && peekNext() == '>') { advance();advance(); tokens.push_back({TokenType::EqualGreater, "=>"}); continue; }
         if (peek() == '>' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::GreaterEqual, ">="}); continue; }
         if (peek() == '<' && peekNext() == '=') { advance();advance(); tokens.push_back({TokenType::LowerEqual, "<="}); continue; }
 

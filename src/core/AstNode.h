@@ -43,6 +43,7 @@ enum class NodeType {
     PointerExpression,
     ArrayVariableExpression,
     CallExpression,
+    LambdaCallExpression,
     MethodExpression,
     AssignStatement,
     BinaryExpression,
@@ -52,6 +53,7 @@ enum class NodeType {
     ElseMarkerNode,
     ElIfStatement,
     FunctionDefineStartNode,
+    FnLambdaNode,
     EndNode,
     ForStatement,
     BreakStatement,
@@ -87,6 +89,7 @@ constexpr const char* NodeTypeToString(NodeType type) {
         case NodeType::PointerExpression:        return "PointerExpression (*)";
         case NodeType::ArrayVariableExpression:   return "ArrayVariableExpression";
         case NodeType::CallExpression:          return "CallExpression";
+        case NodeType::LambdaCallExpression:    return "LambdaCallExpression";
         case NodeType::MethodExpression:        return "MethodExpression";
         case NodeType::AssignStatement:         return "AssignStatement";
         case NodeType::BinaryExpression:        return "BinaryExpression";
@@ -409,6 +412,28 @@ struct CallExpression : public Expression {
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
 };
+// function calls --------------------------------------------------------------
+struct LambdaCallExpression : public Expression {
+    std::unique_ptr<Expression> mCallerExpression;
+    std::vector<std::unique_ptr<Expression>> arguments;
+
+
+    // cache maybe later
+    // FunctionMap::CallBack* cbCache = nullptr;
+    // FunctionMap::ScriptFunction* sfCache = nullptr;
+
+
+    LambdaCallExpression(std::unique_ptr<Expression> callerExpressione, std::vector<std::unique_ptr<Expression>> args)
+    : mCallerExpression(std::move(callerExpressione)), arguments(std::move(args)) {
+        mNodeType  = NodeType::LambdaCallExpression;
+    }
+
+    Value evaluate(Environment& env) override;
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+
+};
+
+
 
 // method/field on Pointer  calls --------------------------------------------------------------
 struct MethodExpression : public Expression {
@@ -634,7 +659,7 @@ struct ElIfStatement: public IfStatement {
     }
 
 };
-// fn --------------------------------------------------------------------------
+// function --------------------------------------------------------------------------
 struct FunctionDefineStartNode : public BlockStatement {
     uint32_t mFnNameSymbolId;
     FunctionDefineStartNode(uint32_t symId) : mFnNameSymbolId(symId) {
@@ -643,6 +668,16 @@ struct FunctionDefineStartNode : public BlockStatement {
 
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 };
+// fn --------------------------------------------------------------------------
+struct FnLambdaExpression : public Expression {
+    uint32_t mFnNameSymbolId;
+    FnLambdaExpression(uint32_t symId) : mFnNameSymbolId(symId) {
+        mNodeType  = NodeType::FnLambdaNode;
+    }
+    Value evaluate(Environment& env) override;
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+};
+
 // end -------------------------------------------------------------------------
 struct FunctionDefineEndNode : public ASTNode {
    FunctionDefineEndNode() {

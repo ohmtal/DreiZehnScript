@@ -788,7 +788,7 @@ namespace DreiZehn {
                     evaluatedArgsStack[i] = arguments[i]->evaluate(env);
                 }
             }
-            Value returnValue = NumberNullValue;
+            Value returnValue = NaNValue;
             bool success = (*cb)(ValueSpan(evaluatedArgsStack, numArgs), returnValue);
 
             if (!success) [[unlikely]] {
@@ -877,8 +877,8 @@ namespace DreiZehn {
             return CallScriptFunc(env,sfCache, arguments);
         }
 
-        PrintASTCompileError( env, this, "Unknown command:", SymbolTable::getName(mFuncSymbolId));
-        return Value();
+        PrintAstRuntimeError( env, this, "Unknown command:", SymbolTable::getName(mFuncSymbolId));
+        return NaNValue;
 
     }
 
@@ -2204,11 +2204,7 @@ namespace DreiZehn {
 
         chunk.patch(jumpOffset, chunk.tell());
 
-        // FIXME parser first !
-        // if (requestType != ValueType::NONE) {
-        //     //FIXME set Type!!!
-        //     chunk.emitValue(Value(mFnNameSymbolId));
-        // }
+
 
         return true;
     }
@@ -2246,5 +2242,71 @@ namespace DreiZehn {
 
         return true;
     }
+    // --------------------------------------------------------------------------------------------------
+    // FnLambdaExpression
+    // --------------------------------------------------------------------------------------------------
+    Value FnLambdaExpression::evaluate(Environment& env)  {
+        Value result = Value(mFnNameSymbolId, TAG_SF_ID);
+        return result;
+    };
+
+    bool FnLambdaExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType)  {
+        if (requestType != ValueType::NONE) {
+            chunk.emitValue(Value(mFnNameSymbolId, TAG_SF_ID));
+        }
+        return true;
+    };
+    // --------------------------------------------------------------------------------------------------
+    // LambdaCallExpression
+    // --------------------------------------------------------------------------------------------------
+    Value LambdaCallExpression::evaluate(Environment& env)  {
+        if (!mCallerExpression) [[unlikely]]{
+            PrintAstRuntimeError( env, this,"Sequence but left or right is missing");
+            return NaNValue;
+        }
+        Value caller = mCallerExpression->evaluate(env);
+        if (!caller.isFunctionId()) [[unlikely]] {
+            PrintAstRuntimeError( env, this,"Caller is not a Lambda function!");
+            return NaNValue;
+        }
+        U32  funcSymid = caller.asFunctionId();
+
+        FunctionMap::ScriptFunction* sf =  FunctionMap::GetScriptFunction(funcSymid);
+        if (sf) {
+             return CallScriptFunc(env,sf, arguments);
+        }
+
+        // if (cbCache) return CallFunc(env,cbCache,arguments,funcSymid);
+        // if (sfCache) {
+        //     #ifdef DREIZEHN_DEBUG
+        //     // Tools::printf("CallScriptFunc [CACHED] %s:", SymbolTable::getName(mFuncSymbolId).c_str());
+        //     #endif
+        //     return CallScriptFunc(env,sfCache, arguments);
+        // }
+        //
+        // cbCache = FunctionMap::GetCFunction(mFuncSymbolId);
+        // if (cbCache) return CallFunc(env,cbCache,arguments,mFuncSymbolId);
+        //
+        // sfCache =  FunctionMap::GetScriptFunction(mFuncSymbolId);
+        // if (sfCache) {
+        //     #ifdef DREIZEHN_DEBUG
+        //     // Tools::printf("CallScriptFunc %s:", SymbolTable::getName(mFuncSymbolId).c_str());
+        //     #endif
+        //     return CallScriptFunc(env,sfCache, arguments);
+        // }
+        //
+
+        PrintAstRuntimeError( env, this, "Unknown command:", SymbolTable::getName(funcSymid));
+        return NaNValue;
+
+    };
+
+    bool LambdaCallExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType)  {
+        // FIXME
+        PrintASTCompileError( env, this, "Lambda call currently not implemented.");
+        return false;
+    };
+
+
 
 }

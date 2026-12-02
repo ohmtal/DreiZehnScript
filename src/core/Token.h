@@ -67,7 +67,7 @@ namespace DreiZehn{
         , DotDot
         , DotAssign
 
-        , KeyValue // =>
+        , EqualGreater // KeyValue  =>
 
         , BackSlash
         , EOLToken

@@ -216,7 +216,7 @@ namespace DreiZehn {
         if (isBitAssignOperatorType(type)) return PRECEDENCE_ASSIGN;
 
         if (type == TokenType::Question) return 5;
-        if (type == TokenType::KeyValue) return PRECEDENCE_ASSIGN;
+        if (type == TokenType::EqualGreater) return PRECEDENCE_ASSIGN;
         if (type == TokenType::DotDot) return 80; //same as Plus
         if (type == TokenType::DotAssign) return PRECEDENCE_ASSIGN;
 
@@ -293,6 +293,36 @@ namespace DreiZehn {
                      std::move(currentExpression), std::move(indexExpr));
 
              }
+             // Lambda call
+             else if (peek().mType == TokenType::LParen) {
+                 advance(); // eat '()'
+                 std::vector<std::unique_ptr<Expression>> args;
+                 while (isContinueToken(peek())) {
+                     size_t lastPos = mPos;
+
+                     auto arg = parseMath(PRECEDENCE_ASSIGN);
+                     if (arg) {
+                         args.push_back(std::move(arg));
+                         args.back()->mLineNumber = lineNumber;
+                     }
+                     if (checkCommaContinue()) continue;
+                     // else  break; //mandatory when paran ?
+
+                     if (lastPos == mPos) {
+                         PrintParseError("In lambda call:");
+                         return nullptr;
+                     }
+                 }
+
+                 if (peek().mType != TokenType::RParen) {
+                     PrintParseError("expected ')' after lambda call parameters!");
+                     return nullptr;
+                 }
+                 advance(); // eat ')'
+                 currentExpression = std::make_unique<LambdaCallExpression>(
+                     std::move(currentExpression), std::move(args));
+
+             }
              else {
                  break;
              }
@@ -340,7 +370,10 @@ namespace DreiZehn {
                 bool isGlobal = peekOffset(-2).mType == TokenType::Global;
                 if (!isGlobal) {
                     S32 globalRes = parserFrame.guessGlobalVar(*mEnvPtr,nameTokenSymbolId);
-                    if (globalRes < 0 && peekOffset(0).mType != TokenType::Assign) {
+                    if (globalRes < 0
+                        && peekOffset(0).mType != TokenType::Assign
+                        // should be assigned before ! && peekOffset(0).mType != TokenType::LParen // for lambda call
+                    ) {
                         // // should stop! PrintParseWarning("Unknown Identifier :", nameToken.mValue);
                         // else we have a problem !
                         PrintParseError("Unknown Identifier :", nameToken.mValue);
@@ -373,12 +406,82 @@ namespace DreiZehn {
     // ----------------------------------------------------------------------------
     //  --- parsePrimary ---
     // ----------------------------------------------------------------------------
+    std::unique_ptr< DreiZehn::Expression > Parser::parseFn() {
+        advance(); //eat fn
+
+
+        if (!checkSpacelessParenStart()) {
+            PrintParseError("Paren required after fn\n");
+            return nullptr;
+        }
+
+        sLambdaCounter++;
+        std::string funcName = std::string( "___l_a_m_b_d_a_" + std::to_string(sLambdaCounter) + "___");
+Tools::printf("lamda fake function name: %s\n", funcName.c_str());
+        uint32_t funcNameSymbolId = SymbolTable::insert(funcName);
+        parserFrame.startFunc(funcNameSymbolId);
+        std::vector<std::string> params;
+
+        while (peek().mType == TokenType::Identifier) {
+            std::string varName = advance().mValue;
+            parserFrame.insertLocalVar(SymbolTable::insert(varName));
+            params.push_back(varName);
+            if (checkCommaContinue()) continue;
+        }
+        if (checkSpacelessParenEndError(true)) {
+            PrintParseError("Missing closing bracket in Function definition");
+            return nullptr;
+        }
+
+        // this does not use my nice "show" where a block started
+        FunctionMap::RegisteredScriptFunctions[funcNameSymbolId] = { params, {},0,0 };
+
+        // => 1 math expression as return!
+        if (peek().mType == TokenType::EqualGreater) {
+            advance();
+            auto rhs = parseMath(PRECEDENCE_ASSIGN);
+            if (!rhs) {
+                PrintParseError("fn lambda failed to parse single statement after '=>'");
+                return nullptr;
+            }
+            auto stmt = std::make_unique<ReturnStatement>(std::move(rhs));
+            FunctionMap::RegisteredScriptFunctions[funcNameSymbolId].body.push_back(std::move(stmt));
+        } else {
+            // multipe statements with end:
+            while (peek().mType != TokenType::EOFToken && peek().mType != TokenType::End) {
+                auto stmt = parseStatement();
+                if (stmt) {
+                    FunctionMap::RegisteredScriptFunctions[funcNameSymbolId].body.push_back(std::move(stmt));
+                } else {
+                    PrintParseError("fn lambda failed to parse statement");
+                    return nullptr;
+                }
+            }
+
+            if (peek().mType != TokenType::End) {
+                PrintParseError("fn lambda missing end");
+                return nullptr;
+            }
+            advance(); //end
+        }
+
+
+        parserFrame.endFunc(funcNameSymbolId);
+        return std::make_unique<FnLambdaExpression>(funcNameSymbolId);
+    }
+    // ----------------------------------------------------------------------------
+    //  --- parsePrimary ---
+    // ----------------------------------------------------------------------------
     std::unique_ptr< DreiZehn::Expression > Parser::parsePrimary() {
         Token t = peek();
         TokenType curType = peek().mType;
 
 
         switch (curType) {
+            // ~~~~~ Fn Lambda ~~~~~
+            case TokenType::Fn:
+               return  parseFn();
+
             // ~~~~ LineBreak ~~~~
             case TokenType::EOLToken:
                 lineNumber++;
@@ -619,7 +722,7 @@ namespace DreiZehn {
                 }
                 continue;
             }
-            else if (op.mType == TokenType::KeyValue) {
+            else if (op.mType == TokenType::EqualGreater) {
                 if (!left) {
                     PrintParseError("Key Value Assignment but no Key Expression!");
                     return nullptr;

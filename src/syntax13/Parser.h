@@ -79,15 +79,17 @@ private:
     // -------------------------------------------------------------------------
     std::unique_ptr<Expression> parsePrimary();
 
+    std::unique_ptr<Expression> parseFn();
 
     // -------------------------------------------------------------------------
-    // 0.6 added short if/then
     std::unique_ptr<Expression> parseMath(int minPrecedence = 0);
 
     std::unique_ptr<Expression> parseComparison();
     //obsolete! std::unique_ptr<Expression> parseExpression();
     std::unique_ptr<Expression> parseIdentifier();
     std::unique_ptr<Expression> parsePostFix(std::unique_ptr<Expression> currentExpression); // [] -> .
+
+
 
     std::istream* mCurrentCodeStream;
 

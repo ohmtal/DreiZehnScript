@@ -21,6 +21,8 @@ std::string Value::toStringSlowPath() const {
     constexpr uint32_t ID_PTR = 2;
     constexpr uint32_t ID_VALUE_PTR = 3;
     constexpr uint32_t ID_RAW_PTR = 5;
+    constexpr uint32_t ID_SF_ID = 6;
+
 
     switch (tag) {
         case ID_NAN: {
@@ -52,7 +54,12 @@ std::string Value::toStringSlowPath() const {
             snprintf(buffer, sizeof(buffer), "[%p]", asRawPointer());
             return std::string(buffer);
         }
+        case ID_SF_ID: {
+            char buffer[32];
+            snprintf(buffer, sizeof(buffer), "lambda[sym:%d]", asFastInt());
+            return std::string(buffer);
 
+        }
         default:
             return "unknown!";
     }

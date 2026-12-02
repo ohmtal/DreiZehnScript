@@ -1071,23 +1071,22 @@ i should have stop at *0.91c* and never touch it again ;)
         - [X] replaced all "fn " in scripts with "function "
         - [X] removed fn from help
         
-    - [ ] To Script
-        - [ ] lol! => it must be a blockfunction for Interpreter again ?! - need a break!
-        - [ ] Add to AST 
-        - [ ] Add to parsePrimary
+    - [C] To Script
+        - [X] Add to AST 
+        - [X] parseFn
+        - [X] Caller Add to AST 
+        - [X] parsePostFix for Caller expect () after var
         
     - [ ] Value 
         - [X] TAG_SF_ID 
-        - [ ] add constructor, getter and validator 
-    
-    - [ ] let functiondef return a value ? but since i save the symid it should not be 
-            a problem so i simple return the symId of the name of the function. 
-        - `[error] [Parser LINE:1]: Assignment but no Assign Expression!`
-            - `bla = fn foo();;`
-            -  it's a block statement which does not return a value ...gee
-        - It's an BlockStatement so it will be hard to change it to parsePrimary?!
+        - [X] add 
+            - [X] constructor => Value(U32, U64 tag)
+            - [X] getter 
+            - [X] validator 
+            
+    - [ ] 'fn' functiondef return a value ? but since i save the symid it should not be 
         - [ ] Bytecode  **added dummy return the id**
-        - [ ] Interpreter
+        - [X] Interpreter simple return it's symId
     - [ ] parse Identifier need to handle new calls using parsePostFix for arguments
     - [ ] Add to AST 
         - [ ] Add to Interpreter to call the ScriptFunction 

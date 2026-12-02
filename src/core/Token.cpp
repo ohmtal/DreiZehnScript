@@ -97,7 +97,7 @@ const char* tokenTypeToString(TokenType type) {
         case TokenType::Global:         return "Global";
         case TokenType::Comma:          return "Comma";
         case TokenType::Tilde:          return "Tilde";
-        case TokenType::KeyValue:       return "KeyValue";
+        case TokenType::EqualGreater:  return "EqualsGreater"; //KeyValue
         case TokenType::DotDot:         return "DotDot"; //String concat
         case TokenType::DotAssign:      return "DotAssign"; //String concat
 
@@ -167,7 +167,7 @@ bool isMathType(const Token& op) {
     || op.mType == TokenType::SHR
     || op.mType == TokenType::Modulo
     || op.mType == TokenType::Question
-    || op.mType == TokenType::KeyValue
+    || op.mType == TokenType::EqualGreater
     || op.mType == TokenType::DotDot
     || op.mType == TokenType::DotAssign
     || op.mType == TokenType::Assign

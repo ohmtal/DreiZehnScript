@@ -284,11 +284,6 @@ namespace DreiZehn {
                     return true;
                 }
 
-                // if (sf) {
-                //     args.insert(args.begin(), Value(this));
-                //     ret = FunctionMap::CallScriptFunction(*Globals::gCurEnv, sf, args);
-                //     return true;
-                // }
             }
         }
 
@@ -313,7 +308,10 @@ namespace DreiZehn {
             ret = Value(1);
             return true;
         }
-
+        else if (methodNameSymbolId == sToStringMethodId) {
+            ret = Value(toString());
+            return true;
+        }
         // -------- isScriptMethod ----
         else if (methodNameSymbolId == sIsMethodId) {
             if (args.size() != 1 || !args[0].isString()) {

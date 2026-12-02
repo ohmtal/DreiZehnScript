@@ -35,6 +35,10 @@
 | `obj = ( tmp = Object::new(), tmp->setClassName("MyClass"), tmp)`  | comma separated Sequence, the last value is returned. Should be encapsulated in Paren. Does not support postfixes like(`->`). |
 | `print((a = 1, b = 2, a+b))`  | Sequence with function call double paren: print `3`  |
 | `print("Result is:",(a = 1, b = 2, a+b))`  | Like before but print `Result is: 3`  |
+| Lambda *fn()*|  |
+| myRand = fn() => math::random 10 20 | Lambda single Statement with `=>`  |
+| myRand = fn() return math::random 10 20;; | Lambda without `=>`. It need a `end` and can be multiple statements. |
+| {10,20,30}->map(fn(v,i,this) => (s = this->size(),v * 3 + i + s) )->dump   | Usage with a Vector. Supported Vector methods: map, filter, reduce, find, some and every. |
 | Help |  |
 | `help()`  | print the help overview |
 | `help::function()`  | print all available functions |

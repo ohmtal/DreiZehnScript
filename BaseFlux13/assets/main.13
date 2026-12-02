@@ -49,25 +49,26 @@ function Flux::Init(this)
     print " *** Init"
 //     flux::size WIDTH HEIGTH WIDTH HEIGTH
 
-    template = Array::new "point" => 0 "color" => 0 "fill" => 0 "vec" => 0
+    template =  {"point" => 0, "color" => 0, "fill" => 0, "vec" => 0}
+
+    // note this is for testing. Lambda is usally slower than direct call
+    rand  = fn(a,b) => math::random(a,b)
+    randf = fn() => math::randomf()
+    fnRC  = fn() => math::random(50,200) // first ever usage of lambda ;)
+    fnV   = fn() => math::randomf() * 2.0 - 1.0
+
     this.Rects = Vector::new
     this.Rects->fill COUNT template
     forEach item this.Rects
-        item["point"] = Vector::new 0 0 0 0
-        item["point"][2] = 5 + math::randomf * 30
-        item["point"][3] = 5 + math::randomf * 20
-        item["point"][0] = math::randomf * (WIDTH - item["point"][2])
-        item["point"][1] = math::randomf * (HEIGTH - item["point"][3])
+        item["point"] = {0, 0, 0, 0}
+        item["point"][2] = 5 + randf() * 30
+        item["point"][3] = 5 + randf() * 20
+        item["point"][0] = randf() * (WIDTH - item["point"][2])
+        item["point"][1] = randf() * (HEIGTH - item["point"][3])
 
-        item["color"] = Vector::new 255 255 255 255
-        item["color"][0] = math::random 50 200
-        item["color"][1] = math::random 50 200
-        item["color"][2] = math::random 50 200
-
-        item["vec"] = Vector::new (math::randomf * 2.0 - 1.0) (math::randomf * 2.0 - 1.0)
-
-        item["fill"] =  math::random 0 1
-
+        item["color"] = { fnRC(),fnRC(),fnRC(),255 }
+        item["vec"]   = { fnV(), fnV() }
+        item["fill"]  =   math::random(0,1)
     end
 
 end

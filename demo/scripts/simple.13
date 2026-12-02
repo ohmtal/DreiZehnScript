@@ -1,0 +1,12 @@
+function hello p1
+    print "Hello " p1
+end
+
+function hello2 p1
+    print "Hello2 " p1
+end
+
+if (true)
+    hello "name"
+    hello2 "name"
+end

@@ -273,11 +273,8 @@ namespace DreiZehn {
         }, "list the registered functions. you can call it with a filter like `help::function \"str\"`");
 
         // ---------------------------------------------------------------------
-
         RegisterFunction("help::objects", [](ValueSpan args, Value& ret) -> bool {
             Tools::printf("---------------- Object Types ------------------\n");
-
-
             if (args.size() > 0) {
                 int id = 0;
 
@@ -301,7 +298,6 @@ namespace DreiZehn {
 
                         );
                     }
-
                 }
             } else {
                 for (int i = 1; i <= gLastValueObjectType; i++) {

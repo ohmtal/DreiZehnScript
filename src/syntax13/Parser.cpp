@@ -294,7 +294,7 @@ namespace DreiZehn {
 
              }
              // Lambda call
-             else if (peek().mType == TokenType::LParen) {
+             else if (peek().mType == TokenType::LParen && peek().mLeadingSpace == false) {
                  advance(); // eat '()'
                  std::vector<std::unique_ptr<Expression>> args;
                  while (isContinueToken(peek())) {

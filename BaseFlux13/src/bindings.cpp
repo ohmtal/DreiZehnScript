@@ -11,6 +11,7 @@
 #include <span>
 #include "core/FunctionMap.h"
 #include "core/ValueMarshaller.h"
+#include "Environment.h"
 
 extern BaseFlux::Main app;
 extern SDL_Point gMousePos;

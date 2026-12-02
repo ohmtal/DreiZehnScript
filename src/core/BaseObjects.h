@@ -55,7 +55,6 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     struct StructObject : public ValueObject {
 
-        inline static ValueObjectProperty mSetProp;
 
         StructObject() : ValueObject(TypeStructObject) {
             mSupportClone = true;
@@ -88,16 +87,17 @@ namespace DreiZehn {
         static void RegisterSymbols();
         // -------------------------------------------------------------------------
         bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
-
+    private:
+        inline static ValueObjectProperty mSetProp;
     };
     // -------------------------------------------------------------------------
     struct ArrayObject : public ValueObject {
 
-        inline static ValueObjectProperty mCountProp, mValueProp, mKeyProp, mTreeProp;
 
         ArrayObject() : ValueObject(TypeArrayObject) {
             mSupportClone = true;
             mValidateFieldName = false;
+            mAutoCreateDynamicFields = false;
         }
 
         ArrayObject(ValueSpan args);
@@ -136,6 +136,12 @@ namespace DreiZehn {
         // -------------------------------------------------------------------------
         bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
         // -------------------------------------------------------------------------
+    private:
+        inline static ValueObjectProperty
+            mCountProp,
+            mValueProp,
+            mKeyProp,
+            mTreeProp;
     };
 // ============================ RegisterBaseObject ==================================
 void RegisterBaseObject(Environment& env);

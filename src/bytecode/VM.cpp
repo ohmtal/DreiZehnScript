@@ -1339,7 +1339,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         U32 argCount = ADVANCE_U32();
         Value stackValue = POP_STACK();
         if (!stackValue.isFunctionId()) [[unlikely]] {
-            THROW_VM_ERROR(ip, OP_CALL_LAMBDA_FUNCTION, "Invalid lambda variable!!");
+            THROW_VM_ERROR(ip, OP_CALL_LAMBDA_FUNCTION, "Invalid lambda variable!!", stackValue.toString());
             DISPATCH();
         }
         U32  funcSymid = stackValue.asFunctionId();
@@ -2093,7 +2093,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 void VM::dumpTape(size_t start, size_t end) {
     size_t tapeSize = mChunk.mTape.size();
     if (start >= tapeSize || end <= start) {
-        Tools::errorf("TAPE DUMP: out of bounds: %u - %u :: %u", (U32)start, (U32)end, (U32)tapeSize);
+        Tools::errorf("TAPE DUMP: out of bounds: %u - %u :: %u\n", (U32)start, (U32)end, (U32)tapeSize);
         return;
     }
     if (end > tapeSize) {

@@ -2328,8 +2328,6 @@ namespace DreiZehn {
             return false;
         }
 
-        // push function id to stack
-        if (!mCallerExpression->compile(env,chunk, scope, ValueType::FunctionId)) return false;
 
         // push Arguments to stack
         U32 argCount = 0;
@@ -2339,6 +2337,9 @@ namespace DreiZehn {
                 argCount++;
             }
         }
+
+        // push function id to stack
+        if (!mCallerExpression->compile(env,chunk, scope, ValueType::FunctionId)) return false;
 
         chunk.emitOP(OP_CALL_LAMBDA_FUNCTION);
         chunk.emit(argCount);

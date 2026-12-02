@@ -1317,8 +1317,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         U32 startIndex = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
         U32 localCount = argCount + varCount;
         callFrame.push_back({targetIP, startIndex, localCount});
-        GarbageCollection::lock();
-        // update curFrame
+        GarbageCollection::lock(); //IMPORTANT
         curFrame = &callFrame.back();
 
         #ifdef DREIZEHN_DEBUG
@@ -1329,11 +1328,46 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         for (int i = (int)argCount - 1; i >= 0; i--) {
             Value param = POP_STACK();
-            // NOTE WE DO NOT ASSIGN ON LOCALS!
-            // Assign objects when the assigned local !
-            // if (param.isObjectPointer()) {
-            //     param.asPointerObject()->setAssigned(true);
-            // }
+            U32 slot =  i + curFrame->mLocalsStartIndex;
+            mLocals[slot] = param;
+        }
+        ip = targetIP;
+        DISPATCH();
+    }
+    // -------------------------------
+    handle_OP_CALL_LAMBDA_FUNCTION: {
+        U32 argCount = ADVANCE_U32();
+        Value& stackValue = PEEK_STACK(0);
+        if (!stackValue.isFunctionId()) [[unlikely]] {
+            THROW_VM_ERROR(ip, OP_CALL_LAMBDA_FUNCTION, "Invalid lambda variable!!");
+            DISPATCH();
+        }
+        U32  funcSymid = stackValue.asFunctionId();
+        FunctionMap::ScriptFunction* sf =  FunctionMap::GetScriptFunction(funcSymid);
+        if (!sf) [[unlikely]]{
+            // Error ?!
+            stackValue = NaNValue;
+            DISPATCH();
+        }
+
+        // save current ip in curFrame
+        curFrame->mIP = ip;
+        // push new frame with offsets:
+        U32 startIndex = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
+        U32 localCount = argCount + sf->localVarCount;
+        U32 targetIP = sf->bytecodeAddress;
+        callFrame.push_back({targetIP, startIndex, localCount});
+        GarbageCollection::lock(); //IMPORTANT
+        curFrame = &callFrame.back();
+
+        #ifdef DREIZEHN_DEBUG
+        if (argCount + curFrame->mLocalsStartIndex  >= mLocals.size()) [[unlikely]] {
+            env.PrintRuntimeError("VM Locals Stack Overflow in Lambda Script Function.");
+        }
+        #endif
+
+        for (int i = (int)argCount - 1; i >= 0; i--) {
+            Value param = POP_STACK();
             U32 slot =  i + curFrame->mLocalsStartIndex;
             mLocals[slot] = param;
         }

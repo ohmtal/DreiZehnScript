@@ -419,7 +419,6 @@ struct LambdaCallExpression : public Expression {
 
 
     // cache maybe later
-    // FunctionMap::CallBack* cbCache = nullptr;
     // FunctionMap::ScriptFunction* sfCache = nullptr;
 
 

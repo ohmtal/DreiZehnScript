@@ -1071,31 +1071,35 @@ i should have stop at *0.91c* and never touch it again ;)
         - [X] replaced all "fn " in scripts with "function "
         - [X] removed fn from help
         
-    - [C] To Script
+    - [X] To Script
         - [X] Add to AST 
         - [X] parseFn
         - [X] Caller Add to AST 
         - [X] parsePostFix for Caller expect () after var
         
-    - [ ] Value 
+    - [X] Nameless fn becomes a lamda.
+        - register with "fake" function name like `___lamda__id__`
+        - implement with => single call fiddle with KeyValue - should lookup 
+          last AST and create a the function call here. NOTE: the right of => is
+          the return value! maybe mixed with sequence ? 
+
+    - [X] Value 
         - [X] TAG_SF_ID 
         - [X] add 
             - [X] constructor => Value(U32, U64 tag)
             - [X] getter 
             - [X] validator 
             
-    - [ ] 'fn' functiondef return a value ? but since i save the symid it should not be 
-        - [ ] Bytecode  **added dummy return the id**
+    - [X] 'fn' functiondef return a value ? but since i save the symid it should not be 
+        - [X] Bytecode  
         - [X] Interpreter simple return it's symId
-    - [ ] parse Identifier need to handle new calls using parsePostFix for arguments
+        
+    - [X] parse Identifier need to handle new calls using parsePostFix for arguments
+    
     - [ ] Add to AST 
-        - [ ] Add to Interpreter to call the ScriptFunction 
+        - [X] Add to Interpreter to call the ScriptFunction 
         - [ ] Add to ByteCode to call the ScriptFunction 
-    - [ ] Nameless fn becomes a lamda.
-        - register with "fake" function name like `___lamda__id__`
-        - implement with => single call fiddle with KeyValue - should lookup 
-          last AST and create a the function call here. NOTE: the right of => is
-          the return value! maybe mixed with sequence ? 
+    
     - [ ] ->map for VectorObject. 
         - bytecode: i need to allow a second VM::run instance then - why should'nt this work?! 
             - look at FireScriptEvent here i do what i need . 

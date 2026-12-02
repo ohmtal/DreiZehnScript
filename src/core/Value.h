@@ -26,7 +26,7 @@ enum class ValueType : uint8_t {
     ValuePointer,
     StringId,
     RawPointer,
-    DUMMY_6,
+    FunctionId,
     DUMMY_7,
     ANY,
     NONE

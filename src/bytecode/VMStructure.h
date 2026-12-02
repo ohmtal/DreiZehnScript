@@ -74,6 +74,7 @@ X(OP_SAVE_ARRAY,               0, "save array element") \
 X(OP_CALL_C_FUNCTION,          0, "SPECIAL emittedCount variable") \
 X(OP_CALL_C_FUNC_VOID,         0, "SPECIAL emittedCount variable") \
 X(OP_CALL_SF_FUNCTION,         3,  "call script function") \
+X(OP_CALL_LAMBDA_FUNCTION,     1,  "call a lambda script function") \
 /*  X(OP_CALL_SF_METHOD,           3,  "call script method") */ \
 X(OP_INC_LOCAL,                2, "increment local variable a++") \
 X(OP_INC_PTR,                  1, "increment other variable a++") \

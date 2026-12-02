@@ -2216,7 +2216,7 @@ namespace DreiZehn {
     DreiZehn::Value SequenceExpression::evaluate(Environment& env){
         if (!mLeft || !mRight) [[unlikely]] {
             PrintAstRuntimeError( env, this,"Sequence but left or right is missing");
-            return NumberNullValue;
+            return NaNValue;
         }
         mLeft->evaluate(env);
         Value result = mRight->evaluate(env);
@@ -2253,15 +2253,19 @@ namespace DreiZehn {
     bool FnLambdaExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType)  {
         if (requestType != ValueType::NONE) {
             chunk.emitValue(Value(mFnNameSymbolId, TAG_SF_ID));
+            return true;
         }
-        return true;
+        // should i exit with error ?!
+        PrintASTCompileError( env, this,"Lambda Expression but no request!", SymbolTable::getName(mFnNameSymbolId));
+        return false;
+
     };
     // --------------------------------------------------------------------------------------------------
     // LambdaCallExpression
     // --------------------------------------------------------------------------------------------------
     Value LambdaCallExpression::evaluate(Environment& env)  {
         if (!mCallerExpression) [[unlikely]]{
-            PrintAstRuntimeError( env, this,"Sequence but left or right is missing");
+            PrintAstRuntimeError( env, this,"Lambda Expression but no caller.");
             return NaNValue;
         }
         Value caller = mCallerExpression->evaluate(env);
@@ -2276,35 +2280,38 @@ namespace DreiZehn {
              return CallScriptFunc(env,sf, arguments);
         }
 
-        // if (cbCache) return CallFunc(env,cbCache,arguments,funcSymid);
-        // if (sfCache) {
-        //     #ifdef DREIZEHN_DEBUG
-        //     // Tools::printf("CallScriptFunc [CACHED] %s:", SymbolTable::getName(mFuncSymbolId).c_str());
-        //     #endif
-        //     return CallScriptFunc(env,sfCache, arguments);
-        // }
-        //
-        // cbCache = FunctionMap::GetCFunction(mFuncSymbolId);
-        // if (cbCache) return CallFunc(env,cbCache,arguments,mFuncSymbolId);
-        //
-        // sfCache =  FunctionMap::GetScriptFunction(mFuncSymbolId);
-        // if (sfCache) {
-        //     #ifdef DREIZEHN_DEBUG
-        //     // Tools::printf("CallScriptFunc %s:", SymbolTable::getName(mFuncSymbolId).c_str());
-        //     #endif
-        //     return CallScriptFunc(env,sfCache, arguments);
-        // }
-        //
-
         PrintAstRuntimeError( env, this, "Unknown command:", SymbolTable::getName(funcSymid));
         return NaNValue;
 
     };
-
+    // ------------------------
     bool LambdaCallExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType)  {
-        // FIXME
-        PrintASTCompileError( env, this, "Lambda call currently not implemented.");
-        return false;
+
+        if (!mCallerExpression) {
+            PrintAstRuntimeError( env, this,"Lambda Expression but no caller.");
+            return false;
+        }
+
+        // push function id to stack
+        if (!mCallerExpression->compile(env,chunk, scope, ValueType::FunctionId)) return false;
+
+        // push Arguments to stack
+        U32 argCount = 0;
+        for (auto& argExpr : arguments) {
+            if (argExpr) {
+                if (!argExpr->compile(env, chunk, scope, ValueType::ANY)) return false;
+                argCount++;
+            }
+        }
+
+        chunk.emitOP(OP_CALL_LAMBDA_FUNCTION);
+        chunk.emit(argCount);
+
+
+        if (requestType == ValueType::NONE) {
+            chunk.emitOP(OP_POP_STACK);
+        }
+        return true;
     };
 
 

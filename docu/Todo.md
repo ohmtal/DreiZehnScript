@@ -1120,7 +1120,13 @@ i should have stop at *0.91c* and never touch it again ;)
             - if no initialValue: use vector[0] as accumulator and start at index
         - [X] also added: find, some every.    
     
-    - [ ] Vector.cpp - too much in header! 
+    - [X] Vector.cpp - too much in header! 
+    
+### <<<<< 0.92c ----- 0.92d >>>>>>>  
+
+- short test_var -bc check => 1.242u 0.006s 0:01.25 99.2% : GAP: 162ms
+- short test_var check => 1.740u 0.013s 0:01.75 100.0%: GAP: -6ms !
+- short Starfield2 check => 5.159u 0.165s 0:05.53 96.0% : GAP 97ms
     
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 

@@ -48,11 +48,28 @@ namespace DreiZehn {
         evaluatedArgs.reserve(argCount);
         for (int i = (int)argCount - 1; i >= 0; i--) {
             Value arg = values[i];
+            if (arg.isObjectPointer()) {
+                arg.asPointerObject()->setAssigned(true);
+            }
             evaluatedArgs.push_back(arg);
         }
         ArrayObject* arr = new ArrayObject(evaluatedArgs);
         return(Value(arr));
     }
+    //-----------------------------------------------------------------------------
+    Value ConstructVector(Value* values, U32 argCount) {
+        VectorValueObject* arr = new VectorValueObject();
+        arr->mElements.reserve(argCount);
+        for (int i = (int)argCount - 1; i >= 0; i--) {
+            Value arg = values[i];
+            if (arg.isObjectPointer()) {
+                arg.asPointerObject()->setAssigned(true);
+            }
+            arr->mElements.push_back(arg);
+        }
+        return Value(arr);
+    }
+
     //-----------------------------------------------------------------------------
     bool getArrayIsString(const Value& varValue, U32 index, Value& resultValue ) {
         if (varValue.isString() )  {
@@ -170,10 +187,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // }
     env.assignByteCodeInstance(true);
 
-    // alignas(64) constexpr void* dispatch_table[] = {
-    // NOTE new X macro see also VMStructure
     #define X(name, args, comment) &&handle_##name,
-    /*alignas(64)*/ constexpr void* dispatch_table[] = {
+    // alignas(64)
+    // alignas(512) //TEST with alignas again !
+    // alignas(1024) //TEST with alignas again !
+    // alignas(2048) //TEST with alignas again !
+    alignas(1024) //TEST with alignas again !
+    constexpr void* dispatch_table[] = {
         OP_CODE_LIST
     };
     #undef X
@@ -289,21 +309,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doCompare<TokenType::Less>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        //
-        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-        //     PUSH_STACK(Value(lVal.asFastDouble() < rVal.asFastDouble() ? 1 : 0));
-        //     DISPATCH();
-        // }
-        //
-        //
-        // if (lVal.isInt() && rVal.isInt()) {
-        //     PUSH_STACK(Value(lVal.asFastInt() < rVal.asFastInt() ? 1 : 0));
-        // } else {
-        //     PUSH_STACK(Value(lVal.getDouble() < rVal.getDouble() ? 1 : 0));
-        // }
-        // DISPATCH();
     }
 
     // -------------------------------------------------------------------------
@@ -313,20 +318,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doCompare<TokenType::LowerEqual>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        //
-        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-        //      PUSH_STACK(Value(lVal.asFastDouble() <= rVal.asFastDouble() ? 1 : 0));
-        //       DISPATCH();
-        // }
-        //
-        // if (lVal.isInt() && rVal.isInt()) {
-        //     PUSH_STACK(Value(lVal.asFastInt() <= rVal.asFastInt() ? 1 : 0));
-        // } else {
-        //     PUSH_STACK(Value(lVal.getDouble() <= rVal.getDouble() ? 1 : 0));
-        // }
-        // DISPATCH();
     }
 
     // -------------------------------
@@ -337,22 +328,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
 
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        //
-        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-        //     PUSH_STACK(Value(lVal.asFastDouble() > rVal.asFastDouble() ? 1 : 0));
-        //     DISPATCH();
-        // }
-        //
-        //
-        // if (lVal.isInt() && rVal.isInt()) {
-        //     PUSH_STACK(Value(lVal.asFastInt() > rVal.asFastInt() ? 1 : 0));
-        // } else {
-        //     PUSH_STACK(Value(lVal.getDouble() > rVal.getDouble() ? 1 : 0));
-        // }
-        //
-        // DISPATCH();
     }
 
     // -------------------------------------------------------------------------
@@ -362,20 +337,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doCompare<TokenType::GreaterEqual>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        //
-        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-        //     PUSH_STACK(Value(lVal.asFastDouble() >= rVal.asFastDouble() ? 1 : 0));
-        //     DISPATCH();
-        // }
-        //
-        // if (lVal.isInt() && rVal.isInt()) {
-        //     PUSH_STACK(Value(lVal.asFastInt() >= rVal.asFastInt() ? 1 : 0));
-        // } else {
-        //     PUSH_STACK(Value(lVal.getDouble() >= rVal.getDouble() ? 1 : 0));
-        // }
-        // DISPATCH();
     }
 
     // -------------------------------
@@ -385,31 +346,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doEqual<false>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        //
-        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-        //     PUSH_STACK(Value(lVal.asFastDouble() == rVal.asFastDouble() ? 1 : 0));
-        //     DISPATCH();
-        // }
-        //
-        // if (lVal.isInt() && rVal.isInt()) {
-        //     PUSH_STACK(Value(lVal.asFastInt() == rVal.asFastInt() ? 1 : 0));
-        //     DISPATCH();
-        // }
-        //
-        // if (lVal.isObjectPointer() && rVal.isObjectPointer()) {
-        //     PUSH_STACK (Value(lVal.asPointer() == rVal.asPointer() ? 1 : 0));
-        //     DISPATCH();
-        // }
-        //
-        // if (lVal.isString() && rVal.isString()) {
-        //     PUSH_STACK (lVal.getStringRef() == rVal.getStringRef());
-        //     DISPATCH();
-        // }
-        //
-        // PUSH_STACK (Value(lVal.getDouble() == rVal.getDouble()));
-        // DISPATCH();
     }
     // -------------------------------
     handle_OP_NOT_EQUAL: {
@@ -418,31 +354,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doEqual<true>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        //
-        // if (lVal.isDouble() && rVal.isDouble()) [[likely]] {
-        //     PUSH_STACK(Value(lVal.asFastDouble() != rVal.asFastDouble()));
-        //     DISPATCH();
-        // }
-        //
-        // if (lVal.isInt() && rVal.isInt()) {
-        //     PUSH_STACK(Value(lVal.asFastInt() != rVal.asFastInt()));
-        //     DISPATCH();
-        // }
-        //
-        // if (lVal.isObjectPointer() && rVal.isObjectPointer()) {
-        //     PUSH_STACK (Value(lVal.asPointer() != rVal.asPointer()));
-        //     DISPATCH();
-        // }
-        //
-        // if (lVal.isString() && rVal.isString()) {
-        //     PUSH_STACK (lVal.getStringRef() != rVal.getStringRef());
-        //     DISPATCH();
-        // }
-        //
-        // PUSH_STACK (Value(lVal.getDouble() != rVal.getDouble()));
-        // DISPATCH();
     }
     // // -------------------------------
     handle_OP_BIT_AND: {
@@ -451,13 +362,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doBitwiseOp<TokenType::BitAnd>(a,b);
         DISPATCH();
 
-
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        // U32 l = lVal.getUInt();
-        // U32 r = rVal.getUInt();
-        // PUSH_STACK ( Value( l & r) );
-        // DISPATCH();
     }
     // -------------------------------
     handle_OP_BIT_OR: {
@@ -466,12 +370,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doBitwiseOp<TokenType::BitOr>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        // U32 l = lVal.getUInt();
-        // U32 r = rVal.getUInt();
-        // PUSH_STACK ( Value( l | r) );
-        // DISPATCH();
     }
     // -------------------------------
     handle_OP_BIT_XOR: {
@@ -480,12 +378,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doBitwiseOp<TokenType::BitXOr>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        // U32 l = lVal.getUInt();
-        // U32 r = rVal.getUInt();
-        // PUSH_STACK ( Value( l ^ r) );
-        // DISPATCH();
     }
     // -------------------------------
     handle_OP_SHL: {
@@ -494,12 +386,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doBitwiseOp<TokenType::SHL>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        // U32 l = lVal.getUInt();
-        // U32 r = rVal.getUInt();
-        // PUSH_STACK ( Value( l << r) );
-        // DISPATCH();
     }
     // -------------------------------
     handle_OP_SHR: {
@@ -508,12 +394,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         a = doBitwiseOp<TokenType::SHR>(a,b);
         DISPATCH();
 
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        // U32 l = lVal.getUInt();
-        // U32 r = rVal.getUInt();
-        // PUSH_STACK ( Value( l >> r) );
-        // DISPATCH();
     }
 
     // -------------------------------
@@ -522,30 +402,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& a = PEEK_STACK(0);
         a = doModulo(a,b);
         DISPATCH();
-
-        // Value rVal = POP_STACK();
-        // Value lVal = POP_STACK();
-        //
-        // if (lVal.isDouble() && rVal.isDouble()) {
-        //     double r = rVal.asFastDouble();
-        //     if (r == 0.0) {
-        //         THROW_VM_ERROR(ip, OP_MODULO,"Modulo Division by 0.0!");
-        //         PUSH_STACK(NaNValue);
-        //     } else {
-        //         PUSH_STACK(Value(std::fmod(lVal.asFastDouble(), r)));
-        //     }
-        // } else {
-        //     int64_t l = lVal.getInt64();
-        //     int64_t r = rVal.getInt64();
-        //     if (r == 0) {
-        //         THROW_VM_ERROR(ip, OP_MODULO,"Modulo Division by 0!");
-        //         PUSH_STACK(NaNValue);
-        //     } else {
-        //         int64_t res = l % r;
-        //         PUSH_STACK(Value(static_cast<uint32_t>(res)));
-        //     }
-        // }
-        // DISPATCH();
     }
     // -------------------------------------------------------------------------
     // Global variable
@@ -575,10 +431,8 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         U32 fieldSymId = ADVANCE_U32();
         U32 saveObjPtrPos = ip;
-        // void* rawObjectPtr = ADVANCE_PTR();
         void* rawObjectPtr =  advance_ptr(code,ip);
         U32 saveFieldPtrPos = ip;
-        // void* rawFieldValuePtr = ADVANCE_PTR();
         void* rawFieldValuePtr =  advance_ptr(code,ip);
 
         Value objectValue = POP_STACK();
@@ -594,7 +448,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         } else {
             fieldValuePtr = obj->onGetFieldPtr(fieldSymId);
             if (rawObjectPtr) {
-                //we had cached once before so cache is not usable here ...
                 code[saveObjPtrPos - 2] = OP_LOAD_OBJECT_FIELD_GENERIC;
             }
             if (!fieldValuePtr) [[unlikely]] {
@@ -604,9 +457,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                 PUSH_STACK(NaNValue);
                 DISPATCH();
             }
-            // PATCH_PTR(saveObjPtrPos, obj);
             patch_ptr(code, saveObjPtrPos, obj);
-            // PATCH_PTR(saveFieldPtrPos, fieldValuePtr);
             patch_ptr(code, saveFieldPtrPos, fieldValuePtr);
         }
         PUSH_STACK(*fieldValuePtr);
@@ -674,9 +525,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                 PUSH_STACK(NaNValue);
                 DISPATCH();
             }
-            // PATCH_PTR(saveObjPtrPos, obj);
             patch_ptr(code,saveObjPtrPos, obj);
-            // PATCH_PTR(saveFieldPtrPos, fieldValuePtr);
             patch_ptr(code,saveFieldPtrPos, fieldValuePtr);
 
             PUSH_STACK(fieldValuePtr);
@@ -716,10 +565,8 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         U32 fieldSymId = ADVANCE_U32();
         U32 saveObjPtrPos = ip;
-        // void* rawObjectPtr = ADVANCE_PTR();
         void* rawObjectPtr =  advance_ptr(code,ip);
         U32 saveFieldPtrPos = ip;
-        // void* rawFieldValuePtr = ADVANCE_PTR();
         void* rawFieldValuePtr =  advance_ptr(code,ip);
 
         Value objectValue = POP_STACK();
@@ -744,14 +591,11 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                              SymbolTable::getName(fieldSymId));
                 DISPATCH();
             }
-            // PATCH_PTR(saveObjPtrPos, obj);
             patch_ptr(code,saveObjPtrPos, obj);
-            // PATCH_PTR(saveFieldPtrPos, fieldValuePtr);
             patch_ptr(code,saveFieldPtrPos, fieldValuePtr);
         }
 
         _set_var_pointer_value(fieldValuePtr, PEEK_STACK(0));
-        // // // *fieldValuePtr = PEEK_STACK(0);
 
         DISPATCH();
     }
@@ -779,7 +623,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         }
 
         _set_var_pointer_value(fieldValuePtr, PEEK_STACK(0));
-        // // // *fieldValuePtr = PEEK_STACK(0);
 
         DISPATCH();
     }
@@ -851,19 +694,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                 }
                 //--------------------------------------------------------------
 
-                /* pure "holy cow"
-                if (sf) {
-                    ip -= 4;
-                    code[ ip ] = OP_CALL_SF_METHOD;
-                    code[ ip + 1 ] = argCount + 1;
-                    code[ ip + 2 ] = sf->bytecodeAddress;
-                    code[ ip + 3 ] = sf->localVarCount;
-                    PUSH_STACK(obj); //push this
-                    DISPATCH();
-                }
-                */
-
-
                 // did not find a script method next time we skip this
                 *sfLoopUpPtr = 1;
             }
@@ -886,41 +716,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    // NOTE OBSOLETE UNTIL I GET AN IDEA HOW TO SAFE CACHE IT AGAIN!!! NOTE
-    // handle_OP_CALL_SF_METHOD: {
-    //     U32 argCount = ADVANCE_U32();
-    //
-    //     U32 targetIP = ADVANCE_U32();
-    //     U32 varCount = ADVANCE_U32();
-    //
-    //     // save current ip in curFrame
-    //     curFrame->mIP = ip;
-    //     // push new frame with offsets:
-    //     U32 startIndex = curFrame->mLocalsStartIndex + curFrame->mLocalsCount;
-    //     U32 localCount = argCount + varCount;
-    //     callFrame.push_back({targetIP, startIndex, localCount});
-    //     GarbageCollection::lock();
-    //
-    //     // update curFrame
-    //     curFrame = &callFrame.back();
-    //
-    //     #ifdef DREIZEHN_DEBUG
-    //     if (argCount + curFrame->mLocalsStartIndex  >= mLocals.size()) [[unlikely]] {
-    //         env.PrintRuntimeError("VM Locals Stack Overflow in Script Method.");
-    //     }
-    //     #endif
-    //     // "this" is the last but must be first
-    //     U32 slot =  curFrame->mLocalsStartIndex;
-    //     mLocals[slot] = POP_STACK();
-    //     for (int i = (int)argCount - 1; i >= 1; i--) {
-    //         Value param = POP_STACK();
-    //         U32 slot =  i + curFrame->mLocalsStartIndex;
-    //         mLocals[slot] = param;
-    //     }
-    //     ip = targetIP;
-    //     DISPATCH();
-    // }
-    // -----------------
     handle_OP_PUSHPTR_OBJECT_METHOD : {
         // pull method name id
         U32 symID = ADVANCE_U32();
@@ -1001,9 +796,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     handle_OP_LOAD_ARRAY: {
         Value indexValue = POP_STACK();
         Value varValue = POP_STACK();
-
-
-
 
         const Value* resultPtr = nullptr;
         if (indexValue.isNumber()) [[likely]] {
@@ -1180,22 +972,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             }
         #endif
 
-        // if (slot >= curFrame->mLocalsCount) {
-        //     curFrame->mLocalsCount++;
-        //     #ifdef DREIZEHN_DEBUG
-        //     if (slot  >= mLocals.size()) [[unlikely]] {
-        //         env.PrintRuntimeError("VM Locals Stack Overflow! raise LOCALS_SIZE as compile flag");
-        //     }
-        //     #endif
-        //     val = &mLocals[slot];
-        // } else {
-        //     val = &mLocals[slot];
-        //     if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
-        //
-        // }
         val = &mLocals[slot];
-        // NOTE WE DO NOT ASSIGN ON LOCALS!
-        // if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
 
         if (idx == 0) {
             if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
@@ -1204,8 +981,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         } else {
             *val = PEEK_STACK(0);
         }
-        // NOTE WE DO NOT ASSIGN ON LOCALS!
-        // if (val->isObjectPointer()) val->asPointerObject()->setAssigned(true);
 
         DISPATCH();
     }
@@ -1214,14 +989,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // pull function name id
         U32 symID = ADVANCE_U32();
         U32 ptrPOS = ip;
-        // void* rawPtr = ADVANCE_PTR();
         void* rawPtr =  advance_ptr(code,ip);
         FunctionMap::CallBack* callPtr = nullptr;
         if (rawPtr) [[likely]] {
             callPtr = static_cast<FunctionMap::CallBack*>(rawPtr);
         } else {
             callPtr = FunctionMap::GetCFunction(symID);
-            // PATCH_PTR(ptrPOS, callPtr);
             patch_ptr(code, ptrPOS, callPtr);
         }
         U32 argCount = ADVANCE_U32();
@@ -1261,14 +1034,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         // pull function name id
         U32 symID = ADVANCE_U32();
         U32 ptrPOS = ip;
-        // void* rawPtr = ADVANCE_PTR();
         void* rawPtr =  advance_ptr(code,ip);
         FunctionMap::CallBack* callPtr = nullptr;
         if (rawPtr) [[likely]] {
             callPtr = static_cast<FunctionMap::CallBack*>(rawPtr);
         } else {
             callPtr = FunctionMap::GetCFunction(symID);
-            // PATCH_PTR(ptrPOS, callPtr);
             patch_ptr(code, ptrPOS, callPtr);
         }
         U32 argCount = ADVANCE_U32();
@@ -1460,13 +1231,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         b = val = doFloatMath<TokenType::Plus>(val,b);
 
-        // if (val.isDouble() && b.isDouble()) [[likely]] {
-        //     val = Value(val.asFastDouble() + b.asFastDouble());
-        //     PUSH_STACK(val);
-        //     DISPATCH();
-        // }
-        // val = Value(val.getDouble() + b.getDouble());
-        // PUSH_STACK(val);
         DISPATCH();
     }
     // -------------------------------
@@ -1494,15 +1258,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         varVal = *varPTR = doFloatMath<TokenType::Plus>(*varPTR,b);
 
-        // if (varPTR->isDouble() && b.isDouble()) [[likely]] {
-        //     *varPTR = Value(varPTR->asFastDouble() + b.asFastDouble());
-        //     PUSH_STACK(*varPTR);
-        //     DISPATCH();
-        // }
-        // *varPTR = Value(varPTR->getDouble() + b.getDouble());
-        // PUSH_STACK(*varPTR);
-
-
         DISPATCH();
     }
     // -------------------------------
@@ -1512,14 +1267,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& val = mLocals[slot];
 
         b = val = doFloatMath<TokenType::Minus>(val,b);
-
-        // if (val.isDouble() && b.isDouble()) [[likely]] {
-        //     val = Value(val.asFastDouble() - b.asFastDouble());
-        //     PUSH_STACK(val);
-        //     DISPATCH();
-        // }
-        // val = Value(val.getDouble() - b.getDouble());
-        // PUSH_STACK(val);
 
         DISPATCH();
     }
@@ -1536,13 +1283,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         varValue = *varPTR = doFloatMath<TokenType::Minus>(*varPTR,b);
 
-        // if (varPTR->isDouble() && b.isDouble()) [[likely]] {
-        //     *varPTR = Value(varPTR->asFastDouble() - b.asFastDouble());
-        //     PUSH_STACK(*varPTR);
-        //     DISPATCH();
-        // }
-        // *varPTR = Value(varPTR->getDouble() - b.getDouble());
-        // PUSH_STACK(*varPTR);
         DISPATCH();
     }
     // -------------------------------
@@ -1552,14 +1292,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& val = mLocals[slot];
 
         b = val = doFloatMath<TokenType::Mul>(val,b);
-
-        // if (val.isDouble() && b.isDouble()) [[likely]] {
-        //     val = Value(val.asFastDouble() * b.asFastDouble());
-        //     PUSH_STACK(val);
-        //     DISPATCH();
-        // }
-        // val = Value(val.getDouble() * b.getDouble());
-        // PUSH_STACK(val);
         DISPATCH();
     }
     // -------------------------------
@@ -1575,16 +1307,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         varVal = *varPTR = doFloatMath<TokenType::Mul>(*varPTR,b);
 
-
-        // if (varPTR->isDouble() && b.isDouble()) [[likely]] {
-        //     *varPTR = Value(varPTR->asFastDouble() * b.asFastDouble());
-        //     PUSH_STACK(*varPTR);
-        //     DISPATCH();
-        // }
-        // *varPTR = Value(varPTR->getDouble() * b.getDouble());
-        // PUSH_STACK(*varPTR);
-
-
         DISPATCH();
     }
     // -------------------------------
@@ -1594,15 +1316,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& val = mLocals[slot];
 
         b = val = doFloatMath<TokenType::Div>(val,b);
-
-        // // FIXME division by zero
-        // if (val.isDouble() && b.isDouble()) [[likely]] {
-        //     val = Value(val.asFastDouble() / b.asFastDouble());
-        //     PUSH_STACK(val);
-        //     DISPATCH();
-        // }
-        // val = Value(val.getDouble() / b.getDouble());
-        // PUSH_STACK(val);
         DISPATCH();
     }
     // -------------------------------
@@ -1617,16 +1330,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         }
 
         varVal = *varPTR  = doFloatMath<TokenType::Div>(*varPTR ,b);
-
-
-        // // FIXME division by zero
-        // if (varPTR->isDouble() && b.isDouble()) [[likely]] {
-        //     *varPTR = Value(varPTR->asFastDouble() / b.asFastDouble());
-        //     PUSH_STACK(*varPTR);
-        //     DISPATCH();
-        // }
-        // *varPTR = Value(varPTR->getDouble() / b.getDouble());
-        // PUSH_STACK(*varPTR);
         DISPATCH();
     }
     // -------------------------------
@@ -1636,31 +1339,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         a = doFloatMath<TokenType::Plus>(a,b);
         DISPATCH();
-
-        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        // uint64_t result_bits = std::bit_cast<uint64_t>(target_a + target_b);
-        // PUSH_STACK(Value(Unsafe{}, result_bits));
-        // DISPATCH();
-
-//         if (a.isDouble() && b.isDouble()) [[likely]]
-//         {
-//             double res = a.asFastDouble() + b.asFastDouble();
-//             PUSH_STACK(Value(Unsafe{}, std::bit_cast<uint64_t>(res)));
-//             DISPATCH();
-//         }
-//         if (a.isInt() && b.isInt())
-//         {
-//             uint64_t res_32 = static_cast<uint32_t>(a.asFastInt() + b.asFastInt());
-//             constexpr uint64_t INT_BOX_PREFIX = QNAN_MASK | TAG_INT;
-//             uint64_t raw_bits = INT_BOX_PREFIX | res_32;
-//             PUSH_STACK(Value(Unsafe{}, raw_bits));
-//             DISPATCH();
-//         }
-//
-//
-//         PUSH_STACK(Value::handleGenericAdd(a, b));
-//         DISPATCH();
     }
     // -------------------------------
     handle_OP_SUB: {
@@ -1669,23 +1347,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         a = doFloatMath<TokenType::Minus>(a,b);
         DISPATCH();
-
-        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        // uint64_t result_bits = std::bit_cast<uint64_t>(target_a - target_b);
-        // PUSH_STACK(Value(Unsafe{}, result_bits));
-        // DISPATCH();
-
-        // if (a.isDouble() && b.isDouble())  [[likely]] {
-        //     PUSH_STACK(Value(a.asFastDouble() - b.asFastDouble()));
-        //     DISPATCH();
-        // }
-        // if (a.isInt() && b.isInt()) {
-        //     PUSH_STACK(Value(a.asFastInt() - b.asFastInt()));
-        //     DISPATCH();
-        // }
-        // PUSH_STACK(Value(a.getDouble() - b.getDouble()));
-        // DISPATCH();
     }
     // -------------------------------
     handle_OP_MUL: {
@@ -1694,29 +1355,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         a = doFloatMath<TokenType::Mul>(a,b);
         DISPATCH();
-
-
-        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        // uint64_t result_bits = std::bit_cast<uint64_t>(target_a * target_b);
-        // PUSH_STACK(Value(Unsafe{}, result_bits));
-        // DISPATCH();
-
-        // if (a.isDouble() && b.isDouble())  [[likely]] {
-        //     PUSH_STACK(Value(a.asFastDouble() * b.asFastDouble()));
-        //     DISPATCH();
-        // }
-        // if (a.isInt() && b.isInt()) {
-        //     int32_t result;
-        //     if (!__builtin_mul_overflow(a.asFastInt(), b.asFastInt(), &result)) [[likely]] {
-        //         PUSH_STACK(Value(result));
-        //     } else {
-        //         PUSH_STACK(Value(static_cast<double>(a.asFastInt()) * static_cast<double>(b.asFastInt())));
-        //     }
-        //     DISPATCH();
-        // }
-        // PUSH_STACK(Value(a.getDouble() * b.getDouble()));
-        // DISPATCH();
     }
     // -------------------------------
     handle_OP_DIV: {
@@ -1725,55 +1363,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         a = doFloatMath<TokenType::Div>(a,b);
         DISPATCH();
-
-        // double target_a = a.isDouble() ? a.asFastDouble() : (a.isInt() ? static_cast<double>(a.asFastInt()) : a.getDouble());
-        // double target_b = b.isDouble() ? b.asFastDouble() : (b.isInt() ? static_cast<double>(b.asFastInt()) : b.getDouble());
-        // if (target_b == 0.0) [[unlikely]]  {
-        //     PUSH_STACK(NaNValue);
-        //     DISPATCH();
-        // }
-        //
-        // uint64_t result_bits = std::bit_cast<uint64_t>(target_a / target_b);
-        // PUSH_STACK(Value(Unsafe{}, result_bits));
-        // DISPATCH();
-
-        // const bool l_is_double = a.isDouble();
-        // const bool r_is_double = b.isDouble();
-        // if (l_is_double && r_is_double) [[likely]] {
-        //     double r = b.asFastDouble();
-        //     if (r == 0.0) [[unlikely]] DISPATCH_OPCODE(OP_INVALID);;
-        //     PUSH_STACK(Value(a.asFastDouble() / r));
-        //     DISPATCH();
-        // }
-        //
-        // const bool is_both_int = a.isInt() && b.isInt();
-        // if (is_both_int) {
-        //     int32_t r = b.asFastInt();
-        //     if (r == 0) [[unlikely]] DISPATCH_OPCODE(OP_INVALID);;
-        //
-        //     int32_t l = a.asFastInt();
-        //     if (l % r == 0) {
-        //         PUSH_STACK(Value(l / r));
-        //         DISPATCH();
-        //     }
-        //     PUSH_STACK(Value(static_cast<double>(l) / static_cast<double>(r)));
-        //     DISPATCH();
-        // }
-        //
-        // double r = b.getDouble();
-        // if (r == 0.0) [[unlikely]]  DISPATCH_OPCODE(OP_INVALID);
-        // PUSH_STACK(Value(a.getDouble() / r));
-        // DISPATCH();
     }
 
     // -------------------------------
     handle_OP_NOT: {
-        // Value a = POP_STACK();
-        // PUSH_STACK(Value(!a.getBool()));
         Value& a = PEEK_STACK(0);
         a = doUnAryMath<TokenType::Not>(a);
         DISPATCH();
-
     }
     // -------------------------------
     handle_OP_BIT_NOT: {
@@ -1915,17 +1511,8 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_CONSTRUCT_VECTOR: {
         U32 argCount = ADVANCE_U32();
-        VectorValueObject* arr = new VectorValueObject();
-
-        for (int i = (int)argCount - 1; i >= 0; i--) {
-            Value arg = PEEK_STACK(i);
-            if (arg.isObjectPointer()) {
-                arg.asPointerObject()->setAssigned(true);
-            }
-            arr->mElements.push_back(arg);
-        }
+        Value arr = ConstructVector(&PEEK_STACK(argCount-1), argCount);
         _STK -= argCount;
-
         PUSH_STACK(Value(arr));
         DISPATCH();
     }
@@ -1937,22 +1524,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         PUSH_STACK(arr);
         DISPATCH();
     }
-    // handle_OP_CONSTRUCT_ARRAY: {
-    //     U32 argCount = ADVANCE_U32();
-    //     {
-    //         ValueVector evaluatedArgs;
-    //         evaluatedArgs.reserve(argCount);
-    //         for (int i = (int)argCount - 1; i >= 0; i--) {
-    //             Value arg = PEEK_STACK(i);
-    //             evaluatedArgs.push_back(arg);
-    //         }
-    //         _STK -= argCount;
-    //
-    //         ArrayObject* arr = new ArrayObject(evaluatedArgs);
-    //         PUSH_STACK(Value(arr));
-    //     }
-    //     DISPATCH();
-    // }
     // -------------------------------
     handle_OP_STR_CONCAT: {
         Value b = POP_STACK();

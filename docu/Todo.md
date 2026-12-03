@@ -1128,6 +1128,36 @@ i should have stop at *0.91c* and never touch it again ;)
 - short test_var check => 1.740u 0.013s 0:01.75 100.0%: GAP: -6ms !
 - short Starfield2 check => 5.159u 0.165s 0:05.53 96.0% : GAP 97ms
     
+- I added alignass for dispatch table again, in my first tests i had 64 and it
+was slower then without - now set to 1024! lol :
+
+- 0.92d Interpreter: **-O2 and > /dev/null** and best of three
+    - test_var: 1.743u 0.003s 0:01.74 100.0%
+    - test_global: 1.753u 0.003s 0:01.75 100.0%
+    - test_field: 2.164u 0.006s 0:02.17 99.5% 
+    - test_fibonacci: 0.665u 0.003s 0:00.67 98.5%
+    - StarField2 (bench): 6.121u 0.232s 0:06.55 96.9%
+
+- 0.92d ByteCode: **-O2 and > /dev/null** and best of three
+-  alignas(1024)
+    - test_var: 1.148u 0.006s 0:01.15 99.1% 
+    - test_global: 1.371u 0.003s 0:01.37 100.0%
+    - test_field: 1.674u 0.006s 0:01.68 99.4%
+    - test_fibonacci: 0.322u 0.006s 0:00.32 100.0%
+    - StarField2 (bench): 4.932u 0.185s 0:05.32 96.0%
+
+- 0.92d ByteCode: **-O2 and > /dev/null** and best of three
+-  alignas(2048) ! i would say to high but:
+    - test_var:     1.085u 0.006s 0:01.09 99.0%
+    - test_global:  1.427u 0.003s 0:01.43 99.3%
+    - test_field:   1.784u 0.003s 0:01.79 99.4%
+    - test_fibonacci: 0.293u 0.013s 0:00.30 100.0% 
+    - StarField2 (bench): 4.921u 0.211s 0:05.32 96.4%
+- some better some worse ... i keep 1024! all op code should 
+be aligned than ! 
+
+Next time i need to change alignment again i guess ;)
+    
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 
 

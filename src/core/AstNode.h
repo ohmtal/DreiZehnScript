@@ -53,7 +53,7 @@ enum class NodeType {
     ElseMarkerNode,
     ElIfStatement,
     FunctionDefineStartNode,
-    FnLambdaNode,
+    FnLambdaExpression,
     EndNode,
     ForStatement,
     BreakStatement,
@@ -90,6 +90,7 @@ constexpr const char* NodeTypeToString(NodeType type) {
         case NodeType::ArrayVariableExpression:   return "ArrayVariableExpression";
         case NodeType::CallExpression:          return "CallExpression";
         case NodeType::LambdaCallExpression:    return "LambdaCallExpression";
+        case NodeType::FnLambdaExpression:    return "FnLambdaExpression";
         case NodeType::MethodExpression:        return "MethodExpression";
         case NodeType::AssignStatement:         return "AssignStatement";
         case NodeType::BinaryExpression:        return "BinaryExpression";
@@ -671,7 +672,7 @@ struct FunctionDefineStartNode : public BlockStatement {
 struct FnLambdaExpression : public Expression {
     uint32_t mFnNameSymbolId;
     FnLambdaExpression(uint32_t symId) : mFnNameSymbolId(symId) {
-        mNodeType  = NodeType::FnLambdaNode;
+        mNodeType  = NodeType::FnLambdaExpression;
     }
     Value evaluate(Environment& env) override;
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;

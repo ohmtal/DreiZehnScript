@@ -192,7 +192,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // alignas(512) //TEST with alignas again !
     // alignas(1024) //TEST with alignas again !
     // alignas(2048) //TEST with alignas again !
-    // alignas(1024) //TEST with alignas again !
+    alignas(1024) //TEST with alignas again !
     constexpr void* dispatch_table[] = {
         OP_CODE_LIST
     };

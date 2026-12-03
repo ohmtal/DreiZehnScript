@@ -41,6 +41,10 @@ public:
         return get().doGarbageCollection(isShutDown);
     }
 
+    inline static void runForced() {
+        return get().forceGCWhenBorder();
+    }
+
     inline static size_t size() {
         return get().getGarbageSize();
     }
@@ -74,6 +78,7 @@ public:
 protected:
     // ------------------------------------------------------------------------
     void doGarbageCollection(bool isShutDown);
+    void forceGCWhenBorder();
     void addToGarbageCollection(ValueObject* obj);
     void removeFromGarbageCollection(ValueObject* obj);
     size_t getGarbageSize();

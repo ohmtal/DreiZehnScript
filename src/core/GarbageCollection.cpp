@@ -91,6 +91,13 @@ void GarbageCollection::listGarbageObjects(int mode) {
     Tools::printf("------------------------------------------------------\n");
 }
 // ------------------------------------------------------------------------
+void GarbageCollection::forceGCWhenBorder() {
+    if (mInsertCounter > garbage_chech_border) {
+        mInsertCounter = 0;
+        doGarbageCollection(false);
+    }
+}
+// ------------------------------------------------------------------------
 
 void GarbageCollection::doGarbageCollection(bool isShutDown) {
 

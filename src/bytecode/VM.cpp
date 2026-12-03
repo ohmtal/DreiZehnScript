@@ -46,7 +46,8 @@ namespace DreiZehn {
     Value ConstructArray(Value* values, U32 argCount) {
         ValueVector evaluatedArgs;
         evaluatedArgs.reserve(argCount);
-        for (int i = (int)argCount - 1; i >= 0; i--) {
+        // for (int i = (int)argCount - 1; i >= 0; i--) {
+        for (int i = 0; i < argCount; i++) {
             Value arg = values[i];
             if (arg.isObjectPointer()) {
                 arg.asPointerObject()->setAssigned(true);
@@ -60,7 +61,8 @@ namespace DreiZehn {
     Value ConstructVector(Value* values, U32 argCount) {
         VectorValueObject* arr = new VectorValueObject();
         arr->mElements.reserve(argCount);
-        for (int i = (int)argCount - 1; i >= 0; i--) {
+        // for (int i = (int)argCount - 1; i >= 0; i--) {
+        for (int i = 0; i < argCount; i++) {
             Value arg = values[i];
             if (arg.isObjectPointer()) {
                 arg.asPointerObject()->setAssigned(true);

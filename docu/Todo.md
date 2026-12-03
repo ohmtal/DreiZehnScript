@@ -1158,10 +1158,22 @@ be aligned than !
 
 Next time i need to change alignment again i guess ;)
     
-- [ ] bytecode: bytebeat strato does not work with :
-    - because of inline `global d`
+- [X] ByteCode: bytebeat strato 
+    - inline `global d` is not a good idea - i guess it set it to 0 every time.
+        - is bad practice anyway
     - CRITICAL: eat memory like hell!! 
-    
+        - byte code should be ONLY used on event driven caller like baseFlux 
+            , since i locked the GC here.
+        - [~] or core::breath should call it with force ?! 
+            - REMOVED IT AGAIN!
+            - but event driven would be better ! 
+    - something is bad here anyway - create vectors like hell!
+    - changed it into a class with init the vectors once
+        
+- [X] ByteCode again: 
+    - the beats sounds different => like melody is shifted backward! - i changed the vector constuctor!
+        - lol yes constuctor is reversed!
+        
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
     - My ElfScript tuple works perfect :) `[ %a , %b] = [10,20]; print(%a,%b);[%a,%b]=[%b,%a];print(%a,%b);`
     - But the arrays are bad ;)

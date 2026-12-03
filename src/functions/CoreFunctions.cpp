@@ -86,6 +86,8 @@ namespace DreiZehn {
         // ---------------------------------------------------------------------
         RegisterFunction("core::breath", [](ValueSpan args, Value& ret) -> bool {
             ret =  Value(BaseBreath());
+            // keep it or removed it ?!! - mhhh slowdown ?!
+            GarbageCollection::runForced();
             return true;
         }, "let the programm breath - usally used for console.");
         // ---------------------------------------------------------------------

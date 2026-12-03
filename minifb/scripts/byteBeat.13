@@ -1,10 +1,31 @@
 // -----------------------------------------------------------------------------
+// FIXME every bytecode using a vector should be a class with init and loop!
 // -----------------------------------------------------------------------------
 // MiniAudio Test
-define SAMPLE_RATE    =  32000.0 # 16k is fine nice retro touch
+define SAMPLE_RATE    =   32000.0
 define SOUND_RATE_8K  =   8000.0 / SAMPLE_RATE
 define SOUND_RATE_12K =  12000.0 / SAMPLE_RATE
 define SOUND_RATE_32K =  32000.0 / SAMPLE_RATE
+
+// -----------------------------------------------------------------------------
+function K32Herz::init(this)
+    this.bass_notes  = {1,1,1.5,2};
+    this.hihat_notes = {6,5,5,5,4,5,5,5}
+end
+
+
+function K32Herz::loop(this , t)
+    t *= SOUND_RATE_32K
+    t *=  0.25
+    bass     = ((((t * this.bass_notes[t>>10&3])*"2235"[ t >> 14 & 3 ]) | t >> 3 ) %128)
+    kick     = ( 3e5 / (t & 4095 ) & 64 )
+    hihat = math::randomf * (( -t >> this.hihat_notes[ (t>>12) % 8]) % 64 )
+    arpeggio = ( ( ( t >> 1 ) * "2235"[t>>14&3] ) % 128 ) / (math::pow(1.0005, t & 4095))
+
+    result = ((bass + kick + hihat) / 1.5 + arpeggio) / 128.0 - 1.0
+    return result
+end
+
 
 function beat_32killohertz_2 t
     t *= SOUND_RATE_32K
@@ -31,39 +52,44 @@ end
 function beat_32killohertz_3 t
     t *= SOUND_RATE_32K
     t *= 0.25 // speed default was /=4
-    bass     = ((((t*{1,1,1.5,2}[t >> 10 & 3 ]) * "2235" [ t >> 14 & 3 ]) | t >> 3 ) % 128)
+    bass     = ((((t*{1,1,1.5,2}[t >> 10 & 3 ]) * "1232" [ t >> 14 & 3 ]) | t >> 3 ) % 128)
     kick     = ( 3e5 / (t & 4095 ) & 64 )
     hihat    = math::randomf * (( -t >> {6,5,5,5,4,5,5,5}[ (t>>12) % 8]) % 64 )
-    arpeggio = ( ( ( t >> 1 ) * "2235"[ t >> 14 & 3] ) % 128 ) / (math::pow 1.0005 t & 4095)
+    arpeggio = ( ( ( t >> 1 ) * "1232"[ t >> 14 & 3] ) % 128 ) / (math::pow 1.0005 t & 4095)
 
     result = ((bass + kick + hihat) / 1.5 + arpeggio) / 128.0 - 1.0
     return result
 end
 
+// -----------------------------------------------------------------------------
+// I changed it to Class because the Vectors are created SAMPLE_RATE per sec!
+// this it very stupid :P - it did run but why doing this it's only a hardcode gc test
 
-global d // <<FIXME bytecode need this
-function strato(t)
-    // FIXME bytecode does not like inline global definition: global d
+function Strato::init(this)
+    this.d = {}->fill(12288, 0);
+    this.chords = {{0,3,7,12}, {0,5,9,12}, {3,7,12,15}, {-3,4,7,9}}
+    this.bass_notes = {3, 8, 6, 0}
+end
+
+// and it's better to understand :
+function Strato::loop(this,t)
     t *= SOUND_RATE_32K
-    if (d == 0) d = {}->fill(12288, 0);;
-
     X = t / math::pow(2, 17)
     X_frac = X - math::floor(X)
 
     // melody
-    chords = {{0,3,7,12}, {0,5,9,12}, {3,7,12,15}, {-3,4,7,9}}
-    row = chords[t>>17&3]
+    row = this.chords[t>>17&3]
     note = row[t>>13&3]
 
-    x = math::atan(X_frac * math::tan(math::pi * X + math::asin(math::sin((t / 25.0 + math::sin(t / 1024.0) / 2.0) \
-        * math::pow(2, (note / 12.0)))))) + d->shift()
+    x = math::atan(X_frac * math::tan(math::pi * X + \
+        math::asin(math::sin((t / 25.0 + math::sin(t / 1024.0) / 2.0) \
+        * math::pow(2, (note / 12.0)))))) + this.d->shift()
 
-    d->push(x / 2.0 * (1.5 - X_frac))
+    this.d->push(x / 2.0 * (1.5 - X_frac))
 
     // Bass / Kick-Drum
     kick_shift = 14 - (t>>13&3 ^ t>>14&7 ^ t>>15&3) % 3 - 2 * !(~t>>14&7)
     kick_mod = t % math::pow(2, kick_shift)
-//     kick = math::sin(1e3 / math::pow(kick_mod, (0.5 - X_frac / 2.0)))
     kick = math::sin(1e3 / (math::pow(kick_mod, (0.5 - X_frac / 2.0)) + 1e-9))
 
     // Snare / Hi-Hat Noise
@@ -71,33 +97,18 @@ function strato(t)
     hat = hat_gate * (~t>>9&7) * math::sin(math::pow((t / 2.0 | t>>16&7), 3)) / 8.0
 
     // Sub-Bass / Square-Pulse
-    bass_notes = {3, 8, 6, 0}
-    bass_note = bass_notes[t>>17&3]
-
+    bass_note = this.bass_notes[t>>17&3]
     bass = (t / 120.0 / math::pi * math::pow(2, (bass_note / 12.0)) & 1) * (t>>13&1)
 
     return (x + kick + hat + bass) / 4.0
 end
+// -----------------------------------------------------------------------------
+function other1(t)
+    t = int::cast (t * SOUND_RATE_12K)
+    return (((t & t ^ t >> 6 | t * 3) - t  ) & 255) / 255.0
 
-
-
-function stratoX(t)
-    // NOT sure what failed here:
-    global d
-//     t *= SOUND_RATE_32K
-    if (d==0) d = {}->fill(12288, 0);;
-
-    return t ? 0 :  \
-        X = t / math::pow(2, 17), \
-        x = math::atan(X % 1 * math::tan(math::pi * X + math::asin(math::sin((t / 25 + math::sin(t / 1024) / 2) \
-        * math::pow(2, ({{0,3,7,12},{0,5,9,12},{3,7,12,15},{-3,4,7,9}}[t>>17&3][t>>13&3] / 12)))))) + d->shift(), \
-        d->push( \
-            x / 2 * (1.5 - X % 1) \
-        ), \
-        (x + math::sin(1e3 / math::pow(t % math::pow(2, (14 - (t>>13&3 ^ t>>14&7 ^ t>>15&3) % 3 - 2 * !(~t>>14&7))), (0.5 - X % 1 / 2))) \
-        + ((t>>12&3) == (t>>15&3 ^ t>>13&3)) * (~t>>9&7) * math::sin(math::pow((t / 2 | t>>16&7), 3)) / 8 \
-        + (t / 120 / math::pi * math::pow(2, ({3,8,6,0}[t>>17&3] / 12)) & 1) * (t>>13&1)) / 4
 end
+// -----------------------------------------------------------------------------
 
 
 // laser:   = ( 3e7 / (t & 4095 ) & 64 )
@@ -106,11 +117,24 @@ end
 Audio  = MiniAudioCallback::new(SAMPLE_RATE, 1, 2048)
 Audio.vol = 0.75
 
+song = 0
+
+strato = Object::new(); strato->setClassName("Strato"); strato->init();
+k32 = Object::new(); k32->setClassName("K32Herz");k32->init();
+
+print "current song = " song "use 't = 0;song = 1' to play the other (or more maybe later:P)"
+
 t = 0
-while true //core::breath
+while core::breath
+
     forRange i Audio->getAvail
-//         value = beat_32killohertz_3(t)  * Audio.vol
-        value = strato(t)  * Audio.vol
+        value = 0.0
+
+        if (song == 0) value += strato->loop(t) * Audio.vol
+        elif (song == 1) value += k32->loop(t) * Audio.vol
+        else value += other1(t)  * Audio.vol
+        end
+
         Audio->set i value
         t++
     end

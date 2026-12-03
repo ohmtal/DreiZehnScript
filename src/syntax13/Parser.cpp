@@ -279,7 +279,7 @@ namespace DreiZehn {
                  return nullptr;
                  // break;
              }
-             else if (peek().mType == TokenType::LSquare) {
+             else if (!peek().mLeadingSpace && peek().mType == TokenType::LSquare) {
                  advance(); // eat '['
                  std::unique_ptr<Expression> indexExpr = parseMath();
 

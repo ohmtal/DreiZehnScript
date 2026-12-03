@@ -1158,6 +1158,17 @@ be aligned than !
 
 Next time i need to change alignment again i guess ;)
     
+- [ ] bytecode: bytebeat strato does not work with :
+    - because of inline `global d`
+    - CRITICAL: eat memory like hell!! 
+    
+- [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
+    - My ElfScript tuple works perfect :) `[ %a , %b] = [10,20]; print(%a,%b);[%a,%b]=[%b,%a];print(%a,%b);`
+    - But the arrays are bad ;)
+    
+- [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
+    - this is implemented in T3D as "codelet" 
+    
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 
 

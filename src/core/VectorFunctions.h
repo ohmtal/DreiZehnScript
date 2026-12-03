@@ -42,6 +42,7 @@ namespace DreiZehn {
     private:
         inline static ValueObjectProperty mPushProp;
         inline static ValueObjectProperty mPopProp;
+        inline static ValueObjectProperty mShiftProp;
         inline static ValueObjectProperty mSizeProp;
         inline static ValueObjectProperty mGetProp;
         inline static ValueObjectProperty mAtProp;

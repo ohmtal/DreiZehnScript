@@ -50,6 +50,8 @@ namespace DreiZehn {
             mAtProp    = ValueObjectProperty("at", 1,1,   "get a value at index. @param index", TypeVectorObject);
             mSetProp   = ValueObjectProperty("set", 2,2,  "set a value at index. @param index, @param Value", TypeVectorObject);
             mFrontProp   = ValueObjectProperty("front", 0,0,  "get the first value", TypeVectorObject);
+            mShiftProp  = ValueObjectProperty("shift", 0,0,  "get the first value and remove it", TypeVectorObject);
+
             mBackProp   = ValueObjectProperty("back", 0,0,  "get the last value", TypeVectorObject);
             mAppendProp   = ValueObjectProperty("append", 1,256,  "append up to 256 arguments to the end", TypeVectorObject);
 
@@ -239,6 +241,15 @@ namespace DreiZehn {
             else if (methodId == mFrontProp.mSymbolId) {
                 if (!mFrontProp.ValidateArgs(args)) return false;
                 ret = Value(mElements.front());
+                return true;
+            }
+            else if (mShiftProp.matchMethod(methodId, args) == 1) {
+                if (mElements.empty()) {
+                    ret = NumberNullValue;
+                    return true;
+                }
+                ret = Value(mElements.front());
+                mElements.erase(mElements.begin());
                 return true;
             }
             else if (methodId == mBackProp.mSymbolId) {

@@ -101,6 +101,12 @@ namespace DreiZehn {
             ret = Value(std::sin(args[0].getDouble()));
             return true;
         }, "Return sine of value using std::sin");
+        // ---------------------------------------------------------------------
+        RegisterFunction("math::asin", [](ValueSpan args, Value& ret) -> bool {
+            if (args.size() != 1) return false;
+            ret = Value(std::asin(args[0].getDouble()));
+            return true;
+        }, "Return arcus sine of value using std::sin");
 
         // ---------------------------------------------------------------------
         RegisterFunction("math::cos", [](ValueSpan args, Value& ret) -> bool {

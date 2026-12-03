@@ -178,12 +178,18 @@ bool isMathType(const Token& op) {
     ;
 }
 
-
+bool isUnAry(const Token& op) {
+    return op.mType == TokenType::Minus
+    || op.mType == TokenType::Not
+    || op.mType == TokenType::Mul
+    || op.mType == TokenType::BitAnd
+    ;
+}
 
 bool isContinueToken(const Token& op) {
 
     // unary
-    if (op.mType == TokenType::Minus || op.mType == TokenType::Not) {
+    if (isUnAry(op)) {
         return true;
     }
 

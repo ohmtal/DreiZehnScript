@@ -469,10 +469,53 @@ namespace DreiZehn {
         parserFrame.endFunc(funcNameSymbolId);
         return std::make_unique<FnLambdaExpression>(funcNameSymbolId);
     }
+
+    // ----------------------------------------------------------------------------
+    //  --- parseArrayConstructor ---
+    // ----------------------------------------------------------------------------
+    std::unique_ptr<Expression> Parser::parseArrayConstructor(TokenType closing) {
+        advance();
+        std::vector<std::unique_ptr<Expression>> args;
+        while (isContinueToken(peek())) {
+            size_t lastPos = mPos;
+            std::unique_ptr<Expression> expr = parseMath(PRECEDENCE_ASSIGN);
+            if (!expr.get()) {
+                PrintParseWarning("In Array Constructor: Invalid Expression.");
+                advance();
+                continue;
+            }
+            args.push_back(std::move(expr));
+            args.back()->mLineNumber = lineNumber;
+            if (checkCommaContinue()) continue;
+
+            if (lastPos == mPos) {
+                PrintParseError("In Array Constructor - stuck!:");
+                // break;
+                return nullptr;
+            }
+        }
+        if (peek().mType == closing /*TokenType::RCurly*/) {
+            advance();
+            bool allKeyValue = args.size() > 0;
+            for(auto& arg: args) {
+                if (arg->mNodeType != NodeType::KeyValueExpression) {
+                    allKeyValue = false;
+                    break;
+                }
+            }
+
+            // return std::make_unique<ListExpression>(std::move(args), allKeyValue);
+            return parsePostFix(std::make_unique<ListExpression>(std::move(args), allKeyValue));
+        } else {
+            PrintParseError("In Array Constructor missing closing bracket:", tokenTypeToString(closing));
+            return nullptr;
+        }
+        return nullptr;
+    }
     // ----------------------------------------------------------------------------
     //  --- parsePrimary ---
     // ----------------------------------------------------------------------------
-    std::unique_ptr< DreiZehn::Expression > Parser::parsePrimary() {
+    std::unique_ptr< Expression > Parser::parsePrimary() {
         Token t = peek();
         TokenType curType = peek().mType;
 
@@ -516,44 +559,48 @@ namespace DreiZehn {
                 return expr;
             }
 
+            case TokenType::LSquare: {
+                return parseArrayConstructor(TokenType::RSquare);
+            }
             case TokenType::LCurly: {
-                advance();
-                std::vector<std::unique_ptr<Expression>> args;
-                while (isContinueToken(peek())) {
-                    size_t lastPos = mPos;
-                    std::unique_ptr<Expression> expr = parseMath(PRECEDENCE_ASSIGN);
-                    if (!expr.get()) {
-                        PrintParseWarning("In Curly Brackets: Invalid Expression.");
-                        advance();
-                        continue;
-                    }
-                    args.push_back(std::move(expr));
-                    args.back()->mLineNumber = lineNumber;
-                    if (checkCommaContinue()) continue;
-
-                    if (lastPos == mPos) {
-                        PrintParseError("In Curly Brackets:");
-                        // break;
-                        return nullptr;
-                    }
-                }
-                if (peek().mType == TokenType::RCurly) {
-                    advance();
-                    bool allKeyValue = args.size() > 0;
-                    for(auto& arg: args) {
-                        if (arg->mNodeType != NodeType::KeyValueExpression) {
-                            allKeyValue = false;
-                            break;
-                        }
-                    }
-
-                    // return std::make_unique<ListExpression>(std::move(args), allKeyValue);
-                    return parsePostFix(std::make_unique<ListExpression>(std::move(args), allKeyValue));
-                } else {
-                    PrintParseError("Error: Missing closing curly bracket\n");
-                    return nullptr;
-                }
-                return nullptr;
+                return parseArrayConstructor(TokenType::RCurly);
+                // advance();
+                // std::vector<std::unique_ptr<Expression>> args;
+                // while (isContinueToken(peek())) {
+                //     size_t lastPos = mPos;
+                //     std::unique_ptr<Expression> expr = parseMath(PRECEDENCE_ASSIGN);
+                //     if (!expr.get()) {
+                //         PrintParseWarning("In Curly Brackets: Invalid Expression.");
+                //         advance();
+                //         continue;
+                //     }
+                //     args.push_back(std::move(expr));
+                //     args.back()->mLineNumber = lineNumber;
+                //     if (checkCommaContinue()) continue;
+                //
+                //     if (lastPos == mPos) {
+                //         PrintParseError("In Curly Brackets:");
+                //         // break;
+                //         return nullptr;
+                //     }
+                // }
+                // if (peek().mType == TokenType::RCurly) {
+                //     advance();
+                //     bool allKeyValue = args.size() > 0;
+                //     for(auto& arg: args) {
+                //         if (arg->mNodeType != NodeType::KeyValueExpression) {
+                //             allKeyValue = false;
+                //             break;
+                //         }
+                //     }
+                //
+                //     // return std::make_unique<ListExpression>(std::move(args), allKeyValue);
+                //     return parsePostFix(std::make_unique<ListExpression>(std::move(args), allKeyValue));
+                // } else {
+                //     PrintParseError("Error: Missing closing curly bracket\n");
+                //     return nullptr;
+                // }
+                // return nullptr;
             }
 
             case TokenType::Not: {

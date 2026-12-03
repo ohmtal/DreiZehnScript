@@ -80,6 +80,7 @@ private:
     std::unique_ptr<Expression> parsePrimary();
 
     std::unique_ptr<Expression> parseFn();
+    std::unique_ptr<Expression> parseArrayConstructor(TokenType closing);
 
     // -------------------------------------------------------------------------
     std::unique_ptr<Expression> parseMath(int minPrecedence = 0);

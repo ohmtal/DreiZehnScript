@@ -9,26 +9,26 @@ import SDL3
 
 print " StarField 2 (Vector of Vector3) @13 startup...."
 
-global W = 640
-global H = 320
-global maxW = W / 2
-global minW = maxW * -1
-global maxH = H / 2
-global minH = maxH * -1
-global STAR_COUNT  = 4200
--- global STAR_COUNT  = 120
-global START_DIV   = 0.03125
+define W = 640
+define H = 320
+define maxW = W / 2
+define minW = maxW * -1
+define maxH = H / 2
+define minH = maxH * -1
+define STAR_COUNT  = 4200
+define START_DIV   = 0.03125
+define fontScale   = 1.2
+
 global Speed       = 0.2
-global fontScale   = 1.2
--- Objects initialize with 0:
 global Window      = 0
 global Renderer    = 0
 global Event       = 0
 global Points      = 0
+
+define LUT_COUNT    = 10000
 global Lut         = 0
 global LutIndex    = 0
 
-define LUT_COUNT    = 10000
 
 
 doBenchMark = false;
@@ -63,6 +63,7 @@ function Init
         -- print p
     end
 
+    // random lookup tables with lambda fill :)
     LutIndex = 0;
     Lut = Vector::new
     Lut->fill(LUT_COUNT,fn() => Vector3::new(math::random(minW,maxW),math::random(minH, maxH),1.0))

@@ -1185,12 +1185,14 @@ Next time i need to change alignment again i guess ;)
     
 - [X] Segfault: `vec=[10,20,30]; forEach(n,vec) print vec->pop();;`    
     
-- [ ] PointVectors 
+- [X] PointVectors 
     - set accept same type or VectorObject
     - make it a function and also call it on constuctor! 
     - [X] Vector3
-    - [ ] Vector4
-    - [ ] Vector2
+    - [X] Vector4
+    - [X] Vector2
+    
+- [ ] define should be preparsed and run a replace like in ElfScript!
     
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
     

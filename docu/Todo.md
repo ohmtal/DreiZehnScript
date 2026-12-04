@@ -1183,7 +1183,8 @@ Next time i need to change alignment again i guess ;)
     - added fill with Lambda parameter \o/
     - reviewed Vector methods some return (this) now
     
-- [ ] Segfault: `vec=[10,20,30]; forEach(n,vec) print vec->pop();;`    
+- [X] Segfault: `vec=[10,20,30]; forEach(n,vec) print vec->pop();;`    
+    
     
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
     

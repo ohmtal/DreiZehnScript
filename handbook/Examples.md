@@ -1,22 +1,6 @@
-# DreiZehn Script Help
+# Examples
 
-[Syntax Informations](./Syntax.md) 
-
-[Cheat Sheet](./CheatSheet.md) 
-
-[Build in Functions](./BuildIn.md) 
-
-[How to Bind function and objects](./Bindings.md) 
-
-[Examples Folder](../examples) 
-
-[Scripts Folder](../scripts) 
-
----
-
-## Examples
-
-### Hello World
+## Hello World
 ```
 -- -----------------------------------------------------------------------------
 -- DreiZehn Script: examples/helloworld.13
@@ -86,7 +70,7 @@ printraw "\n"
 vec = 0 # release
 ```
 
-### FizzBuzz  
+## FizzBuzz  
 
 ```
 // -----------------------------------------------------------------------------
@@ -178,7 +162,7 @@ fizzObj->run()
 
 ```
 
-### Fibonacci  
+## Fibonacci  
 
 This is not the fastest way to calculate a fibonacci. It shows recursive calls.
 
@@ -235,7 +219,7 @@ print  "No more bottles of beer on the wall, no more bottles of beer." \
        "\nGo to the store and buy some more. 99 bottles of beer on the wall.\n";
 ```
 
-### Array Example
+## Array Example
 
 ```
 -- -----------------------------------------------------------------------------
@@ -271,4 +255,38 @@ a->Tree(0)
 print("\n ----- Nativ Tree -----")
 a->tree()
 
+```
+
+## Vector Example with Lambda
+
+```
+-- -----------------------------------------------------------------------------
+-- DreiZehn Script: examples/vector.13
+-- -----------------------------------------------------------------------------
+print " ----------- Vector -----------"
+print "   ------- basic --------"
+print "empty with curly:" vec = {};
+print "empty with square:" vec = [];
+print "vec push:(1)" vec->push(1);
+print "vec pop (1)" vec->pop();
+print "vec size (0)" vec->size();
+print "fill with 10x10" vec->fill(10,10);
+print "---- \nBAD USAGE: foreach with pop!:"; forEach(n,vec) vec->pop();;print vec "\n----"
+printraw "popall: > "; while(vec->size() > 0) printraw(vec->pop()," ");;print "<"
+print "fill with 3 x Object" vec->fill(3,Object::new);
+print "0==" vec->at(0) "1==" vec->get(1) "2==" vec[2]
+print "invalid with warning==" vec[3]
+print "front:" vec->front() "back:" vec->back()
+print "shift" vec->shift();
+print "set x at 0 is " vec->set(0,"x");
+print "append abc ==" vec->append("a","b","c")
+print "clear=" vec->clear();
+print "   ------- lambda --------"
+print "fill with 3 x randomf: " vec->fill(3,fn()=>math::randomf)
+print "return map *10 as int and assign:" vec = vec->map(fn(value)=>int::cast(value * 10.0))
+print "filter >=5:" vec->filter(fn(value) => value >=5)
+print "find first < 5:" vec->find(fn(value) => value < 5)
+print "are some < 5 ?" vec->some(fn(value) => value < 5)
+print "is every < 10 ?" vec->every(fn(value) => value < 10)
+print "reduce to sum:" vec->reduce(fn(accu,cur) => accu+cur)
 ```

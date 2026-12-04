@@ -20,12 +20,28 @@ namespace DreiZehn {
     inline const int TypeVectorObject =  RegisterUserObjectType("Vector");
 
     struct VectorValueObject : public ValueObject {
+    private:
         ValueVector mElements;
-
+    public:
         VectorValueObject() : ValueObject(TypeVectorObject) {
              mSupportClone = true;
         }
         ~VectorValueObject();
+        // -------------------------------------------------------------------------
+        inline void reserveElements(size_t count) { mElements.reserve(count);}
+        inline bool addElement(const Value& value) {
+            if (value.isObjectPointer()) {
+                if (value.asPointerObject() == this) [[unlikely]] {
+                    // Silent ?! FIXME error?
+                    // env.PrintRuntimeError("Can NOT add myself to me!");
+                    return false;
+                } else {
+                    value.asPointerObject()->setAssigned(true);
+                }
+            }
+            mElements.push_back(value);
+            return true;
+        }
         // -------------------------------------------------------------------------
         static void RegisterSymbols();
         std::string toString() override;
@@ -38,6 +54,8 @@ namespace DreiZehn {
         inline Value* onGetArrayIndexPtr(size_t arrayIndex) override;
         // -------------------------------------------------------------------------
         bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
+        bool onFillMethod(Environment& env, ValueSpan args, Value& ret);
+
 
     private:
         inline static ValueObjectProperty mPushProp;

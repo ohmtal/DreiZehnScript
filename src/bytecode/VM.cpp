@@ -60,14 +60,11 @@ namespace DreiZehn {
     //-----------------------------------------------------------------------------
     Value ConstructVector(Value* values, U32 argCount) {
         VectorValueObject* arr = new VectorValueObject();
-        arr->mElements.reserve(argCount);
+        arr->reserveElements(argCount);
         // for (int i = (int)argCount - 1; i >= 0; i--) {
         for (int i = 0; i < argCount; i++) {
             Value arg = values[i];
-            if (arg.isObjectPointer()) {
-                arg.asPointerObject()->setAssigned(true);
-            }
-            arr->mElements.push_back(arg);
+            arr->addElement(arg);
         }
         return Value(arr);
     }
@@ -1483,12 +1480,19 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         currentIter++;
         if (currentIter < count) {
              PEEK_STACK(0) = Value(currentIter);
-             mLocals[iterSlot] =  *obj->onGetArrayIndexPtr(currentIter);
-             ip = targetIP;
+             Value* curValue = obj->onGetArrayIndexPtr(currentIter);
+             if (curValue) [[likely]] {
+                mLocals[iterSlot] =  *curValue;
+                ip = targetIP;
+            } else {
+                _STK -= 3;
+                DISPATCH();
+            }
         } else {
-            (void) POP_STACK(); // pop object
-            (void) POP_STACK(); // pop index
-            (void) POP_STACK(); // pop limit
+            _STK -= 3;
+            // (void) POP_STACK(); // pop object
+            // (void) POP_STACK(); // pop index
+            // (void) POP_STACK(); // pop limit
         }
         DISPATCH();
     }

@@ -701,7 +701,7 @@ namespace DreiZehn {
                 return nullptr;
             default:
                 #ifdef DREIZEHN_DEBUG
-                    PrintParseWarning("parsePrimary :: Unhandled Token:", tokenTypeToString(curType));
+                    // PrintParseWarning("parsePrimary :: Unhandled Token:", tokenTypeToString(curType));
                 #endif
                 return nullptr;
             break;

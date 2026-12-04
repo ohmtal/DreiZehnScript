@@ -741,14 +741,11 @@ namespace DreiZehn {
             VectorValueObject* arr = new VectorValueObject();
 
             // add args!
+            arr->reserveElements(mArguments.size());
             for (auto& argExpr: mArguments) {
                 if (!argExpr) continue;
                 auto arg = argExpr->evaluate(env);
-
-                if (arg.isObjectPointer()) {
-                    arg.asPointerObject()->setAssigned(true);
-                }
-                arr->mElements.push_back(arg);
+                arr->addElement(arg);
             }
 
             return Value(arr);
@@ -1874,6 +1871,7 @@ namespace DreiZehn {
         Value* iterValPtr = &env.getLocal( mIteratorRegister );
         for (size_t itr = 0; itr < count; itr++) {
             Value* curValue = obj->onGetArrayIndexPtr(itr);
+            if (!curValue) return FlowStatus(FlowSignal::Error);
             *iterValPtr = *curValue;
 
             for (auto& statement : this->mBody) {
@@ -2383,7 +2381,7 @@ namespace DreiZehn {
 
 
         VectorValueObject*  resultObject = new VectorValueObject();
-        resultObject->mElements.reserve(count);
+        resultObject->reserveElements(count);
 
         std::vector<Value*> leftVariablePointers;
         leftVariablePointers.reserve(count);
@@ -2423,9 +2421,7 @@ namespace DreiZehn {
                         val = rVal;
                     }
             }
-            // and again
-            if (val.isObjectPointer())  val.asPointerObject()->setAssigned(true);
-            resultObject->mElements.push_back(val);
+            resultObject->addElement(val);
         }
 
         return Value(resultObject);

@@ -158,7 +158,7 @@ namespace DreiZehn::FunctionMap {
             return false;
         }
         if (outSf->parameterNames.size() < minParams) [[unlikely]] {
-            Tools::errorf("Lambda-Function must have at least %zu parameter(s).\n", minParams);
+            Tools::errorf("Lambda-Function must have at least %zu parameter(s).\n%s\n", minParams, usageMsg);
             return false;
         }
         return true;

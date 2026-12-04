@@ -43,21 +43,21 @@ namespace DreiZehn {
             static bool mSymbolsLoaded = false;
             if (mSymbolsLoaded) return;
             //  ValueObjectProperty(std::string name,  uint32_t minParams, uint32_t maxParams, std::string help)
-            mPushProp  = ValueObjectProperty("push", 1,1, "push a value to the end of the Vector. @param Value", TypeVectorObject);
+            mPushProp  = ValueObjectProperty("push", 1,1, "push a value to the end of the Vector and return the Vector. @param Value", TypeVectorObject);
             mPopProp   = ValueObjectProperty("pop", 0,0,  "pop the last value and return it", TypeVectorObject);
             mSizeProp  = ValueObjectProperty("size", 0,0, "get to size (count)", TypeVectorObject);
             mGetProp   = ValueObjectProperty("get", 1,1,  "get a value at index. @param index", TypeVectorObject);
             mAtProp    = ValueObjectProperty("at", 1,1,   "get a value at index. @param index", TypeVectorObject);
-            mSetProp   = ValueObjectProperty("set", 2,2,  "set a value at index. @param index, @param Value", TypeVectorObject);
+            mSetProp   = ValueObjectProperty("set", 2,2,  "set a value at index. @param index, @param Value and return the Vector if not failed", TypeVectorObject);
             mFrontProp   = ValueObjectProperty("front", 0,0,  "get the first value", TypeVectorObject);
             mShiftProp  = ValueObjectProperty("shift", 0,0,  "get the first value and remove it", TypeVectorObject);
 
             mBackProp   = ValueObjectProperty("back", 0,0,  "get the last value", TypeVectorObject);
-            mAppendProp   = ValueObjectProperty("append", 1,256,  "append up to 256 arguments to the end", TypeVectorObject);
+            mAppendProp   = ValueObjectProperty("append", 1,256,  "append up to 256 arguments to the end and return the Vector", TypeVectorObject);
 
-            mClearProp   = ValueObjectProperty("clear", 0,0,  "clear the list.", TypeVectorObject);
+            mClearProp   = ValueObjectProperty("clear", 0,0,  "clear the list. and return the Vector", TypeVectorObject);
 
-            mFillProp   = ValueObjectProperty("fill", 2,2,  "(count, value )fill the vector with count values and return the vector", TypeVectorObject);
+            mFillProp   = ValueObjectProperty("fill", 2,2,  "(count, value | fn([index],[this]) )fill the vector with count values and return the vector", TypeVectorObject);
 
             mMapProp   = ValueObjectProperty("map", 1,1,
                     " (fn(value, [index], [this]): boolean) return a new Vector object with values modified by the lambda function"
@@ -177,27 +177,99 @@ namespace DreiZehn {
         }
 
         // -------------------------------------------------------------------------
-        bool VectorValueObject::onMethodCall(Environment& env, uint32_t methodId
-                    ,  ValueSpan args, Value& ret)
-        {
+        bool VectorValueObject::onFillMethod(Environment& env, ValueSpan args, Value& ret) {
+            // set GarbageCollection lock/unlock
+            GarbageCollectionLockGuard guard;
 
+            const Value& countValue = args[0];
+            if (!countValue.isNumber()) {
+                Tools::errorf("Usage ->fill count value or lambda");
+                ret = NumberNullValue;
+                return true;
+            }
 
-            if ( methodId == mPushProp.mSymbolId ) {
-                if (!mPushProp.ValidateArgs(args)) return false;
-                if (args[0].isObjectPointer()) {
-                    if (args[0].asPointerObject() == this) {
-                        env.PrintRuntimeError("Can NOT add myself to me!");
+            bool isLambda = false;
+            FunctionMap::ScriptFunction* sf = nullptr;
+
+            const Value& fillValue = args[1];
+
+            ValueObject* cloneParent = nullptr;
+            if (fillValue.isObjectPointer()) {
+                cloneParent = fillValue.asPointerObject();
+                if (cloneParent == this) {
+                    Tools::errorf("Sorry cant fill myself as a clone\n");
+                    ret = NumberNullValue;
+                    return true;
+                }
+                if (!cloneParent->mSupportClone) {
+                    Tools::errorf("Sorry the object %s does not support cloneing!\n"
+                    , cloneParent->mClassName.c_str());
+                    ret = NumberNullValue;
+                    return true;
+                }
+            }
+            else if(fillValue.isFunctionId()) {
+                if (!FunctionMap::ValidateLambda(fillValue, 0, "Usage: ->fill(count,fn([index], [this]))", sf))[[unlikely]]
+                    return false;
+
+                isLambda = true;
+            }
+
+            uint32_t count = countValue.getUInt();
+
+            mElements.clear();
+            mElements.reserve(count);
+            if (cloneParent != nullptr) {
+                ValueObject* clone = nullptr;
+                for (uint32_t i = 0; i < count; i++){
+                    clone = cloneParent->clone();
+                    if (!clone) {
+                        Tools::errorf("Runtime Error: fill Vector: Cloning of %s failed!"
+                        , cloneParent->mClassName.c_str());
                         ret = NumberNullValue;
                         return false;
                     }
-                    args[0].asPointerObject()->setAssigned(true);
+
+                    addElement(clone);
+                    // mElements.push_back(clone);
+                    // clone->setAssigned(true);
                 }
-                mElements.push_back(args[0]);
-                ret = Value(args[0]);
+            }
+            else if (isLambda && sf) {
+                U32 paramCount = sf->parameterNames.size();
+                GarbageCollectionLockGuard guard;
+                ValueVector p(paramCount);
+                for (uint32_t i = 0; i < count; i++){
+                    if (paramCount > 0 ) {
+                        p[0] = Value(static_cast<U32>(i));
+                        if (paramCount > 1) {
+                            p[1] = Value(this);
+                        }
+                    }
+                    addElement( FunctionMap::CallScriptFunction(env,sf,p));
+                }
+            }
+            else {
+                for (uint32_t i = 0; i < count; i++){
+                    mElements.push_back(fillValue);
+                }
+            }
+
+            ret = Value(this);
+            return true;
+
+        }
+
+        // -------------------------------------------------------------------------
+        bool VectorValueObject::onMethodCall(Environment& env, uint32_t methodId
+                    ,  ValueSpan args, Value& ret)
+        {
+            if ( mPushProp.matchMethod(methodId, args)) {
+                if (!addElement(args[0])) return false;
+                ret= Value(this);
                 return true;
             }
-            else if (methodId == mPopProp.mSymbolId) {
-                if (!mPopProp.ValidateArgs(args)) return false;
+            else if (mPopProp.matchMethod(methodId,args)) {
                 if (mElements.size() > 0) {
                     ret = Value(mElements.back());
                     if (ret.isObjectPointer()) ret.asPointerObject()->setAssigned(false);
@@ -207,8 +279,7 @@ namespace DreiZehn {
                 }
                 return true;
             }
-            else if (methodId == mSizeProp.mSymbolId) {
-                if (!mSizeProp.ValidateArgs(args)) return false;
+            else if (mSizeProp.matchMethod(methodId, args)) {
                 ret = Value(static_cast<int>(mElements.size()));
                 return true;
             }
@@ -219,24 +290,23 @@ namespace DreiZehn {
                 }
                 return true;
             }
-            else if (methodId == mSetProp.mSymbolId)  {
-                if (!mSetProp.ValidateArgs(args)) return false;
+            else if (mSetProp.matchMethod(methodId,args))  {
                 // slowdown a bit but need it for GarbageCollection
                 Value pre = mElements[args[0].getInt()];
                 if (pre.isObjectPointer()) pre.asPointerObject()->setAssigned(false);
                 mElements[args[0].getInt()] = args[1];
-                ret =  args[1];
+                const Value& newValue =  args[1];
 
-                if (ret.isObjectPointer()) {
-                    if (ret.asPointerObject() == this) {
+                if (newValue.isObjectPointer()) {
+                    if (newValue.asPointerObject() == this) {
                         env.PrintRuntimeError("Can NOT add myself to me!");
                         ret = NumberNullValue;
                         return false;
                     }
-                    ret.asPointerObject()->setAssigned(true);
+                    newValue.asPointerObject()->setAssigned(true);
                 }
+                ret = Value(this);
                 return true;
-
             }
             else if (methodId == mFrontProp.mSymbolId) {
                 if (!mFrontProp.ValidateArgs(args)) return false;
@@ -252,77 +322,24 @@ namespace DreiZehn {
                 mElements.erase(mElements.begin());
                 return true;
             }
-            else if (methodId == mBackProp.mSymbolId) {
-                if (!mBackProp.ValidateArgs(args)) return false;
+            else if (mBackProp.matchMethod(methodId,args)) {
                 ret = Value(mElements.back());
                 return true;
             }
-            else if (methodId == mAppendProp.mSymbolId) {
-                if (!mAppendProp.ValidateArgs(args)) return false;
+            else if (mAppendProp.matchMethod(methodId,args)) {
                 for (auto& arg: args) {
                     this->mElements.push_back(arg);
                 }
-                ret = Value(1);
+                ret = Value(this);
                 return true;
             }
-            else if (methodId == mClearProp.mSymbolId) {
-                if (!mClearProp.ValidateArgs(args)) return false;
+            else if (mClearProp.matchMethod(methodId,args)) {
                 this->mElements.clear();
-                ret = Value(1);
+                ret = Value(this);
                 return true;
             }
             else if (mFillProp.matchMethod(methodId, args) == 1) {
-
-                // set GarbageCollection lock/unlock
-                GarbageCollectionLockGuard guard;
-
-                if (!args[0].isNumber()) {
-                    Tools::errorf("Usage ->fill count value");
-                    ret = NumberNullValue;
-                    return true;
-                }
-                ValueObject* cloneParent = nullptr;
-                if (args[1].isObjectPointer()) {
-                    cloneParent = args[1].asPointerObject();
-                    if (cloneParent == this) {
-                        Tools::errorf("Sorry cant fill myself as a clone\n");
-                        ret = NumberNullValue;
-                        return true;
-                    }
-                    if (!cloneParent->mSupportClone) {
-                        Tools::errorf("Sorry the object %s does not support cloneing!\n"
-                            , cloneParent->mClassName.c_str());
-                        ret = NumberNullValue;
-                        return true;
-                    }
-                }
-
-                uint32_t count = args[0].getUInt();
-
-                mElements.clear();
-                mElements.reserve(count);
-                if (cloneParent != nullptr) {
-                    ValueObject* clone = nullptr;
-                    for (uint32_t i = 0; i < count; i++){
-                        clone = cloneParent->clone();
-                        if (!clone) {
-                            Tools::errorf("Runtime Error: fill Vector: Cloning of %s failed!"
-                                , cloneParent->mClassName.c_str());
-                            ret = NumberNullValue;
-                            return false;
-                        }
-
-                        mElements.push_back(clone);
-                        clone->setAssigned(true);
-                    }
-                } else {
-                    for (uint32_t i = 0; i < count; i++){
-                        mElements.push_back(args[1]);
-                    }
-                }
-
-                ret = Value(this);
-                return true;
+                return onFillMethod(env,args,ret);
             }
             else if (mMapProp.matchMethod(methodId, args) == 1) {
                 FunctionMap::ScriptFunction* sf = nullptr;
@@ -430,11 +447,12 @@ namespace DreiZehn {
             ret = Value(arr);
 
             // add args!
-            for (auto& arg: args) {
-                if (arg.isObjectPointer()) {
-                    arg.asPointerObject()->setAssigned(true);
+            size_t count = args.size();
+            if (count > 0) {
+                arr->reserveElements(count);
+                for (auto& arg: args) {
+                    arr->addElement(arg);
                 }
-                arr->mElements.push_back(arg);
             }
             return true;
         }, "Return a new Vector Object. Optional fill with the given values.");

@@ -1174,7 +1174,16 @@ Next time i need to change alignment again i guess ;)
     - the beats sounds different => like melody is shifted backward! - i changed the vector constuctor!
         - lol yes constuctor is reversed!
     
-- [X] added also `[]` as array constructor in parser    
+- [X] added also `[]` as array constructor in parser 
+
+- [X] VectorObject: 
+    - set mElements private    
+    - added reserveElements 
+    - added addElement with gc assignment
+    - added fill with Lambda parameter \o/
+    - reviewed Vector methods some return (this) now
+    
+- [ ] Segfault: `vec=[10,20,30]; forEach(n,vec) print vec->pop();;`    
     
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
     
@@ -1183,10 +1192,10 @@ Next time i need to change alignment again i guess ;)
    
     - [X] Interpreter: save results/var into lists and build the new tuple 
         finally return a new vector object with the result \o/
-        - tested: `[ a , b ] = 10`
-        - tested: `a=5;b=10;[ a , b ] = [ b , a ]`
-        - tested: `v=[10,20];[ v[1] , v[0] ] = v`
-        - tested: `v=[10,20];[ v->at(1) , v->at(0) ] = v`
+        - tested: `[ a , b ] = 10; print a,b`
+        - tested: `a=5;b=10;[ a , b ] = [ b , a ]; print a,b`
+        - tested: `v=[10,20];[ v[1] , v[0] ] = v; print v`
+        - tested: `v=[33,99];[ v->at(1) , v->at(0) ] = v; print v`
         
     - [ ] ByteCode
 

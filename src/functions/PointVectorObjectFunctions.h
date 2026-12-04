@@ -120,6 +120,31 @@ namespace DreiZehn {
         }
 
         // -------------------------------------------------------------------------
+        inline bool set( ValueSpan args, Value& ret) {
+            ret = Value(this);
+            if (args.size() == 1 && args[0].isObjectPointer()){
+                ValueObject* obj = args[0].asPointerObject();
+                if (obj->mType == TypeVector3Object) [[likely]] {
+                    mVec = static_cast<Vector3Object*>(obj)->mVec;
+                    return true;
+                } else if (obj->mType == TypeVectorObject) {
+                    VectorValueObject* vec = static_cast<VectorValueObject*>(obj);
+                    const  ValueVector& elements = vec->getElements();
+                    size_t vecSize = elements.size();
+                    if (vecSize > 0 ) mVec.x = elements[0].getDouble();
+                    if (vecSize > 1 ) mVec.y = elements[1].getDouble();
+                    if (vecSize > 2 ) mVec.z = elements[2].getDouble();
+                    return true;
+                }
+                return false;
+            }
+
+            if (args.size() > 0 ) mVec.x = args[0].getDouble();
+            if (args.size() > 1 ) mVec.y = args[1].getDouble();
+            if (args.size() > 2 ) mVec.z = args[2].getDouble();
+            return true;
+        }
+        // -------------------------------------------------------------------------
         inline bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override {
 
             if (mToStringProp.matchMethod( methodId , args) == 1) {
@@ -127,11 +152,7 @@ namespace DreiZehn {
                 return true;
             }
             else if (mSetProp.matchMethod( methodId , args) == 1) {
-                if (args.size() > 0 ) mVec.x = args[0].getDouble();
-                if (args.size() > 1 ) mVec.y = args[1].getDouble();
-                if (args.size() > 2 ) mVec.z = args[2].getDouble();
-                ret = Value(1);
-                return true;
+                return this->set(args,ret);
             }
 
             return ValueObject::onMethodCall(env,methodId, args, ret);
@@ -187,6 +208,30 @@ namespace DreiZehn {
 
             return  ValueObject::onGetFieldPtr(fieldSymbolId);
         }
+
+        inline bool set( ValueSpan args, Value& ret) {
+            ret = Value(this);
+            if (args.size() == 1 && args[0].isObjectPointer()){
+                ValueObject* obj = args[0].asPointerObject();
+                if (obj->mType == TypeVector2Object) [[likely]] {
+                    mVec = static_cast<Vector2Object*>(obj)->mVec;
+                    return true;
+                } else if (obj->mType == TypeVectorObject) {
+                    VectorValueObject* vec = static_cast<VectorValueObject*>(obj);
+                    const  ValueVector& elements = vec->getElements();
+                    size_t vecSize = elements.size();
+                    if (vecSize > 0 ) mVec.x = elements[0].getDouble();
+                    if (vecSize > 1 ) mVec.y = elements[1].getDouble();
+                    return true;
+                }
+                return false;
+            }
+
+            if (args.size() > 0 ) mVec.x = args[0].getDouble();
+            if (args.size() > 1 ) mVec.y = args[1].getDouble();
+            return true;
+        }
+
         // -------------------------------------------------------------------------
         inline bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override {
 
@@ -195,10 +240,7 @@ namespace DreiZehn {
                 return true;
             }
             else if (mSetProp.matchMethod( methodId , args) == 1) {
-                if (args.size() > 0 ) mVec.x = args[0].getDouble();
-                if (args.size() > 1 ) mVec.y = args[1].getDouble();
-                ret = Value(1);
-                return true;
+                return this->set(args,ret);
             }
 
             return ValueObject::onMethodCall(env, methodId, args, ret);
@@ -264,6 +306,34 @@ namespace DreiZehn {
             return  ValueObject::onGetFieldPtr(fieldSymbolId);
         }
         // -------------------------------------------------------------------------
+        inline bool set( ValueSpan args, Value& ret) {
+            ret = Value(this);
+            if (args.size() == 1 && args[0].isObjectPointer()){
+                ValueObject* obj = args[0].asPointerObject();
+                if (obj->mType == TypeVector4Object) [[likely]] {
+                    mVec = static_cast<Vector4Object*>(obj)->mVec;
+                    return true;
+                } else if (obj->mType == TypeVectorObject) {
+                    VectorValueObject* vec = static_cast<VectorValueObject*>(obj);
+                    const  ValueVector& elements = vec->getElements();
+                    size_t vecSize = elements.size();
+                    if (vecSize > 0 ) mVec.x = elements[0].getDouble();
+                    if (vecSize > 1 ) mVec.y = elements[1].getDouble();
+                    if (vecSize > 2 ) mVec.z = elements[2].getDouble();
+                    if (vecSize > 3 ) mVec.w = elements[3].getDouble();
+                    return true;
+                }
+                return false;
+            }
+
+            if (args.size() > 0 ) mVec.x = args[0].getDouble();
+            if (args.size() > 1 ) mVec.y = args[1].getDouble();
+            if (args.size() > 2 ) mVec.z = args[2].getDouble();
+            if (args.size() > 3 ) mVec.w = args[3].getDouble();
+            return true;
+        }
+
+        // -------------------------------------------------------------------------
         inline bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override {
 
             if (mToStringProp.matchMethod( methodId , args) == 1) {
@@ -271,12 +341,7 @@ namespace DreiZehn {
                 return true;
             }
             else if (mSetProp.matchMethod( methodId , args) == 1) {
-                if (args.size() > 0 ) mVec.x = args[0].getDouble();
-                if (args.size() > 1 ) mVec.y = args[1].getDouble();
-                if (args.size() > 2 ) mVec.z = args[2].getDouble();
-                if (args.size() > 2 ) mVec.w = args[3].getDouble();
-                ret = Value(1);
-                return true;
+                return this->set(args,ret);
             }
 
             return ValueObject::onMethodCall(env,methodId, args, ret);
@@ -296,28 +361,19 @@ namespace DreiZehn {
 
         RegisterFunction("Vector3::new", [](ValueSpan args, Value& ret) -> bool {
             Vector3Object* v = new Vector3Object();
-            if (args.size() > 0 ) v->mVec.x = args[0].getDouble();
-            if (args.size() > 1 ) v->mVec.y = args[1].getDouble();
-            if (args.size() > 2 ) v->mVec.z = args[2].getDouble();
-            ret = Value(v);
+            v->set(args,ret);
             return true;
         }, "Return a new Vector3 (3D floating point) Object. Optional x,y,z");
 
         RegisterFunction("Vector2::new", [](ValueSpan args, Value& ret) -> bool {
             Vector2Object* v = new Vector2Object();
-            if (args.size() > 0 ) v->mVec.x = args[0].getDouble();
-            if (args.size() > 1 ) v->mVec.y = args[1].getDouble();
-            ret = Value(v);
+            v->set(args,ret);
             return true;
         }, "Return a new Vector2 (2D floating point) Object. Optional x,y");
 
         RegisterFunction("Vector4::new", [](ValueSpan args, Value& ret) -> bool {
             Vector4Object* v = new Vector4Object();
-            if (args.size() > 0 ) v->mVec.x = args[0].getDouble();
-            if (args.size() > 1 ) v->mVec.y = args[1].getDouble();
-            if (args.size() > 2 ) v->mVec.z = args[2].getDouble();
-            if (args.size() > 3 ) v->mVec.w = args[3].getDouble();
-            ret = Value(v);
+            v->set(args,ret);
             return true;
         }, "Return a new Vector4 (4D floating point) Object. Optional x,y,z,w");
 

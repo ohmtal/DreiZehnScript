@@ -1,0 +1,18 @@
+
+print "--- Vector3 ---"
+p = Vector3::new([3,2,1]);
+p2=Vector3::new(p); print p2
+p->set [1,2,3]; print p;
+p2->set p; print p2
+
+print "--- Vector2 ---"
+p = Vector2::new([2,1]);
+p2=Vector2::new(p); print p2
+p->set [1,2,3]; print p;
+p2->set p; print p2
+
+print "--- Vector4 ---"
+p = Vector4::new([4,3,2,1]);
+p2=Vector4::new(p); print p2
+p->set [1,2,3,4]; print p;
+p2->set p; print p2

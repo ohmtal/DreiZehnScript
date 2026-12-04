@@ -1185,6 +1185,12 @@ Next time i need to change alignment again i guess ;)
     
 - [X] Segfault: `vec=[10,20,30]; forEach(n,vec) print vec->pop();;`    
     
+- [ ] PointVectors 
+    - set accept same type or VectorObject
+    - make it a function and also call it on constuctor! 
+    - [X] Vector3
+    - [ ] Vector4
+    - [ ] Vector2
     
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
     
@@ -1197,6 +1203,7 @@ Next time i need to change alignment again i guess ;)
         - tested: `a=5;b=10;[ a , b ] = [ b , a ]; print a,b`
         - tested: `v=[10,20];[ v[1] , v[0] ] = v; print v`
         - tested: `v=[33,99];[ v->at(1) , v->at(0) ] = v; print v`
+        
         
     - [ ] ByteCode
 
@@ -1246,25 +1253,6 @@ Next time i need to change alignment again i guess ;)
 - [ ] from hex: int::cast "0x37" ==> 7 , note: float::cast works but depends on compiler! 
 
 ## maybe:
-- tupple assign `a,b = {10,20}` the parser will kill me *lol*
-
-- Lambda with .map and like =>??  or c++ like with ->
-    - i use => for key value definition but can be also used for this when it 
-        detects a paren
-    - it have no extra local variables and use it's context. 
-    - example `fooFunc = () => print Hello World` 
-    - i would like: `lam
-    
-- [ ] lambda Variables as pointer: `r = &math::randomf` `*r` would call math::randomf :)
-this should be also work with Script function calls. 
-
-    -  ScriptFunction Lambda << would say NO.
-        - need to define FunctionDefineStartNode as expression 
-        - return the pointer in evalute and compile 
-        - but how to call ?! this would be at runtime bad idea for performance OR add it as
-        lambda token. 
-    
-    
 -  Array: compileAssignment still uses SymbolTable::insert! - not sure how to change
 - [X] Handbook: CheatSheet for basic syntax and functions.
 - [~] while `foo = "abc"; print foo[2]` is working foo[2] = "a" is not. 

@@ -12,3 +12,7 @@ print "some passed:" {10,11,12,20,30}->some(fn(a) => a>10 and a < 20 ) == 1
 print "every passed:" {10,11,12,20,30}->every(fn(a) => a > 0 ) == 1
 
 print "Random gen with fill:" (v = {}->fill(10, fn(i)=>math::random( i, i + 2)),v);
+
+// testing globals
+global minW = - 200; global maxW = 200; getPos = fn() =>  math::random minW maxW
+print getPos();

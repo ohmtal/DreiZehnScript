@@ -25,6 +25,11 @@ global Window      = 0
 global Renderer    = 0
 global Event       = 0
 global Points      = 0
+global Lut         = 0
+global LutIndex    = 0
+
+define LUT_COUNT    = 10000
+
 
 doBenchMark = false;
 forEach arg sys::args
@@ -57,6 +62,11 @@ function Init
         p.z =  math::randomf
         -- print p
     end
+
+    LutIndex = 0;
+    Lut = Vector::new
+    Lut->fill(LUT_COUNT,fn() => Vector3::new(math::random(minW,maxW),math::random(minH, maxH),1.0))
+
     return true
 end
 
@@ -122,9 +132,27 @@ if Init
 
 
             if (p.z < 0.0) || (screenX < 0.0) || (screenX > W) || (screenY < 0.0)  || (screenY > H)
-                p.x = math::random minW maxW
-                p.y = math::random minH maxH
-                p.z = 1.0
+
+                // method call (about the same speed):
+                // p->set(math::random(minW maxW),math::random(minW maxW),1.0)
+                //
+                // slower:
+                // [p.x,p.y,p.z] = [math::random(minW maxW),math::random(minW maxW),1.0]
+                //  1. it construct an Vector for the right side.
+                //  2. it prefetch all data and variables and put it safety into the left
+                // -- thats elegant but slower --
+
+//                 p.x = math::random minW maxW
+//                 p.y = math::random minH maxH
+//                 p.z = 1.0
+
+                // mhh not faster ?! so my function call random is on lightspeed :P
+                p->set(Lut[LutIndex]);
+                LutIndex++;
+                if (LutIndex >= LUT_COUNT)
+                    // print "reset lut";
+                    LutIndex = 0
+                end
 
                 screenX = W + p.x
                 screenY = H + p.y

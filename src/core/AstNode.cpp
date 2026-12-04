@@ -49,7 +49,18 @@ namespace DreiZehn {
         );
         env.setFatalError(true);
     }
+    void PrintAstRuntimeWarning(Environment& env, const ASTNode* node,  const std::string& p1,
+                              const std::string& p2 = "", const std::string& p3 = ""){
 
+        if (!node) return;
+        Tools::warnf("Runtime Warning %s LINE:[%u]\n\tMessage: %s %s %s\n"
+        , NodeTypeToString(node->mNodeType)
+        , node->mLineNumber
+        , p1.c_str()
+        , p2.c_str()
+        , p3.c_str()
+        );
+    }
 
     // -------------------------------------------------------------------------
     bool Expression::compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
@@ -61,10 +72,6 @@ namespace DreiZehn {
         return false;
     }
 
-    // -------------------------------------------------------------------------
-    // i need this for variable lookup not found warning
-    // to not show up when it's an assign
-    bool AssignActive = false;
     // -------------------------------------------------------------------------
 
     bool opDupOptimize(BytecodeChunk& chunk, const U32 constIdx) {
@@ -1236,9 +1243,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     Value AssignStatement::evaluate(Environment& env) {
 
-        AssignActive = true;
         Value * valPtr = mVarExpr->evaluatePtr(env);
-        AssignActive = false;
 
         if ( !valPtr  ) {
             PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
@@ -2353,28 +2358,77 @@ namespace DreiZehn {
     // --------------------------------------------------------------------------------------------------
     // TupleAssignStatement
     // --------------------------------------------------------------------------------------------------
-
     Value TupleAssignStatement::evaluate(Environment& env) {
-        PrintAstRuntimeError(env,this,"You finnaly got the parser running for TupleAssignStatement!!!!");
-        return NumberNullValue;
-        // AssignActive = true;
-        // Value * valPtr = mVarExpr->evaluatePtr(env);
-        // AssignActive = false;
-        //
-        // if ( !valPtr  ) {
-        //     PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
-        //     return NumberNullValue;
-        // }
-        //
-        // // since i set it with pointer i need to check assignment here !!!!!!
-        // Value& pre = *valPtr;
-        // Value post = this->mRhs->evaluate(env);
-        // if (pre.isObjectPointer())  pre.asPointerObject()->setAssigned(false);
-        // if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
-        //
-        // *valPtr = post;
-        //
-        // return *valPtr;
+        if (!mRhs.get()) {
+            PrintAstRuntimeError(env,this,"Invalid Right Side!");
+            return NumberNullValue;
+        }
+
+        const size_t count = mVarExprList.size();
+        Value assignValue = this->mRhs->evaluate(env);
+        const bool isObject = assignValue.isObjectPointer();
+        ValueVector rValueShadowList;
+        if (isObject) {
+            rValueShadowList.reserve(count);
+            for (size_t i = 0; i < count; i++) {
+                Value* r = assignValue.asPointerObject()->onGetArrayIndexPtr(i);
+                if (!r) {
+                    PrintAstRuntimeWarning(env,this,"Tuple variable has no assigned value - set to NaN. at index:", std::to_string(i));
+                    rValueShadowList.push_back(NaNValue);
+                } else {
+                    rValueShadowList.push_back(*r);
+                }
+            }
+        }
+
+
+        VectorValueObject*  resultObject = new VectorValueObject();
+        resultObject->mElements.reserve(count);
+
+        std::vector<Value*> leftVariablePointers;
+        leftVariablePointers.reserve(count);
+
+        for (size_t i = 0; i < count; i++)
+        {
+            if (!mVarExprList[i].get()) {
+                PrintAstRuntimeError(env,this,"Invalid Assign Variable!");
+                return NumberNullValue;
+            }
+            Value* valPtr =  mVarExprList[i].get()->evaluatePtr(env);
+            if ( !valPtr  ) {
+                PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
+                return NumberNullValue;
+            }
+            leftVariablePointers.push_back(valPtr);
+        }
+
+        for (size_t i = 0; i < count; i++)
+        {
+            Value& val = *leftVariablePointers[i];
+            // when it's not a object it a single value!
+            if (!isObject) {
+                if (i == 0) {
+                    if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                    val = assignValue;
+                } else {
+                    PrintAstRuntimeWarning(env,this,"Tuple variable has no assigned value - set to NaN. at index:", std::to_string(i));
+                    if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                    val = NaNValue;
+                }
+            } else {
+                    const Value& rVal= rValueShadowList[i];
+                    if (rVal != val) { // no need to change anything.
+                        if (rVal.isObjectPointer())  rVal.asPointerObject()->setAssigned(true);
+                        if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                        val = rVal;
+                    }
+            }
+            // and again
+            if (val.isObjectPointer())  val.asPointerObject()->setAssigned(true);
+            resultObject->mElements.push_back(val);
+        }
+
+        return Value(resultObject);
 
     }
     bool TupleAssignStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {

@@ -181,8 +181,8 @@ bool isMathType(const Token& op) {
 bool isUnAry(const Token& op) {
     return op.mType == TokenType::Minus
     || op.mType == TokenType::Not
-    || op.mType == TokenType::Mul
-    || op.mType == TokenType::BitAnd
+    // || op.mType == TokenType::Mul        NOT! use paren or i need to fix the ::Mul parser
+    // || op.mType == TokenType::BitAnd     NOT!
     ;
 }
 

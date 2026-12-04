@@ -1173,13 +1173,25 @@ Next time i need to change alignment again i guess ;)
 - [X] ByteCode again: 
     - the beats sounds different => like melody is shifted backward! - i changed the vector constuctor!
         - lol yes constuctor is reversed!
-        
+    
+- [X] added also `[]` as array constructor in parser    
+    
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
-    - My ElfScript tuple works perfect :) `[ %a , %b] = [10,20]; print(%a,%b);[%a,%b]=[%b,%a];print(%a,%b);`
-    - But the arrays are bad ;)
+    
+    - [X] Parser : new lookAhead and PacMan ;) start with array constructor and 
+        change to TuppleAssign when lookAhead match
+   
+    - [X] Interpreter: save results/var into lists and build the new tuple 
+        finally return a new vector object with the result \o/
+        - tested: `[ a , b ] = 10`
+        - tested: `a=5;b=10;[ a , b ] = [ b , a ]`
+        - tested: `v=[10,20];[ v[1] , v[0] ] = v`
+        - tested: `v=[10,20];[ v->at(1) , v->at(0) ] = v`
+        
+    - [ ] ByteCode
+
     
 - [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
-    - this is implemented in T3D as "codelet" 
     
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 

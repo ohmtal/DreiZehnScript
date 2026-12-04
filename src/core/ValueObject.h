@@ -113,7 +113,6 @@ struct ValueObject {
     // garbage collection control
     inline void setAssigned(bool v) {
         mAssigned += v ? 1 : -1;
-
     }
 
     virtual void Dump();

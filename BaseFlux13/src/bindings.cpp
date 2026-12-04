@@ -103,17 +103,18 @@ VectorValueObject* GetVectorObject(const Value& value, size_t minSize ){
         || value.asPointerObject()->mType != TypeVectorObject)
     return nullptr;
     VectorValueObject* result = static_cast<VectorValueObject*> (value.asPointerObject());
-    if (result->mElements.size() < minSize) return nullptr;
+    if (result->elementSize() < minSize) return nullptr;
     return result;
 }
 // -----------------------------------------------------------------------------
 bool MapVectorFRect(const Value& value, SDL_FRect& rect) {
     VectorValueObject* vec = GetVectorObject(value, 4);
     if (vec) {
-        rect.x = vec->mElements[0].getFloat();
-        rect.y = vec->mElements[1].getFloat();
-        rect.w = vec->mElements[2].getFloat();
-        rect.h = vec->mElements[3].getFloat();
+        const ValueVector& elements = vec->getElements();
+        rect.x = elements[0].getFloat();
+        rect.y = elements[1].getFloat();
+        rect.w = elements[2].getFloat();
+        rect.h = elements[3].getFloat();
         if (rect.w == 0.f || rect.h == 0.f) return false;
         return true;
     }
@@ -123,10 +124,11 @@ bool MapVectorFRect(const Value& value, SDL_FRect& rect) {
 bool MapVectorColor(const Value& value, SDL_Color& color) {
     VectorValueObject* vec = GetVectorObject(value, 4);
     if (vec) {
-        color.r =  vec->mElements[0].getU8();
-        color.g =  vec->mElements[1].getU8();
-        color.b =  vec->mElements[2].getU8();
-        color.a =  vec->mElements[3].getU8();
+        const ValueVector& elements = vec->getElements();
+        color.r =  elements[0].getU8();
+        color.g =  elements[1].getU8();
+        color.b =  elements[2].getU8();
+        color.a =  elements[3].getU8();
         return true;
     }
     return false;
@@ -167,10 +169,10 @@ void RegisterBaseFluxFunctions(Environment& env) {
          SDL_RendererLogicalPresentation mode;
         SDL_GetRenderLogicalPresentation(app.getRenderer(),&logiX, &logiY, &mode);
         auto obj = new VectorValueObject();
-        obj->mElements.push_back(Value(app.getSettings().ScreenSize.x));
-        obj->mElements.push_back(Value(app.getSettings().ScreenSize.y));
-        obj->mElements.push_back(Value(logiX));
-        obj->mElements.push_back(Value(logiY));
+        obj->addElement(Value(app.getSettings().ScreenSize.x));
+        obj->addElement(Value(app.getSettings().ScreenSize.y));
+        obj->addElement(Value(logiX));
+        obj->addElement(Value(logiY));
         ret = Value (obj);
 
         return true;
@@ -258,7 +260,8 @@ void RegisterBaseFluxFunctions(Environment& env) {
         U32 idColor = SymbolTable::insert("color");
         U32 idFill  = SymbolTable::insert("fill");
 
-        for(auto item: vec->mElements) {
+        const ValueVector& elements = vec->getElements();
+        for(auto item: elements) {
             if (!item.isObjectPointer() || item.asPointerObject()->mType != TypeArrayObject) return false;
             ArrayObject* arr =  static_cast<ArrayObject*>(item.asPointerObject());
             if (!arr) return false;

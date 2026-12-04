@@ -13,6 +13,7 @@
 
 #include <vector>
 #include "ValueObject.h"
+#include "Value.h"
 
 namespace DreiZehn {
 

@@ -171,6 +171,7 @@ namespace DreiZehn {
         Tools::errorf("[Parser LINE:%d]: %s %s %s %s\n  ==> %s\n",lineNumber
             , message.c_str(),p1.c_str(),p2.c_str(),p3.c_str()
             , getLine().c_str());
+        PacMan(); // WE got an error in a line let him eat all current tokens!
     }
     void Parser::PrintParseWarning(const std::string& message
     , const std::string& p1 ,const std::string& p2 ,const std::string& p3 ) {
@@ -497,6 +498,10 @@ namespace DreiZehn {
         return false;
     }
 
+    void Parser::PacMan() {
+        while (peek().mType != TokenType::EOLToken && peek().mType != TokenType::EOFToken) advance();
+    }
+
     // ----------------------------------------------------------------------------
     //  --- parseTupleAssign  / parseArrayConstructor ---
     // ----------------------------------------------------------------------------
@@ -518,23 +523,24 @@ namespace DreiZehn {
             if (checkCommaContinue()) continue;
         }
 
-        if (peek().mType != tokClose) {
-            PrintParseError("In Tuple Assign missing closing bracket:", tokenTypeToString(tokClose));
-            return nullptr;
-        }
-        advance(); //tokClose
-
         if (args.empty()) {
             PrintParseError("In Tuple Assign missing variables.");
             return nullptr;
         }
 
+        if (peek().mType != tokClose) {
+            PrintParseError("In Tuple Assign missing closing bracket or invalid variables:", tokenTypeToString(tokClose));
+            return nullptr;
+        }
+        advance(); //tokClose
+
+
         // double check Assign
         if (peek().mType != TokenType::Assign) {
             PrintParseError("Assign expected after Tuple Expression");
             return nullptr;
-
         }
+        advance(); //"="
 
         auto rhs = parseMath(PRECEDENCE_ASSIGN);
         if (!rhs) {
@@ -690,8 +696,13 @@ namespace DreiZehn {
             case  TokenType::Identifier: {
                 return parsePostFix( parseIdentifier() ) ;
             } // TokenType::Identifier
+
+            case TokenType::EOFToken:
+                return nullptr;
             default:
-                //not! PrintParseError("parsePrimary :: Unhandled Token:", tokenTypeToString(curType));
+                #ifdef DREIZEHN_DEBUG
+                    PrintParseWarning("parsePrimary :: Unhandled Token:", tokenTypeToString(curType));
+                #endif
                 return nullptr;
             break;
         } //switch

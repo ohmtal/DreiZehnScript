@@ -82,6 +82,7 @@ private:
     Token advance() { if (mPos + 1 < mTokens.size()) return mTokens[mPos++]; else return Token(TokenType::EOFToken);}
 
     bool LookAhead(TokenType tokOpen, TokenType tokClose, TokenType tokExpected);
+    void PacMan(); // for fatal errors eat until EOL or EOF!
     // -------------------------------------------------------------------------
 
     int getPrecedence(TokenType type);

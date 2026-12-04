@@ -2350,7 +2350,44 @@ namespace DreiZehn {
         }
         return true;
     };
+    // --------------------------------------------------------------------------------------------------
+    // TupleAssignStatement
+    // --------------------------------------------------------------------------------------------------
 
+    Value TupleAssignStatement::evaluate(Environment& env) {
+        PrintAstRuntimeError(env,this,"You finnaly got the parser running for TupleAssignStatement!!!!");
+        return NumberNullValue;
+        // AssignActive = true;
+        // Value * valPtr = mVarExpr->evaluatePtr(env);
+        // AssignActive = false;
+        //
+        // if ( !valPtr  ) {
+        //     PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
+        //     return NumberNullValue;
+        // }
+        //
+        // // since i set it with pointer i need to check assignment here !!!!!!
+        // Value& pre = *valPtr;
+        // Value post = this->mRhs->evaluate(env);
+        // if (pre.isObjectPointer())  pre.asPointerObject()->setAssigned(false);
+        // if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
+        //
+        // *valPtr = post;
+        //
+        // return *valPtr;
+
+    }
+    bool TupleAssignStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
+        return false;
+        // if (!mVarExpr || !mRhs) [[unlikely]] {
+        //     PrintASTCompileError( env, this,"Assign: variable or right is missing or invalid");
+        //     return false;
+        // }
+        // // types must support compileAssignment!
+        // if (!mRhs->compile(env,chunk,scope,ValueType::ANY)) return false;
+        // return mVarExpr->compileAssignment(env, chunk, scope, requestType);
+
+    }
 
 
 }

@@ -44,6 +44,7 @@ enum class NodeType {
     ArrayVariableExpression,
     CallExpression,
     LambdaCallExpression,
+    TupleAssignStatement,
     MethodExpression,
     AssignStatement,
     BinaryExpression,
@@ -92,6 +93,7 @@ constexpr const char* NodeTypeToString(NodeType type) {
         case NodeType::LambdaCallExpression:    return "LambdaCallExpression";
         case NodeType::FnLambdaExpression:    return "FnLambdaExpression";
         case NodeType::MethodExpression:        return "MethodExpression";
+        case NodeType::TupleAssignStatement:        return "TupleAssignStatement";
         case NodeType::AssignStatement:         return "AssignStatement";
         case NodeType::BinaryExpression:        return "BinaryExpression";
         case NodeType::BinaryOpExpression:      return "BinaryOpExpression";
@@ -426,6 +428,24 @@ struct LambdaCallExpression : public Expression {
     LambdaCallExpression(std::unique_ptr<Expression> callerExpressione, std::vector<std::unique_ptr<Expression>> args)
     : mCallerExpression(std::move(callerExpressione)), arguments(std::move(args)) {
         mNodeType  = NodeType::LambdaCallExpression;
+    }
+
+    Value evaluate(Environment& env) override;
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+
+};
+// method/field on Pointer  calls --------------------------------------------------------------
+struct TupleAssignStatement : public Expression {
+
+    std::vector<std::unique_ptr<Expression>> mVarExprList;
+    std::unique_ptr<Expression> mRhs; // Right-Hand Side
+
+    TupleAssignStatement(std::vector<std::unique_ptr<Expression>> varExprList
+        ,  std::unique_ptr<Expression> rightExpr)
+        :mVarExprList(std::move(varExprList))
+        ,mRhs(std::move(rightExpr))
+    {
+        mNodeType  = NodeType::TupleAssignStatement;
     }
 
     Value evaluate(Environment& env) override;

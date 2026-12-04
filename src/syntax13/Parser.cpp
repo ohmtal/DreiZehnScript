@@ -372,7 +372,7 @@ namespace DreiZehn {
                     S32 globalRes = parserFrame.guessGlobalVar(*mEnvPtr,nameTokenSymbolId);
                     if (globalRes < 0
                         && peekOffset(0).mType != TokenType::Assign
-                        // should be assigned before ! && peekOffset(0).mType != TokenType::LParen // for lambda call
+                        && mAssignActiveCounter <= 0 //used for tuple assign at the moment
                     ) {
                         // // should stop! PrintParseWarning("Unknown Identifier :", nameToken.mValue);
                         // else we have a problem !
@@ -471,9 +471,91 @@ namespace DreiZehn {
     }
 
     // ----------------------------------------------------------------------------
-    //  --- parseArrayConstructor ---
+    //  --- LookAhead ---
     // ----------------------------------------------------------------------------
-    std::unique_ptr<Expression> Parser::parseArrayConstructor(TokenType closing) {
+    bool Parser::LookAhead(TokenType tokOpen, TokenType tokClose, TokenType tokExpected) {
+        int open = 0;
+        int iter = 0;
+        if (peekOffset(iter).mType == tokOpen) open++;
+        else return false;
+        TokenType cur;
+        while (true)
+        {
+            iter++;
+            cur = peekOffset(iter).mType;
+            if (cur == TokenType::EOFToken) return false;
+            if (cur == TokenType::EOLToken) return false;
+            if (cur == tokOpen) { open++; continue;};
+            if (cur == tokClose) {
+                open--;
+                if (open == 0) {
+                    if (peekOffset(iter + 1 ).mType == tokExpected) return true;
+                    else return false;
+                }
+            };
+        }
+        return false;
+    }
+
+    // ----------------------------------------------------------------------------
+    //  --- parseTupleAssign  / parseArrayConstructor ---
+    // ----------------------------------------------------------------------------
+    std::unique_ptr<Expression> Parser::parseTupleAssign(TokenType tokOpen, TokenType tokClose)
+    {
+        AssignGuard ag(this);
+
+        advance();//open
+        std::vector<std::unique_ptr<Expression>> args;
+
+        while(peek().mType == TokenType::Identifier) {
+            std::unique_ptr<Expression> expr = parsePostFix(parseIdentifier());
+            if (!expr) {
+                PrintParseError("In Tuple Assign invalid parameter!");
+                return nullptr;
+            }
+            args.push_back(std::move(expr));
+            args.back()->mLineNumber = lineNumber;
+            if (checkCommaContinue()) continue;
+        }
+
+        if (peek().mType != tokClose) {
+            PrintParseError("In Tuple Assign missing closing bracket:", tokenTypeToString(tokClose));
+            return nullptr;
+        }
+        advance(); //tokClose
+
+        if (args.empty()) {
+            PrintParseError("In Tuple Assign missing variables.");
+            return nullptr;
+        }
+
+        // double check Assign
+        if (peek().mType != TokenType::Assign) {
+            PrintParseError("Assign expected after Tuple Expression");
+            return nullptr;
+
+        }
+
+        auto rhs = parseMath(PRECEDENCE_ASSIGN);
+        if (!rhs) {
+            PrintParseError("Tuple Assignment but no Assign Expression!");
+            return nullptr;
+        }
+        return std::make_unique<TupleAssignStatement>(
+            std::move(args), std::move(rhs)
+        );
+    }
+    // -----------------------------
+    std::unique_ptr<Expression> Parser::parseArrayConstructor(TokenType tokOpen, TokenType tokClose)
+    {
+
+        if (LookAhead(tokOpen, tokClose, TokenType::Assign)) {
+            #ifdef DREIZEHN_DEBUG
+            // PrintParseInfo("Array Constructor isTupleAssign!");
+            #endif
+            return parseTupleAssign(tokOpen, tokClose);
+        }
+
         advance();
         std::vector<std::unique_ptr<Expression>> args;
         while (isContinueToken(peek())) {
@@ -494,7 +576,7 @@ namespace DreiZehn {
                 return nullptr;
             }
         }
-        if (peek().mType == closing /*TokenType::RCurly*/) {
+        if (peek().mType == tokClose ) {
             advance();
             bool allKeyValue = args.size() > 0;
             for(auto& arg: args) {
@@ -507,7 +589,7 @@ namespace DreiZehn {
             // return std::make_unique<ListExpression>(std::move(args), allKeyValue);
             return parsePostFix(std::make_unique<ListExpression>(std::move(args), allKeyValue));
         } else {
-            PrintParseError("In Array Constructor missing closing bracket:", tokenTypeToString(closing));
+            PrintParseError("In Array Constructor missing closing bracket:", tokenTypeToString(tokClose));
             return nullptr;
         }
         return nullptr;
@@ -560,47 +642,10 @@ namespace DreiZehn {
             }
 
             case TokenType::LSquare: {
-                return parseArrayConstructor(TokenType::RSquare);
+                return parseArrayConstructor(TokenType::LSquare, TokenType::RSquare);
             }
             case TokenType::LCurly: {
-                return parseArrayConstructor(TokenType::RCurly);
-                // advance();
-                // std::vector<std::unique_ptr<Expression>> args;
-                // while (isContinueToken(peek())) {
-                //     size_t lastPos = mPos;
-                //     std::unique_ptr<Expression> expr = parseMath(PRECEDENCE_ASSIGN);
-                //     if (!expr.get()) {
-                //         PrintParseWarning("In Curly Brackets: Invalid Expression.");
-                //         advance();
-                //         continue;
-                //     }
-                //     args.push_back(std::move(expr));
-                //     args.back()->mLineNumber = lineNumber;
-                //     if (checkCommaContinue()) continue;
-                //
-                //     if (lastPos == mPos) {
-                //         PrintParseError("In Curly Brackets:");
-                //         // break;
-                //         return nullptr;
-                //     }
-                // }
-                // if (peek().mType == TokenType::RCurly) {
-                //     advance();
-                //     bool allKeyValue = args.size() > 0;
-                //     for(auto& arg: args) {
-                //         if (arg->mNodeType != NodeType::KeyValueExpression) {
-                //             allKeyValue = false;
-                //             break;
-                //         }
-                //     }
-                //
-                //     // return std::make_unique<ListExpression>(std::move(args), allKeyValue);
-                //     return parsePostFix(std::make_unique<ListExpression>(std::move(args), allKeyValue));
-                // } else {
-                //     PrintParseError("Error: Missing closing curly bracket\n");
-                //     return nullptr;
-                // }
-                // return nullptr;
+                return parseArrayConstructor(TokenType::LCurly, TokenType::RCurly);
             }
 
             case TokenType::Not: {

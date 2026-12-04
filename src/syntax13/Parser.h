@@ -54,6 +54,15 @@ private:
 
     ParserFrame parserFrame;
 
+    int mAssignActiveCounter = 0;
+
+    // ------------------------------
+    struct AssignGuard {
+        Parser* mParser;
+        AssignGuard(Parser* p) {mParser=p;  mParser->mAssignActiveCounter++;}
+        ~AssignGuard() { mParser->mAssignActiveCounter--;}
+    };
+
     // ------------------------------
 
     Token peek(int offset = 0) {
@@ -72,6 +81,7 @@ private:
     Token peekPrev() { return peek(-1); }
     Token advance() { if (mPos + 1 < mTokens.size()) return mTokens[mPos++]; else return Token(TokenType::EOFToken);}
 
+    bool LookAhead(TokenType tokOpen, TokenType tokClose, TokenType tokExpected);
     // -------------------------------------------------------------------------
 
     int getPrecedence(TokenType type);
@@ -80,7 +90,8 @@ private:
     std::unique_ptr<Expression> parsePrimary();
 
     std::unique_ptr<Expression> parseFn();
-    std::unique_ptr<Expression> parseArrayConstructor(TokenType closing);
+    std::unique_ptr<Expression> parseArrayConstructor(TokenType tokOpen, TokenType tokClose);
+    std::unique_ptr<Expression> parseTupleAssign(TokenType tokOpen, TokenType tokClose);
 
     // -------------------------------------------------------------------------
     std::unique_ptr<Expression> parseMath(int minPrecedence = 0);

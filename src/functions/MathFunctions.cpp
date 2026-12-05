@@ -187,10 +187,6 @@ namespace DreiZehn {
         RegisterFunction("math::cbrt", [](ValueSpan args, Value& ret) -> bool {
             if (args.size() != 1) return false;
             double val = args[0].getDouble();
-            if (val < 0) {
-                Tools::errorf("math::cbrt: Cannot calculate cube root of a negative number.\n");
-                return false;
-            }
             ret = Value(std::cbrt(val));
             return true;
         }, "Return the cube root of value");

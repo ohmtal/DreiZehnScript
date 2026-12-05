@@ -1,24 +1,55 @@
-//
-// 32killohertz and floatbeat by Anonymous 2022-09-07 Floatbeat 32000Hz
-function beat_32killohertz t
-    t /= 4
-    return  \
-        ( \
-            ( \
-                ( \
-                    ((((t*{1,1,1.5,2}[t>>10&3])*"2235"[t>>14&3])|t>>3)%128) \
-                    + ( 3E5 / (t & 4095 ) & 64 ) \
-                    + (math::randomf) * \
-                    (( -t >> {6,5,5,5,4,5,5,5}[ (t>>12) % 8]) % 64 + 64 ) \
-                )/1.5  \
-            ) \
-            + ( ( ( t >> 1 ) * "2235"[t>>14&3] ) % 128 ) / (math::pow 1.0005 t & 4095) \
-        )/128-1
-end
+   define tan_sin = fn(x) => math::tan(math::sin(x))
 
-print "---- BYTES: ----"
-// for i 10000000 STEP 100;printraw (str::format "0x%04X " (beat i ));;print ""
-forRange i 1000
-    print (beat i)
-;;
-print ""
+   foo = fn(a)
+        print "bar"
+        return 17.1
+    end
+    print foo();
+
+//    a = fn(t)
+//
+//         if t < 0
+//             return 0.0
+//         end
+//
+//         // Weiche Dreiecks-Hüllkurve statt hartem Sägezahn-Sprung (verhindert Ton-Klicks)
+//         env = math::abs(((t >> 6) & 63) - 32) + 32
+//
+//         // Originaler Teiler für die Melodie-Frequenz
+//         div = ((t >> (t >> 14 ^ t >> 11) & 7 ^ t >> 13 & 6 | t >> 12 & 5) + 2)
+//
+//         return tan_sin(3.0 * t / div) * env
+//     end
+//
+//   print a(10);
+
+// foo = fn()
+//     print "foo!"
+// end
+//
+// foo()
+
+//
+// // 32killohertz and floatbeat by Anonymous 2022-09-07 Floatbeat 32000Hz
+// function beat_32killohertz t
+//     t /= 4
+//     return  \
+//         ( \
+//             ( \
+//                 ( \
+//                     ((((t*{1,1,1.5,2}[t>>10&3])*"2235"[t>>14&3])|t>>3)%128) \
+//                     + ( 3E5 / (t & 4095 ) & 64 ) \
+//                     + (math::randomf) * \
+//                     (( -t >> {6,5,5,5,4,5,5,5}[ (t>>12) % 8]) % 64 + 64 ) \
+//                 )/1.5  \
+//             ) \
+//             + ( ( ( t >> 1 ) * "2235"[t>>14&3] ) % 128 ) / (math::pow 1.0005 t & 4095) \
+//         )/128-1
+// end
+//
+// print "---- BYTES: ----"
+// // for i 10000000 STEP 100;printraw (str::format "0x%04X " (beat i ));;print ""
+// forRange i 1000
+//     print (beat i)
+// ;;
+// print ""

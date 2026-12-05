@@ -54,6 +54,7 @@ enum class NodeType {
     ElseMarkerNode,
     ElIfStatement,
     FunctionDefineStartNode,
+    FnLambdaDefineStartNode,
     FnLambdaExpression,
     EndNode,
     ForStatement,
@@ -90,6 +91,7 @@ constexpr const char* NodeTypeToString(NodeType type) {
         case NodeType::PointerExpression:        return "PointerExpression (*)";
         case NodeType::ArrayVariableExpression:   return "ArrayVariableExpression";
         case NodeType::CallExpression:          return "CallExpression";
+        case NodeType::FnLambdaDefineStartNode:  return "FnLambdaDefineStartNode";
         case NodeType::LambdaCallExpression:    return "LambdaCallExpression";
         case NodeType::FnLambdaExpression:    return "FnLambdaExpression";
         case NodeType::MethodExpression:        return "MethodExpression";
@@ -689,9 +691,20 @@ struct FunctionDefineStartNode : public BlockStatement {
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 };
 // fn --------------------------------------------------------------------------
+struct FnLambdaDefineStartNode : public BlockStatement {
+    uint32_t mFnNameSymbolId;
+    FnLambdaDefineStartNode(uint32_t symId) : mFnNameSymbolId(symId)
+    {
+        mNodeType  = NodeType::FnLambdaDefineStartNode;
+    }
+};
+
 struct FnLambdaExpression : public Expression {
     uint32_t mFnNameSymbolId;
-    FnLambdaExpression(uint32_t symId) : mFnNameSymbolId(symId) {
+    bool mMultiLine = false;
+    FnLambdaExpression(uint32_t symId, bool multiline)
+        : mFnNameSymbolId(symId), mMultiLine(multiline)
+    {
         mNodeType  = NodeType::FnLambdaExpression;
     }
     Value evaluate(Environment& env) override;

@@ -2428,6 +2428,7 @@ namespace DreiZehn {
 
     }
     bool TupleAssignStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
+        PrintASTCompileError(env,this,"Sorry tuple assign not impemented on bytecode yet.");
         return false;
         // if (!mVarExpr || !mRhs) [[unlikely]] {
         //     PrintASTCompileError( env, this,"Assign: variable or right is missing or invalid");

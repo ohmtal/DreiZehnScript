@@ -2,11 +2,25 @@
 // FIXME every bytecode using a vector should be a class with init and loop!
 // -----------------------------------------------------------------------------
 // MiniAudio Test
-define SAMPLE_RATE    =   32000.0
+define SAMPLE_RATE    =  16000.0
 define SOUND_RATE_8K  =   8000.0 / SAMPLE_RATE
 define SOUND_RATE_12K =  12000.0 / SAMPLE_RATE
 define SOUND_RATE_32K =  32000.0 / SAMPLE_RATE
+define SOUND_RATE_48K =  48000.0 / SAMPLE_RATE
 
+
+// -----------------------------------------------------------------------------
+define sin  = fn(n) => math::sin(n)
+define cos  = fn(n) => math::cos(n)
+define atan = fn(n) => math::atan(n)
+define tan  = fn(n) => math::tan(n)
+define pow  = fn(a,b) => math::pow(a,b)
+define min  = fn(a,b) => math::min(a,b)
+define cbrt = fn(a) => math::cbrt(a)
+define random  = fn() => math::randomf
+define tan_sin = fn(x) => math::tan(math::sin(x))
+define PI   = math::pi
+global speed = 1.0
 // -----------------------------------------------------------------------------
 function K32Herz::init(this)
     this.bass_notes  = {1,1,1.5,2};
@@ -15,7 +29,7 @@ end
 
 
 function K32Herz::loop(this , t)
-    t *= SOUND_RATE_32K
+    t *= SOUND_RATE_32K * speed
     t *=  0.25
     bass     = ((((t * this.bass_notes[t>>10&3])*"2235"[ t >> 14 & 3 ]) | t >> 3 ) %128)
     kick     = ( 3e5 / (t & 4095 ) & 64 )
@@ -28,7 +42,7 @@ end
 
 
 function beat_32killohertz_2 t
-    t *= SOUND_RATE_32K
+    t *= SOUND_RATE_32K * speed
     t *=  0.25
     bass     = ((((t*{1,1,1.5,2}[t>>10&3])*"2235"[ t >> 14 & 3 ]) | t >> 3 ) %128)
     kick     = ( 3e5 / (t & 4095 ) & 64 )
@@ -41,7 +55,7 @@ end
 
 // Comma rocks now :D
 function beat_32killohertz t
-    return  t*=0.25, t*=SOUND_RATE_32K,(((( \
+    return  t*=0.25, t*=SOUND_RATE_32K * speed,(((( \
             (((t*{1,1,1.5,2}[t>>10&3])*"2235"[t>>14&3])|t>>3)%128) \
             + ( 3e5 / (t & 4095 ) & 64 ) \
             + (math::randomf) *  (( -t >> {6,5,5,5,4,5,5,5}[ (t>>12) % 8]) % 64  ) )/1.5  ) \
@@ -50,9 +64,9 @@ function beat_32killohertz t
 end
 
 function beat_32killohertz_3 t
-    t *= SOUND_RATE_32K
+    t *= SOUND_RATE_32K * speed
     t *= 0.25 // speed default was /=4
-    bass     = ((((t*{1,1,1.5,2}[t >> 10 & 3 ]) * "1232" [ t >> 14 & 3 ]) | t >> 3 ) % 128)
+    bass     = (((( t * {1,1,1.5,2}[t >> 10 & 3 ]) * "1232"[ t >> 14 & 3 ]) | t >> 3 ) % 128)
     kick     = ( 3e5 / (t & 4095 ) & 64 )
     hihat    = math::randomf * (( -t >> {6,5,5,5,4,5,5,5}[ (t>>12) % 8]) % 64 )
     arpeggio = ( ( ( t >> 1 ) * "1232"[ t >> 14 & 3] ) % 128 ) / (math::pow 1.0005 t & 4095)
@@ -62,18 +76,102 @@ function beat_32killohertz_3 t
 end
 
 // -----------------------------------------------------------------------------
+// remix of Slightly metal crystal cave by kOLbOSa_exe
+function crytalCaveRaw(t)
+
+// NOTE 1.) 48k/8k so it's 8k not 48k
+// NOTE 2.) ts is a local var and scoped in a, since DreiZehn does not have local
+//          scope lookup i defined tan_sin above
+
+// return t/=48000/8000,ts= fn(x) => tan(sin(x)), a= fn(t) => ts(3*t/((t>>(t>>14^t>>11)&7^t>>13&6|t>>12&5)+2))*(32-(t>>6)&31)+32,(a(t+1E3)/5+a(t)/1.5+a(t-3E3)/2+a(t-6E3)/3+a(t-9E3)/4+a(t-12E3)/5)*cbrt(sin(t/8E3*PI))/200+sin(4e2/((t&4095)+1))/5+random()*(4095-(t*(((t>>14^t>>11)&1)?4:2)&4095))/32768
+
+    t *= SOUND_RATE_8K * speed
+//     a = fn(t) => tan_sin( 3*t / ((t>>(t>>14^t>>11)&7^t>>13&6|t>>12&5)+2)) * (32-(t>>6)&31)+32
+    a = fn(t) => math::tan(math::sin(( 3*t / ((t>>(t>>14^t>>11)&7^t>>13&6|t>>12&5)+2)))) * (32-(t>>6)&31)+32
+    melody = ( a(t+1E3) / 5.0 + a(t) / 1.5 + a(t-3E3) /2.0 + a(t-6E3) / 3.0 \
+             + a(t-9E3) / 4.0 + a(t-12E3) / 5.0) * math::cbrt( math::sin( t / 8E3 * math::pi ) )  / 200.0
+    rythm  = math::sin(4e2/((t&4095)+1))/5+math::randomf()*(4095-(t*(((t>>14^t>>11)&1)?4:2)&4095))/32768
+
+    return melody + rythm
+
+end
+
+// -----------------------------------------------------------------------------
+// tetris bud by hcdphobe 2023-07-21 Floatbeat 48000Hz
+function tetrisRaw(t)
+t *= SOUND_RATE_48K * speed
+
+//original:  return m=-t,u=.83,k=[18,18,20,9][t/1.2>>13&3],v=u*2*t*2**([13,13,8,9,11,11,9,8,6,6,6,9,13,13,11,9,8,8,8,9,11,11,13,13,9,9,6,m,6,6,m,m,m,11,11,14,18,18,16,14,13,13,13,9,13,m,11,9,8,8,8,9,11,11,13,13,9,9,6,m,6,6,m,m][t/1.2>>13&63]/12)/128*PI,v2=u*(1+(t/1.2>>13&1))*((t/1.2>>15&15)>=8?2:1)*t*2**([13,13,18,18,17,13,18,k,11,11,9,9,8,1,6,6][t/1.2>>15&15]/12)/512*PI,sin(v/2+sin(v*1.5)-atan(cos(v*2)))/5+sin(v2+sin(v2/2)*(32-t/1.2/256%32)/6)/2
+return m=-t,u=.83,k=[18,18,20,9][t/1.2>>13&3],v=u*2*t*pow(2,([13,13,8,9,11,11,9,8,6,6,6,9,13,13,11,9,8,8,8,9,11,11,13,13,9,9,6,m,6,6,m,m,m,11,11,14,18,18,16,14,13,13,13,9,13,m,11,9,8,8,8,9,11,11,13,13,9,9,6,m,6,6,m,m][t/1.2>>13&63]/12))/128*PI,v2=u*(1+(t/1.2>>13&1))*((t/1.2>>15&15)>=8?2:1)*t*pow(2,([13,13,18,18,17,13,18,k,11,11,9,9,8,1,6,6][t/1.2>>15&15]/12))/512*PI,sin(v/2+sin(v*1.5)-atan(cos(v*2)))/5+sin(v2+sin(v2/2)*(32-t/1.2/256%32)/6)/2
+
+end
+
+function Tetris::init(this)
+    m = -999
+    this.melody = {                                     \
+        13,13,8,9,11,11,9,8,6,6,6,9,13,13,11,9,         \
+        8,8,8,9,11,11,13,13,9,9,6,m,6,6,m,m,            \
+        m,11,11,14,18,18,16,14,13,13,13,9,13,m,11,9,    \
+        8,8,8,9,11,11,13,13,9,9,6,m,6,6,m,m             \
+    }
+    this.bass = {13,13,18,18,17,13,18,18, 11,11,9,9,8,1,6,6}
+    this.k_notes = {18,18,20,9}
+
+    this.phase1 = 0.0
+    this.phase2 = 0.0
+    this.last_t = 0.0
+end
+
+function Tetris::loop(this, t)
+    t *= SOUND_RATE_48K * speed // global speed :D
+
+    dt = t - this.last_t
+    this.last_t = t
+    if (dt < 0) dt = 0;;
+
+    u = 0.83
+    t_scaled = t / 1.2
+
+    note1 = this.melody[(t_scaled >> 13) & 63]
+    freq1 = u * 2.0 * math::pow(2.0, note1 / 12.0) / 128.0 * math::pi
+    this.phase1 += freq1 * dt
+
+    idx2 = (t_scaled >> 15) & 15
+    note2 = this.bass[idx2]
+    if idx2 == 7
+        note2 = this.k_notes[(t_scaled >> 13) & 3]
+    end
+
+    mult2 = 1.0 + ((t_scaled >> 13) & 1)
+    if (idx2 >= 8)  mult2 *= 2.0;;
+
+    freq2 = u * mult2 * math::pow(2.0, note2 / 12.0) / 512.0 * math::pi
+    this.phase2 += freq2 * dt
+
+    v = this.phase1
+    v2 = this.phase2
+
+    env2 = (32.0 - ((t_scaled / 256.0) % 32.0)) / 6.0
+
+    sig1 = math::sin(v / 2.0 + math::sin(v * 1.5) - math::atan(math::cos(v * 2.0))) / 5.0
+    sig2 = math::sin(v2 + math::sin(v2 / 2.0) * env2) / 2.0
+
+    return sig1 + sig2
+end
+
+// -----------------------------------------------------------------------------
 // I changed it to Class because the Vectors are created SAMPLE_RATE per sec!
 // this it very stupid :P - it did run but why doing this it's only a hardcode gc test
 
 function Strato::init(this)
-    this.d = {}->fill(12288, 0);
+    this.d = {}->fill(12288, 0.0);
     this.chords = {{0,3,7,12}, {0,5,9,12}, {3,7,12,15}, {-3,4,7,9}}
     this.bass_notes = {3, 8, 6, 0}
 end
 
 // and it's better to understand :
 function Strato::loop(this,t)
-    t *= SOUND_RATE_32K
+    t *= SOUND_RATE_32K * speed
     X = t / math::pow(2, 17)
     X_frac = X - math::floor(X)
 
@@ -104,12 +202,12 @@ function Strato::loop(this,t)
 end
 // -----------------------------------------------------------------------------
 function other1(t)
-    t = int::cast (t * SOUND_RATE_12K)
-    return (((t & t ^ t >> 6 | t * 3) - t  ) & 255) / 255.0
-
+    t *= SOUND_RATE_12K * speed
+//     return (((t & t ^ t >> 6 | t * 3) - t  ) & 255) / 255.0
+    return ((((t & t ^ t >> 6 | t * 3) - t) & 255) / 128.0) - 1.0
 end
 // -----------------------------------------------------------------------------
-
+// return;
 
 // laser:   = ( 3e7 / (t & 4095 ) & 64 )
 -- Audio --
@@ -121,6 +219,7 @@ song = 0
 
 strato = Object::new(); strato->setClassName("Strato"); strato->init();
 k32 = Object::new(); k32->setClassName("K32Herz");k32->init();
+tetris = Object::new(); tetris->setClassName("Tetris");tetris->init();
 
 print "current song = " song "use 't = 0;song = 1' to play the other (or more maybe later:P)"
 
@@ -132,6 +231,8 @@ while core::breath
 
         if (song == 0) value += strato->loop(t) * Audio.vol
         elif (song == 1) value += k32->loop(t) * Audio.vol
+        elif (song == 2) value += tetris->loop(t) * Audio.vol
+        elif (song == 3) value += crytalCaveRaw(t) * Audio.vol
         else value += other1(t)  * Audio.vol
         end
 

@@ -45,6 +45,23 @@ struct ParserFrame {
     bool blockInFunction() const;
 }; // ParserFrame
 
+enum class BlockType : U8 {
+    Function
+    , ForLoop
+    , WhileLoop
+    , IfBlock
+    , MainBlock
+    , LambdaFunction
+};
+
+struct OpenBlock {
+    BlockType mType;
+    uint32_t mFuncNameSymbolId;
+    BlockStatement* mBlockNodePointer;
+    U32 mLineNumber;
+};
+
+
 
 class Parser {
 private:
@@ -109,6 +126,14 @@ private:
     bool checkCommaContinue();
     bool checkSpacelessParenStart();
     bool checkSpacelessParenEndError(const bool hadStart);
+
+    //------ from local parse -----
+    std::vector<std::unique_ptr<ASTNode>> statements;
+    std::vector<OpenBlock> blockStack;
+    std::shared_ptr<MainBlock> mainProgram; //std::make_shared<MainBlock>();
+
+    size_t statment_peek = 0;
+    // <<< --------------------------
 public:
     U32 lineNumber = 0;
 
@@ -120,6 +145,7 @@ public:
 
     // std::vector<std::unique_ptr<ASTNode>> parse();
     std::shared_ptr<BlockStatement> parse();
+    bool processBlocks();
     std::unique_ptr<ASTNode> parseStatement();
 
 

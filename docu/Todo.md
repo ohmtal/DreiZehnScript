@@ -1192,7 +1192,17 @@ Next time i need to change alignment again i guess ;)
     - [X] Vector4
     - [X] Vector2
     
-- [ ] define should be preparsed and run a replace like in ElfScript!
+    
+- [X] Lambda inside lambda local scope problem: 
+    `foo = fn() => print "foo"; bar = fn() => foo()` 
+    ==> Unknown Identifier : foo 
+    ==> Yes it's a local so it's not in the scope :/
+    
+- [X] math::cbrt can be negativ!     
+- [X] fn multiline    
+    - [X] separated processBlocks  
+    - [X] HACK fest! 
+    
     
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
     
@@ -1211,6 +1221,11 @@ Next time i need to change alignment again i guess ;)
 
     
 - [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
+    
+- [ ] i need to get rid of the current Block stuff!! parser frame should be able to 
+    handle this. keyword Lambda hackfest!
+    
+- [ ] bytecode global lamdas does not work because of loop the old problem
     
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 

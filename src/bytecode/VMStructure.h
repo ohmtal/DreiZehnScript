@@ -73,7 +73,7 @@ X(OP_PUSHPTR_ARRAY_SYMID,      1, "push array element pointer by symId") \
 X(OP_SAVE_ARRAY,               0, "save array element") \
 X(OP_CALL_C_FUNCTION,          0, "SPECIAL emittedCount variable") \
 X(OP_CALL_C_FUNC_VOID,         0, "SPECIAL emittedCount variable") \
-X(OP_CALL_SF_FUNCTION,         3,  "call script function") \
+X(OP_CALL_SF_FUNCTION,         2,  "call script function") \
 X(OP_CALL_LAMBDA_FUNCTION,     1,  "call a lambda script function") \
 /*  X(OP_CALL_SF_METHOD,           3,  "call script method") */ \
 X(OP_INC_LOCAL,                2, "increment local variable a++") \
@@ -228,7 +228,7 @@ struct BytecodeChunk {
     //
     //     return startIp;
     // }
-    U32 emitPointer(void* ptr) {
+    U32 emitPointer(const void* ptr) {
         U32 startIp = (U32)mTape.size();
         size_t slotsNeeded = sizeof(void*) / sizeof(U32);
         mTape.resize(startIp + slotsNeeded);

@@ -42,7 +42,7 @@ namespace DreiZehn{
     }
 
     void Environment::printGlobals(){
-        for (auto & globs: mGlobalsLookUp) {
+        for (auto& globs: mGlobalsLookUp) {
             Value& val = getGlobal(globs.second);
             Tools::printf("%s = %s\n "
             ,  SymbolTable::getName(globs.first).c_str()

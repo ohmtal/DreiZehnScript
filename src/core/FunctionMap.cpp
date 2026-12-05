@@ -37,8 +37,11 @@ namespace DreiZehn::FunctionMap {
                 // main function
                 chunk.emitOP(OP_CALL_SF_FUNCTION);
                 chunk.emit((U32)chunkArguments);
-                chunk.emit(sf->bytecodeAddress);
-                chunk.emit(sf->localVarCount);
+
+                // chunk.emit(sf->bytecodeAddress);
+                // chunk.emit(sf->localVarCount);
+                //pointer is shit! chunk.emitPointer(sf);
+                chunk.emit(sf->symId);
 
 
                 chunk.emitOP(OP_EXIT);
@@ -91,7 +94,7 @@ namespace DreiZehn::FunctionMap {
 
     ScriptFunction* RegisterScriptFunctionStub(const std::string& funcName, const std::vector<std::string>& parameters ) {
         U32 symId = SymbolTable::insert(funcName);
-        RegisteredScriptFunctions[symId] =  ScriptFunction({parameters});
+        RegisteredScriptFunctions[symId] =  ScriptFunction(symId,{parameters});
         RegisteredScriptFunctions[symId].localVarCount = (U32)parameters.size();
         return &RegisteredScriptFunctions[symId];
     }
@@ -108,40 +111,6 @@ namespace DreiZehn::FunctionMap {
 
         return FunctionMap::CallScriptFunction(*event.envPtr, event.sf, arguments);
 
-        // code moved inside CallScriptFunction
-        // if ( Globals::ByteCodeMode ) {
-        //
-        //     BytecodeChunk& chunk =  env.getVM().getChunk();
-        //     chunk.touchRollBack();
-        //
-        //     size_t chunkArguments = arguments.size();
-        //     uint32_t ip = chunk.tell();
-        //     // arguments
-        //     for (auto& arg: arguments) {
-        //         uint32_t constIdx = chunk.addConstant(arg);
-        //         chunk.addConstant(constIdx);
-        //         chunk.emitOP(OP_CONST);
-        //         chunk.emit(constIdx);
-        //     }
-        //
-        //     // main function
-        //     chunk.emitOP(OP_CALL_SF_FUNCTION);
-        //     chunk.emit((U32)chunkArguments);
-        //     chunk.emit((U32)event.sf->bytecodeAddress);
-        //     chunk.emit((U32)event.sf->localVarCount);
-        //
-        //
-        //     chunk.emitOP(OP_EXIT);
-        //
-        //     Value result = env.getVM().runVM(env, chunk, env.getVM().getScope().getLocalCount(), ip);
-        //
-        //     chunk.rollBack();
-        //     return result;
-        //
-        // } else {
-        //     return FunctionMap::CallScriptFunction(*event.envPtr, event.sf, arguments);
-        // }
-        // return NumberNullValue;
     }
     // -------------------------------------------------------------------------
     //

@@ -69,6 +69,8 @@ private:
     size_t mPos = 0;
     Environment* mEnvPtr;
 
+    bool mFatalError = false;
+
     ParserFrame parserFrame;
 
     int mAssignActiveCounter = 0;

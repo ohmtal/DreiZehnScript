@@ -25,7 +25,7 @@ namespace DreiZehn {
             // GarbageCollection: cleanup assigned flags for object members
             if (!Globals::shutDownRUNNING)
             {
-                for (auto e: mElements) {
+                for (auto& e: mElements) {
                     // if (e.isPointer())  static_cast<ValueObject*>(e.asPointer())->setAssigned(false);
                     if (e.isObjectPointer())  e.asPointerObject()->setAssigned(false);
                 }

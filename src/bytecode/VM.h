@@ -29,10 +29,15 @@ namespace DreiZehn {
         // run.
         ValueVector mLocals;
 
+        // NOTE compile the script function which was defined outside the script!
+        bool PostCompile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope);
     public:
         VM() {
             mLocals.resize(LOCALS_SIZE);
         }
+        static bool CompileScriptFunction(FunctionMap::ScriptFunction* sf, Environment& env
+            , BytecodeChunk& chunk, CompilerScope& scope);
+
         Value compileExec(Environment& env, ASTNode* node);
         bool Compile( ASTNode* node, Environment& env, BytecodeChunk& chunk, CompilerScope& scope);
 

@@ -927,10 +927,11 @@ namespace DreiZehn {
 
             chunk.emit(argCount);
 
-            // 0.91 back to adress!
-            chunk.emit(sf->bytecodeAddress);
-            chunk.emit(sf->localVarCount);
-
+            // 0.91 back to adress! and back again!
+            // chunk.emit(sf->bytecodeAddress);
+            // chunk.emit(sf->localVarCount);
+            // pointer is shit! chunk.emitPointer(sf);
+            chunk.emit(sf->symId);
 
 
             if (requestType == ValueType::NONE) {
@@ -2164,6 +2165,7 @@ namespace DreiZehn {
     // --------------------------------------------------------------------------------------------------
     // add functions here !
     // --------------------------------------------------------------------------------------------------
+
     bool FunctionDefineStartNode::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
         FunctionMap::ScriptFunction* sf = FunctionMap::GetScriptFunction(mFnNameSymbolId);
@@ -2173,40 +2175,7 @@ namespace DreiZehn {
               return false;
         }
 
-        // when running jump over definition
-        chunk.emitOP(OP_JUMP);
-        U32 jumpOffset = chunk.tell();
-        chunk.emit(0); //placeholder
-
-        // here we start
-        sf->bytecodeAddress = chunk.tell();
-
-        CompilerScope funcScope;
-
-        for (U32 u = 0; u <  sf->parameterNames.size(); u++) {
-            funcScope.insert(u);
-        }
-
-        // for (const auto& paramName : sf->parameterNames) {
-        //     funcScope.insert(SymbolTable::insert(paramName));
-        // }
-
-        for (auto& statement : sf->body) {
-            statement->compile(env, chunk, funcScope, ValueType::NONE);
-        }
-
-        // if the function did not return a value before i add a return
-        // value 0 here.
-        // i could check a return was emitted but to be sure this is better.
-        // cost 3 slots = 12 bytes on every script function.
-        chunk.emitOP(OP_PUSH_VALUE);
-        chunk.emitValue(NumberNullValue);
-        chunk.emitOP(OP_RETURN);
-
-        sf->localVarCount = funcScope.getLocalCount();
-
-        chunk.patch(jumpOffset, chunk.tell());
-
+        if (!VM::CompileScriptFunction(sf,env,chunk,scope)) return false;
 
 
         return true;
@@ -2253,7 +2222,9 @@ namespace DreiZehn {
         return result;
     };
 
-    bool FnLambdaExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType)  {
+    bool FnLambdaExpression::compile(Environment& env, BytecodeChunk& chunk
+        , CompilerScope& scope, ValueType requestType)
+    {
 
         if (requestType != ValueType::NONE) {
             FunctionMap::ScriptFunction* sf = FunctionMap::GetScriptFunction(mFnNameSymbolId);
@@ -2263,35 +2234,14 @@ namespace DreiZehn {
                 return false;
             }
 
-            // when running jump over definition
-            chunk.emitOP(OP_JUMP);
-            U32 jumpOffset = chunk.tell();
-            chunk.emit(0); //placeholder
+            if (!VM::CompileScriptFunction(sf,env,chunk,scope)) return false;
 
-            // here we start
-            sf->bytecodeAddress = chunk.tell();
-
-            CompilerScope funcScope;
-
-            for (U32 u = 0; u <  sf->parameterNames.size(); u++) {
-                funcScope.insert(u);
-            }
-
-            for (auto& statement : sf->body) {
-                statement->compile(env, chunk, funcScope, ValueType::NONE);
-            }
-
-            chunk.emitOP(OP_PUSH_VALUE);
-            chunk.emitValue(NumberNullValue);
-            chunk.emitOP(OP_RETURN);
-
-            sf->localVarCount = funcScope.getLocalCount();
-
-            chunk.patch(jumpOffset, chunk.tell());
 
             // finally emit number for assign
-            chunk.emitOP(OP_PUSH_VALUE);
-            chunk.emitValue(Value(mFnNameSymbolId, TAG_SF_ID));
+            if (requestType != ValueType::NONE) {
+                chunk.emitOP(OP_PUSH_VALUE);
+                chunk.emitValue(Value(mFnNameSymbolId, TAG_SF_ID));
+            }
             return true;
         }
         // should i exit with error ?!

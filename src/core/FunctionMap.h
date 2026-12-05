@@ -79,13 +79,12 @@ namespace DreiZehn::FunctionMap {
     // --------------- SCRIPT FUNCTION ----------------------
 
     struct ScriptFunction {
+        U32 symId; //NEW!
         std::vector<std::string> parameterNames;
         std::vector<std::shared_ptr<ASTNode>> body;
 
-        uint32_t bytecodeAddress = 0;
-        uint32_t localVarCount = 0;
-
-
+        U32 bytecodeAddress = U32_MAX; // set to invalid!
+        U32 localVarCount = 0;
     };
 
     inline std::unordered_map<uint32_t, ScriptFunction> RegisteredScriptFunctions;
@@ -104,7 +103,7 @@ namespace DreiZehn::FunctionMap {
 
 
     // Register an empty Script function
-    inline ScriptFunction* RegisterScriptFunctionStub(const std::string& funcName, const std::vector<std::string>& parameters = {} );
+    ScriptFunction* RegisterScriptFunctionStub(const std::string& funcName, const std::vector<std::string>& parameters = {} );
 
     Value CallScriptFunction(Environment& env, const ScriptFunction* sf,ValueSpan args );
 

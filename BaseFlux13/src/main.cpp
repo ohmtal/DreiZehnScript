@@ -207,16 +207,31 @@ int argParser(int argc, char* argv[]) {
 // }
 
 // ----------------------------------------------------------------------------
-void RunScriptWrapper(Environment& env, std::string filename) {
-    if (filename.empty()) return;
+FunctionMap::ScriptEvent evSetup, evInit, evRender, evUpdate, evShutDown, evOnKey, evOnMouse;
+
+void RegisterScriptEvents(Environment& env) {
+    FunctionMap::RegisterScriptEvent(&env, evSetup,"Flux::Setup",{"this"},"When is start bevore sdl is initialited.");
+    FunctionMap::RegisterScriptEvent(&env, evInit,"Flux::Init",{"this"},"When ready to load stuff");
+    FunctionMap::RegisterScriptEvent(&env, evRender,"Flux::Render",{"this","ft"},"When it's rendered.");
+    FunctionMap::RegisterScriptEvent(&env, evUpdate,"Flux::Update",{"this","dt"},"When it's updated.");
+    FunctionMap::RegisterScriptEvent(&env, evShutDown,"Flux::ShutDown",{"this"},"When it's ShutDown.");
+    FunctionMap::RegisterScriptEvent(&env, evOnKey,"Flux::OnKey",{"this","keycode","isDown", "mod"},"When is is pressed or released.");
+    FunctionMap::RegisterScriptEvent(&env, evOnMouse,"Flux::OnMouse",{"this","x","y","button","isDown"},"mouse event.");
+
+}
+
+// ----------------------------------------------------------------------------
+bool RunScriptWrapper(Environment& env, std::string filename) {
+    if (filename.empty()) return false;
     //NOTE: i had set all functions to Methods Flux:: and "this" as argument
     //      but this cause a nullptr crash - so i rolled back.
     //      i guess the resetChunk did remove something.
     //      there was also warning "this.Rects" unknown - because this is a local
     //      inside the function
     env.getVM().resetChunk(); // doesnt matter if it's bytecode mode reset anyway
-    RunScriptFile(filename, env, Globals::ByteCodeMode); // run
+    RegisterScriptEvents(env); //new register!
     // GarbageCollection::run(); // clean the old stuff
+    return RunScriptFile(filename, env, Globals::ByteCodeMode); // run
 }
 // ----------------------------------------------------------------------------
 void onDraw(SDL_Renderer* renderer, Environment& env) {
@@ -268,7 +283,7 @@ void onDraw(SDL_Renderer* renderer, Environment& env) {
     gConsole.Draw("DLS Console",&showConsole);
 }
 
-// ----------------------------------------------------------------------------
+
 // ----------------------------------------------------------------------------
 //  MAIN
 // ----------------------------------------------------------------------------
@@ -279,14 +294,6 @@ int main(int argc, char* argv[]) {
     FunctionMap::ModuleRegistry::LoadAll(env);
     RegisterBaseFluxFunctions(env);
 
-    FunctionMap::ScriptEvent evSetup, evInit, evRender, evUpdate, evShutDown, evOnKey, evOnMouse;
-    FunctionMap::RegisterScriptEvent(&env, evSetup,"Flux::Setup",{"this"},"When is start bevore sdl is initialited.");
-    FunctionMap::RegisterScriptEvent(&env, evInit,"Flux::Init",{"this"},"When ready to load stuff");
-    FunctionMap::RegisterScriptEvent(&env, evRender,"Flux::Render",{"this","ft"},"When it's rendered.");
-    FunctionMap::RegisterScriptEvent(&env, evUpdate,"Flux::Update",{"this","dt"},"When it's updated.");
-    FunctionMap::RegisterScriptEvent(&env, evShutDown,"Flux::ShutDown",{"this"},"When it's ShutDown.");
-    FunctionMap::RegisterScriptEvent(&env, evOnKey,"Flux::OnKey",{"this","keycode","isDown", "mod"},"When is is pressed or released.");
-    FunctionMap::RegisterScriptEvent(&env, evOnMouse,"Flux::OnMouse",{"this","x","y","button","isDown"},"mouse event.");
 
 
     argParser(argc, argv);
@@ -308,7 +315,8 @@ int main(int argc, char* argv[]) {
     app.mBasePath = gDirectory.c_str();
 
 
-    bool success = RunScriptFile(gScriptFile, env, Globals::ByteCodeMode);
+
+    bool success = RunScriptWrapper(env, gScriptFile);
     if (!success) app.TerminateApplication();
 
     app.getSettings() = {
@@ -323,6 +331,7 @@ int main(int argc, char* argv[]) {
     };
     // -------------------------------------------------------------------------
     // Core::Eval("Flux::Load", env);
+
     FunctionMap::FireScriptEvent(env,evSetup,{FluxObjectValue});
     // -------------------------------------------------------------------------
 
@@ -342,7 +351,7 @@ int main(int argc, char* argv[]) {
     };
     // -------------------------------------------------------------------------
 
-    app.OnRender = [&env, &evRender, &FluxObjectValue](SDL_Renderer* renderer) {
+    app.OnRender = [&env,  &FluxObjectValue](SDL_Renderer* renderer) {
         onDraw( renderer, env);
         // Core::Eval("Flux::Render", env);
         FunctionMap::FireScriptEvent(env,evRender,{FluxObjectValue,Value(BaseFlux::getFrameTime() * 100.f)});
@@ -350,11 +359,11 @@ int main(int argc, char* argv[]) {
     };
 
     // -------------------------------------------------------------------------
-    app.OnUpdate = [&env, evUpdate, FluxObjectValue](const float dt) {
+    app.OnUpdate = [&env,  FluxObjectValue](const float dt) {
         FunctionMap::FireScriptEvent(env,evUpdate,{FluxObjectValue,Value(dt)});
     };
     // -------------------------------------------------------------------------
-    app.OnEvent = [&env,&evOnKey, &evOnMouse, &FluxObjectValue](const SDL_Event& event) {
+    app.OnEvent = [&env, &FluxObjectValue](const SDL_Event& event) {
         if (app.getImGuiIO())  {
             if (app.getImGuiIO()->WantTextInput) {
             if (event.type == SDL_EVENT_KEY_DOWN ||
@@ -414,7 +423,7 @@ int main(int argc, char* argv[]) {
 
     };
 
-    app.OnShutDown = [&env,&evShutDown, &FluxObjectValue]() {
+    app.OnShutDown = [&env, &FluxObjectValue]() {
         // Core::Eval("Flux::ShutDown", env);
         FireScriptEvent(env,evShutDown,{FluxObjectValue});
     };

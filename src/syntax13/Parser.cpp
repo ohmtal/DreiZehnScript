@@ -164,6 +164,7 @@ namespace DreiZehn {
             , message.c_str(),p1.c_str(),p2.c_str(),p3.c_str()
             , getLine().c_str());
         PacMan(); // WE got an error in a line let him eat all current tokens!
+        mFatalError = true;
     }
     void Parser::PrintParseWarning(const std::string& message
     , const std::string& p1 ,const std::string& p2 ,const std::string& p3 ) {
@@ -427,7 +428,7 @@ namespace DreiZehn {
         }
 
         // this does not use my nice "show" where a block started
-        FunctionMap::RegisteredScriptFunctions[funcNameSymbolId] = { params, {},0,0 };
+        FunctionMap::RegisteredScriptFunctions[funcNameSymbolId] = {funcNameSymbolId, params};
 
         // => 1 math expression as return!
         if (peek().mType == TokenType::EqualGreater) {
@@ -450,38 +451,7 @@ namespace DreiZehn {
              // lamdaStmt->mLineNumber = lineNumber;
              // statements.push_back(std::move(lamdaStmt));
 
-
             return std::make_unique<FnLambdaExpression>(funcNameSymbolId, true);
-
-
-            // // multiple statements with end:
-            // size_t openPeek = parserFrame.mBlockOpenTypes.size();
-            // parserFrame.mBlockOpenTypes.push_back(TokenType::Fn);
-            // //FIXME endless loop protection!
-            // while (peek().mType != TokenType::EOFToken ) {
-            //     PrintParseInfo("parse line:", "token:", tokenTypeToString(peek().mType));
-            //     auto stmt = parseStatement();
-            //     if (stmt) {
-            //         stmt->mLineNumber = lineNumber;
-            //         FunctionMap::RegisteredScriptFunctions[funcNameSymbolId].body.push_back(std::move(stmt));
-            //     } else {
-            //     PrintParseInfo("NO STATEMENT!!", "token:", tokenTypeToString(peek().mType));
-            //         // PrintParseError("fn lambda failed to parse statement");
-            //         // return nullptr;
-            //     }
-            //     if (!processBlocks()) return nullptr;
-            //     if (openPeek == parserFrame.mBlockOpenTypes.size()  ){
-            //         break;
-            //     }
-            // }
-            //
-            // // if (peek().mType != TokenType::End) {
-            // //     PrintParseError("fn lambda missing end");
-            // //     return nullptr;
-            // // }
-            // // advance(); //end
-            // parserFrame.endFunc(funcNameSymbolId);
-            // return std::make_unique<FnLambdaExpression>(funcNameSymbolId, true);
         }
 
         return nullptr;
@@ -969,7 +939,7 @@ namespace DreiZehn {
                     return nullptr;
                 }
 
-                FunctionMap::RegisteredScriptFunctions[funcNameSymbolId] = { params, {},0,0 };
+                FunctionMap::RegisteredScriptFunctions[funcNameSymbolId] = {funcNameSymbolId, params};
                 parserFrame.mBlockOpenTypes.push_back(tokenType);
                 return std::make_unique<FunctionDefineStartNode>(funcNameSymbolId);
             }
@@ -1385,6 +1355,7 @@ namespace DreiZehn {
     //      --- parse :: MainEntry ---
     // -------------------------------------------------------------------------
     std::shared_ptr<BlockStatement> Parser::parse() {
+        mFatalError = false;
         parserFrame.mLocalVariables.push_back({}); //init base path / root locals
 
         // std::vector<std::unique_ptr<ASTNode>> statements;
@@ -1410,6 +1381,8 @@ namespace DreiZehn {
 
             size_t startIndex = mPos;
             auto stmt = parseStatement();
+
+            if (mFatalError) return nullptr; // exit if parse failed!
 
             #ifdef DREIZEHN_DEBUG
             if (Globals::gDumpStateNodes) {
@@ -1456,121 +1429,6 @@ namespace DreiZehn {
             //------------------------------------------------------------------
             if (!processBlocks()) return nullptr;
 
-            // if (peekPrev().mType == TokenType::EOLToken || peekPrev().mType == TokenType::End) {
-            //     for (size_t iter = statment_peek; iter < statements.size(); iter++) {
-            //         auto& ast = statements[iter];
-            //         if (!ast) return nullptr;
-            //
-            //         // --- fn ---
-            //         if (auto* startNode = dynamic_cast<FunctionDefineStartNode*>(ast.get())) {
-            //             blockStack.push_back({BlockType::Function, startNode->mFnNameSymbolId, startNode, startNode->mLineNumber});
-            //             mainProgram->mBody.push_back(std::make_shared<FunctionDefineStartNode>(startNode->mFnNameSymbolId)) ;
-            //             mainProgram->mBody.back()->mLineNumber = lineNumber;
-            //             continue;
-            //         }
-            //
-            //
-            //         bool isIf    = ast->mNodeType == NodeType::IfStatement;
-            //         bool isFor   = ast->mNodeType == NodeType::ForStatement
-            //         || ast->mNodeType == NodeType::RangeStatement
-            //         || ast->mNodeType == NodeType::ForEachStatement;
-            //         bool isWhile = ast->mNodeType == NodeType::WhileStatement;
-            //
-            //
-            //         if (isFor || isWhile || isIf ) {
-            //             std::shared_ptr<ASTNode> sharedBase = std::move(ast);
-            //             std::shared_ptr<BlockStatement> sharedLoop = std::static_pointer_cast<BlockStatement>(sharedBase);
-            //
-            //             BlockType bType = isIf ? BlockType::IfBlock : (isFor ? BlockType::ForLoop : BlockType::WhileLoop);
-            //             BlockStatement* blockPtr = sharedLoop.get();
-            //
-            //             auto& outerBlock = blockStack.back();
-            //             if (outerBlock.mType == BlockType::Function) {
-            //                 FunctionMap::RegisteredScriptFunctions[outerBlock.mFuncNameSymbolId].body.push_back(sharedLoop);
-            //
-            //             } else
-            //                 // ifBlock
-            //                 if (outerBlock.mType == BlockType::IfBlock) {
-            //                     auto* parentIf = dynamic_cast<IfStatement*>(outerBlock.mBlockNodePointer);
-            //                     if (parentIf && parentIf->mElseBranch != nullptr) {
-            //                         parentIf->mElseBranch->mBody.push_back(sharedLoop);
-            //                     } else {
-            //                         outerBlock.mBlockNodePointer->mBody.push_back(sharedLoop);
-            //                     }
-            //                 } else
-            //                     // ForLoop / WhileLoop
-            //                     if (outerBlock.mType == BlockType::ForLoop
-            //                         || outerBlock.mType == BlockType::WhileLoop
-            //                     ) {
-            //                         outerBlock.mBlockNodePointer->mBody.push_back(sharedLoop);
-            //                     }
-            //
-            //                     blockStack.push_back({bType, 0, blockPtr, sharedLoop->mLineNumber});
-            //                 continue;
-            //         }
-            //         // ---- end -----
-            //         else if (ast->mNodeType == NodeType::EndNode) {
-            //             if (blockStack.size() <= 1) {
-            //                 PrintParseError("Syntax-Error: 'end' without starting statement.");
-            //                 return nullptr;
-            //             }
-            //
-            //
-            //             if (blockStack.back().mType == BlockType::Function) {
-            //                 auto* actualFunc = dynamic_cast<FunctionDefineStartNode*>(blockStack.back().mBlockNodePointer);
-            //                 assert(actualFunc && "bockstack is function but function pointer is null!!");
-            //                 parserFrame.endFunc(actualFunc->mFnNameSymbolId);
-            //             }
-            //
-            //             blockStack.pop_back();
-            //
-            //             continue;
-            //         }
-            //         else if (ast->mNodeType == NodeType::ElseMarkerNode) {
-            //             if (blockStack.empty() || blockStack.back().mType != BlockType::IfBlock) {
-            //                 PrintParseError("Syntax-Error: 'else' without matching 'if'.");
-            //                 return nullptr;
-            //             }
-            //             auto* actualIf = dynamic_cast<IfStatement*>(blockStack.back().mBlockNodePointer);
-            //             if (actualIf) {
-            //                 auto elseBlock = std::make_shared<BlockStatement>();
-            //                 actualIf->mElseBranch = elseBlock;
-            //             }
-            //             continue;
-            //         }
-            //         else if (ast->mNodeType == NodeType::ElIfStatement) {
-            //             if (blockStack.empty() || blockStack.back().mType != BlockType::IfBlock) {
-            //                 PrintParseError("Syntax-Error: 'elif' without matching 'if'.");
-            //                 return nullptr;
-            //             }
-            //
-            //             auto* parentIf = dynamic_cast<IfStatement*>(blockStack.back().mBlockNodePointer);
-            //
-            //
-            //             std::shared_ptr<ElIfStatement> elifNode = std::shared_ptr<ElIfStatement>(static_cast<ElIfStatement*>(ast.release()));
-            //             parentIf->mElseBranch = elifNode;
-            //             blockStack.back().mBlockNodePointer = elifNode.get();
-            //             continue;
-            //         }
-            //
-            //         // ----------- CURRENT BLOCK -------------
-            //         auto& currentBlock = blockStack.back();
-            //         std::shared_ptr<ASTNode> sharedAst = std::move(ast);
-            //
-            //         if (currentBlock.mType == BlockType::Function) {
-            //             FunctionMap::RegisteredScriptFunctions[currentBlock.mFuncNameSymbolId].body.push_back(sharedAst);
-            //         } else {
-            //             auto* actualIf = dynamic_cast<IfStatement*>(currentBlock.mBlockNodePointer);
-            //             if (currentBlock.mType == BlockType::IfBlock && actualIf && actualIf->mElseBranch != nullptr) {
-            //                 actualIf->mElseBranch->mBody.push_back(sharedAst);
-            //             } else {
-            //                 currentBlock.mBlockNodePointer->mBody.push_back(sharedAst);
-            //             }
-            //         }
-            //     } // for statements
-            //     statment_peek = statements.size();
-            // }
-            //------------------------------------------------------------------
         }
 
 

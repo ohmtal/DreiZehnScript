@@ -1204,12 +1204,22 @@ Next time i need to change alignment again i guess ;)
     - [X] HACK fest! 
     
     
-- [ ] Lambda bytecode Tests using BaseFlux 
-    - [X] local 
-    - [X] global
-    - [ ] define STOP and ROLLBACK, see below!! i keep it like it was! 
-    - [ ] BaseFlux bytecode: RegisterScriptEvent cause Segfault when function is missing!
-
+- [X] define
+    - i defined a startnode but then directly push and 
+      value is not longer working - while the evaluate hack works
+      great to pre compile an constant it failes with lamda functions because
+      the function body is there but not defined at all.
+    -  STOP and ROLLBACK, see below!! i keep it like it was! 
+        - i define it in functions but then it's not in the bytecode and
+            cause problems like:
+        - BaseFlux bytecode: RegisterScriptEvent cause Segfault when function is missing!
+    - Solution kick the bytecode -- no! :
+        - bytecodeAdress need to be MAX value to set to invalid
+        - can i compile the bytecode out of the Function - should be. => Post compile
+        - !!!!! changed CALL_SF to emit symId and added it's symId to the ScriptFunction struct !!!
+            - => lol i get it slower and slower but safer and more flexible.
+        - fixed ScriptFunction initialized with bytecode adress 0!
+        
 - [ ] BaseFlux + ByteBeat(MiniAudio) + ImGui
     - [ ] port ImGui Addon from ElfScript
     - [ ] add miniaudio addon cmake 

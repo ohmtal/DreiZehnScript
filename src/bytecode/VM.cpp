@@ -1078,10 +1078,24 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------
     handle_OP_CALL_SF_FUNCTION: {
         U32 argCount = ADVANCE_U32();
+        U32 symId = ADVANCE_U32();
 
-        // 0.91 back to emitted values instead of pointer!
-        U32 targetIP = ADVANCE_U32();
-        U32 varCount = ADVANCE_U32();
+        FunctionMap::ScriptFunction* sf= FunctionMap::GetScriptFunction(symId);
+        if (!sf) [[unlikely]]{
+            // Error ?!
+            PUSH_STACK(NaNValue);
+            DISPATCH();
+        }
+
+        U32 targetIP = sf->bytecodeAddress;
+        if (targetIP == U32_MAX) [[unlikely]] {
+            THROW_VM_ERROR(ip,OP_CALL_SF_FUNCTION, "Invalid function bytecode adress:", SymbolTable::getName( sf->symId) );
+            DISPATCH();
+        }
+        U32 varCount = sf->localVarCount;
+
+        // // U32 targetIP = ADVANCE_U32();
+        // // U32 varCount = ADVANCE_U32();
 
         // save current ip in curFrame
         curFrame->mIP = ip;

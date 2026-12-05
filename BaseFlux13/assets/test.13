@@ -1,2 +1,3 @@
 define FOO = 1
-print FOO
+define FOOFN = fn(v) => print "geek!" v
+FOOFN(FOO)

@@ -9,6 +9,8 @@
 #include <span>
 #include <cinttypes>
 
+#define U32_MAX UINT32_MAX
+
 namespace DreiZehn {
     // ------------------------------------------
     // lazy types
@@ -20,6 +22,8 @@ namespace DreiZehn {
     typedef float    F32;
     typedef int64_t  S64;
     typedef double   F64;
+
+
 
     struct Value;
     using ValueVector = std::vector<Value>;

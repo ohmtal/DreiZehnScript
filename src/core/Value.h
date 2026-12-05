@@ -279,6 +279,8 @@ public:
         if (isDouble())   return asFastDouble() != 0.0;
         if (isObjectPointer())  return asPointer() != nullptr;
         if (isString())   return !getStringRef().empty();
+        if (isRawPointer())  return asPointer() != nullptr;
+        if (isFunctionId()) return true; // else it's not functionId
         return false;
     }
 

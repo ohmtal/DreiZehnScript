@@ -1219,13 +1219,18 @@ Next time i need to change alignment again i guess ;)
         
     - [ ] ByteCode
 
+
     
 - [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
-    
+
+- [ ] add a parse only options
+
 - [ ] i need to get rid of the current Block stuff!! parser frame should be able to 
     handle this. keyword Lambda hackfest!
     
 - [ ] bytecode global lamdas does not work because of loop the old problem
+    
+- [ ] minifb with events    
     
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 

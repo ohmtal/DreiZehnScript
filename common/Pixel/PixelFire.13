@@ -8,7 +8,7 @@
 --  * hardcore script test ;)
 -- -----------------------------------------------------------------------------
 
-fn PixelFire::initializePalette this
+function PixelFire::initializePalette this
     this.colorPalette = Vector::new
     this.colorPalette->fill 256 0xFF000000
 
@@ -30,14 +30,14 @@ fn PixelFire::initializePalette this
     end
 end
 
-fn PixelFire::igniteBottomRow this
+function PixelFire::igniteBottomRow this
     bottomRowStart = (this.height - 1) * this.width
     forRange x this.width
         this.heatBuffer[ bottomRowStart + x] = ((math::random 0 this.igniteRand) ? 0 : 255)
     end
 end
 
-fn PixelFire::update this
+function PixelFire::update this
     this->igniteBottomRow
     forRange y  this.height - 1
         forRange x this.width
@@ -68,7 +68,7 @@ end
 
 
 -- --- static constuctor
-fn PixelFire::new width height coolDown igniteRand
+function PixelFire::new width height coolDown igniteRand
 
     if width <= 0 || height <= 0; return 0;;
 
@@ -100,15 +100,15 @@ end
 --  TEST
 -- -----------------------------------------------------------------------------
 -- global doReload = false
--- fn postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
--- fn rl; doReload = true;;
+-- function postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
+-- function rl; doReload = true;;
 -- -- -----------------------------------------------------------------------------
 -- global fire = 0
--- fn test1
+-- function test1
 --   fire = PixelFire::new 64 64
 --   fire.colorPalette->dump
 -- end
--- fn test2
+-- function test2
 --   fire->igniteBottomRow
 --   fire.heatBuffer->dump
 -- end

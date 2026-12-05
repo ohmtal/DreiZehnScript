@@ -8,7 +8,7 @@
 import All
 define strSep "\""
 -- -----------------------------------------------------------------------------
-fn Parser::advance this
+function Parser::advance this
     if this._index_ >= this._len_
         return ""
     end
@@ -19,7 +19,7 @@ fn Parser::advance this
 end
 
 
-fn Parser::peek this offset
+function Parser::peek this offset
     idx = this._index_
     if offset
         if idx + offset < 0 || idx + offset > this._len_; return "";;
@@ -29,7 +29,7 @@ fn Parser::peek this offset
     return this._raw_[idx]
 end
 
-fn Parser::skipSpaces this
+function Parser::skipSpaces this
     while this->peek == " " or this->peek == "\r" \
             or this->peek == "\n" or this->peek == "\t"
 
@@ -38,9 +38,9 @@ fn Parser::skipSpaces this
 end
 
 -- -----------------------------------------------------------------------------
-fn Parser::parseValue this end        # fwd
+function Parser::parseValue this end        # fwd
 -- -----------------------------------------------------------------------------
-fn Parser::parseString this
+function Parser::parseString this
     this->debug "Enter parseString"
     this->skipSpaces
 
@@ -65,7 +65,7 @@ fn Parser::parseString this
     return str
 end
 -- -----------------------------------------------------------------------------
-fn Parser::parsePrimitive this
+function Parser::parsePrimitive this
     this->debug "Enter parsePrimitive"
     prim = ""
     this->skipSpaces
@@ -78,7 +78,7 @@ fn Parser::parsePrimitive this
 
 end
 -- -----------------------------------------------------------------------------
-fn Parser::parseArray this
+function Parser::parseArray this
     this->debug "Enter parseArray"
     this->advance                   # eat "["
     arr = Vector::new
@@ -102,7 +102,7 @@ fn Parser::parseArray this
     return arr
 end
 -- -----------------------------------------------------------------------------
-fn Parser::parseObject this
+function Parser::parseObject this
     this->debug "Enter parseObject"
     this->advance           # eat "{"
     obj = Object::new
@@ -138,7 +138,7 @@ fn Parser::parseObject this
     return obj
 end
 -- -----------------------------------------------------------------------------
-fn Parser::debug this p1 p2 p3 p4 p5
+function Parser::debug this p1 p2 p3 p4 p5
     if this._debug_
         if p1==0 p1 ="";; if p2==0 p2 ="";; if p3==0 p3 ="";; if p4==0 p4 ="";;
         if p5==0 p5 ="";;
@@ -147,7 +147,7 @@ fn Parser::debug this p1 p2 p3 p4 p5
 end
 -- -----------------------------------------------------------------------------
 
-fn Parser::parseValue this
+function Parser::parseValue this
     this->debug "Enter parseValue"
     this->skipSpaces
 
@@ -158,7 +158,7 @@ fn Parser::parseValue this
     return this->parsePrimitive
 end
 -- -----------------------------------------------------------------------------
-fn getBlanks depth
+function getBlanks depth
     result = ""
     forRange i depth
         result .= "  "
@@ -166,7 +166,7 @@ fn getBlanks depth
     return result
 end
 -- -----------------------------------------------------------------------------
-fn Object::printObject this object depth
+function Object::printObject this object depth
     fieldcount = object->getFieldCount
     dstr = getBlanks depth
     forRange i fieldcount
@@ -183,7 +183,7 @@ fn Object::printObject this object depth
     print dstr "----"
 end
 -- -----------------------------------------------------------------------------
-fn Vector::printTree this depth
+function Vector::printTree this depth
     print (getBlanks depth)   "--- Tree Size" (this->size) "---"
     foreach item this
         item->printObject item depth + 1
@@ -191,7 +191,7 @@ fn Vector::printTree this depth
 end
 -- -----------------------------------------------------------------------------
 -- Static Constructor
-fn Parser::new what debug
+function Parser::new what debug
   if !what return 0;;
   this = Vector::new
   this->setClassName "Parser"
@@ -209,12 +209,12 @@ end
 --  TEST
 -- -----------------------------------------------------------------------------
 -- global doReload = false
--- fn postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
--- fn rl; doReload = true;;
+-- function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
+-- function rl; doReload = true;;
 -- -----------------------------------------------------------------------------
 -- 1. single line
 -- global p = 0
--- fn test1
+-- function test1
 --     line = "{\"file\":\"SDL_rect.h\",\"kind\":\"function\",\"name\":\"SDL_GetRectAndLineIntersectionFloat\",\"return_type\":\"int\",\"params\":[{\"name\":\"rect\",\"type\":\"const SDL_FRect *\"},{\"name\":\"X1\",\"type\":\"float *\"},{\"name\":\"Y1\",\"type\":\"float *\"},{\"name\":\"X2\",\"type\":\"float *\"},{\"name\":\"Y2\",\"type\":\"float *\"}]}"
 --
 --     p = Parser::new line true

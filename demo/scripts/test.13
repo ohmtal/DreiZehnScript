@@ -1,4 +1,4 @@
-# Test for DreiZehn Script
+// # Test for DreiZehn Script
 
 
 
@@ -19,8 +19,7 @@ print "myPI=" testPi
 function Holy::Cow; print "Muhhhh!";end;
 
 global doReload = false
--- function postRL; doReload = false if sys::args.argc > 1; run sys::args.argv_1 ;; end
-function postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
+function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
 function rl; doReload = true;;
 -- -----------------------------------------------------------------------------
 
@@ -50,8 +49,6 @@ print ("*** Array Example ***")
 a = Array::new "x"=>10 "name"=>"hello"
 a["adress"] = Array::new "street" => "Elmstreet" "zip" => 12345
 a->tree
-
--- forRange i sys::args->count; print (sys::args->key i) "=>" (sys::args->value i);;
 
 
 

@@ -10,12 +10,12 @@ include "../../common/JSONParser.13" true
 include "scripts/sourceGen.13" false
 include "scripts/tokens.13" true
 -- -----------------------------------------------------------------------------
-if sys::args->count < 3
+if sys::args->size() < 3
     error "missing parameter Usage: main.13 SDL_File.h"
     return false
 end
 -- -----------------------------------------------------------------------------
-headerFile = sys::args->value 2
+headerFile = sys::args[2]
 baseName = str::substr  headerFile 0 -2
 
 jsonFilename = str::concat "json/" headerFile  ".json"
@@ -36,7 +36,7 @@ tokenWorker  = Tokens::new parser true
 --  TEST with CONSOLE
 -- -----------------------------------------------------------------------------
 global doReload = false
-function postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
+function postRL; doReload = false if sys::args->size() > 1; run(sys::args[1]) ;; end
 function rl; doReload = true;;
 -- -----------------------------------------------------------------------------
 print "SAVING CONST: " (REGISTER_CONST != "")

@@ -28,12 +28,13 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
 
     // Globals::Marshall = &gMarshall;
 
-    char buffer[256];
-    ArrayObject* obj = new ArrayObject();
+    // char buffer[256];
+    VectorValueObject* obj = new VectorValueObject();
     FunctionMap::RegisterConstants("sys::args", Value(obj));
     for (int i = 0; i < argc; i++) {
-        snprintf(buffer, sizeof(buffer), "%d" , i);
-        obj->insertUpdateDynamicField(SymbolTable::insert(buffer), Value(std::string(argv[i])));
+        // snprintf(buffer, sizeof(buffer), "%d" , i);
+        // obj->insertUpdateDynamicField(SymbolTable::insert(buffer), Value(std::string(argv[i])));
+        obj->addElement(Value(std::string(argv[i])));
     }
 
 

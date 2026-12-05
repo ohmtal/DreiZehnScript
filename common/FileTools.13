@@ -7,7 +7,7 @@
 import File
 import String
 -- -----------------------------------------------------------------------------
-fn FileTool::load this
+function FileTool::load this
     if this.filename == ""; return "";;
     fs = FileStream::open this.filename "r"
     if (!fs); return "";;
@@ -22,7 +22,7 @@ fn FileTool::load this
     return true
 end
 -- -----------------------------------------------------------------------------
-fn FileTool::save this
+function FileTool::save this
     if this.filename == ""; return 0;;
     if this.content == ""; return 0;;
     fs = FileStream::open this.filename "w"
@@ -32,7 +32,7 @@ fn FileTool::save this
     return result
 end
 -- -----------------------------------------------------------------------------
-fn FileTool::append this
+function FileTool::append this
     if this.filename == ""; return 0;;
     if this.content == ""; return 0;;
     fs = FileStream::open this.filename "a"
@@ -42,7 +42,7 @@ fn FileTool::append this
     return result
 end
 -- -----------------------------------------------------------------------------
-fn FileTool::new filename
+function FileTool::new filename
     result = Object::new
     result->setClassName "FileTool"
     result.filename = filename
@@ -54,12 +54,12 @@ end
 //   TEST
 // -----------------------------------------------------------------------------
 // global doReload = false
-// fn postRL; doReload = false if sys::args->count > 1; run (sys::args->value 1) ;; end
-// fn rl; doReload = true;;
+// function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
+// function rl; doReload = true;;
 // -- -----------------------------------------------------------------------------
-// fn testLoad
-//     if sys::args.argc < 2; error "no script param for test avaiable :P";;
-//     filename = sys::args.argv_1
+// function testLoad
+//     if sys::args->size() < 2; error "no script param for test avaiable :P";;
+//     filename = sys::args[1]
 //     ft = FileTool::new filename
 //     ft->load
 //     print ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>"
@@ -67,7 +67,7 @@ end
 //     print "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
 // end
 // -- -----------------------------------------------------------------------------
-// fn testSave
+// function testSave
 //     ft = FileTool::new "testFileTool.txt"
 //     ft.content = "Gude alder babsack!".. core::time .."\n"
 //     if (ft->save) print "save success!"
@@ -75,7 +75,7 @@ end
 //     end
 // end
 //
-// fn testAppend
+// function testAppend
 //     ft = FileTool::new "testFileTool.txt"
 //     ft.content = "Gude alder babsack!".. core::time .."\n"
 //     if (ft->append) print "save success!"

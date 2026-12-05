@@ -1,0 +1,51 @@
+-- -----------------------------------------------------------------------------
+-- BaseFlux13 Main
+-- Testing Array with String index
+--   if you want performace dont use string/arrays for loops
+-- -----------------------------------------------------------------------------
+define SDLK_ESCAPE 0x0000001b
+define SDLK_PAGEDOWN               0x4000004e
+define SDLK_RIGHT                  0x4000004f
+define SDLK_LEFT                   0x40000050
+define SDLK_DOWN                   0x40000051
+define SDLK_UP                     0x40000052
+
+-- -----------------------------------------------------------------------------
+-- To set parameters before it open the window
+function Flux::Setup(this)
+    print " *** setup"
+end
+-- -----------------------------------------------------------------------------
+define WIDTH   800.0
+define HEIGTH  600.0
+define COUNT   500
+global gcount = 500
+print "COUNT=" COUNT "/" gcount
+
+
+function Flux::Init(this)
+    print " *** Init"
+end
+-- -----------------------------------------------------------------------------
+function Flux::Update(this, dt)
+end
+-- -----------------------------------------------------------------------------
+function Flux::Render(this, ft)
+    flux::Text 10 60 "Empty Template" 2.0 YELLOW true DARKGRAY
+    flux::DrawFPS 10.0 30.0 1.5
+end
+-- -----------------------------------------------------------------------------
+function Flux::ShutDown(this)
+end
+-- -----------------------------------------------------------------------------
+function Flux::OnKey(this, keycode, isDown, mod)
+    if isDown
+        if keycode == SDLK_ESCAPE
+            flux::Close
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+function Flux::OnMouse(this, x, y, button, isDown)
+end
+

@@ -268,9 +268,13 @@ print "current song = " song "use 't = 0;song = 1' to play the other (or more ma
 bytebeat = {}
 // start at 5
 bytebeat->push fn(t) => (w=[1,2,3,4,3,4,1][(t>>13)%7] * t,(w%50.01+w%40.1+w%30.1+w%60.01))
+
 bytebeat->push fn(t) => (a=t*(t>>10&3)/[1,1.5,1.25,1.30][t>>14&3],(4e4/(t&4095)&127)+(t/[1,1.25,1.5,1.75][t>>15&3]&64)+(a%64)+(a%63))
+
 bytebeat->push fn(t) => (a=t*[1,1.2,1.35,t&8192?1.9:1.5][3&t>>14],((a%63+a%64)+(a*[2,3,4,6][3&t>>10]&64)+(4e4/(t&4095)&127)+(random()*(1&t>>12)*100&-t>>6))/1.5)
+
 bytebeat->push fn(t) => (d=t*465/(43+6*(t>>15&3^1)),((d/4&t>>6)+d/2&127)+(d/6&127))
+
 // bytebeat->push fn(t) =>
 
 

@@ -55,6 +55,7 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
     // also push some CORE Constants here:
     RegisterConstants("true", Value(1));
     RegisterConstants("false", NumberNullValue);
+    RegisterConstants("NaN", NaNValue);
 
     // ---------------------------------------------------------------------
 
@@ -178,6 +179,18 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
 
         return true;
     }, "cast any type to float");
+    // ---------------------------------------------------------------------
+    // NaN
+    // ---------------------------------------------------------------------
+    RegisterFunction("isNaN", [&env](ValueSpan args, Value& ret) -> bool {
+        if (args.size() != 1) {
+            Tools::errorf("Usage: isNaN value\n");
+            return false;
+        }
+        ret = NaNValue == args[0];
+        return true;
+    }, "return if it's a NaN Value");
+
 
 }
 

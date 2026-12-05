@@ -1204,6 +1204,17 @@ Next time i need to change alignment again i guess ;)
     - [X] HACK fest! 
     
     
+- [ ] Lambda bytecode Tests using BaseFlux 
+    - [X] local 
+    - [X] global
+    - [ ] define STOP and ROLLBACK, see below!! i keep it like it was! 
+    - [ ] BaseFlux bytecode: RegisterScriptEvent cause Segfault when function is missing!
+
+- [ ] BaseFlux + ByteBeat(MiniAudio) + ImGui
+    - [ ] port ImGui Addon from ElfScript
+    - [ ] add miniaudio addon cmake 
+    
+    
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
     
     - [X] Parser : new lookAhead and PacMan ;) start with array constructor and 

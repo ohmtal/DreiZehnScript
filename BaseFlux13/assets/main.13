@@ -57,6 +57,8 @@ function Flux::Init(this)
     fnRC  = fn() => math::random(50,200) // first ever usage of lambda ;)
     fnV   = fn() => math::randomf() * 2.0 - 1.0
 
+    print "----- COUNT:" COUNT
+
     this.Rects = Vector::new
     this.Rects->fill COUNT template
     forEach item this.Rects

@@ -36,9 +36,9 @@
 | `print((a = 1, b = 2, a+b))`  | Sequence with function call double paren: print `3`  |
 | `print("Result is:",(a = 1, b = 2, a+b))`  | Like before but print `Result is: 3`  |
 | 📌 Lambda *fn()*| **Note** The lamdas are stateless. So they are using it's own scope like other functions. There is no Captrue. |
-| myRand = fn() => math::random 10 20 | Lambda single Statement with `=>`  |
-| myRand = fn() return math::random 10 20;; | Lambda without `=>`. It need a `end` and can be multiple statements. **Note** Multiline Lambda can be only defined when they are assigned not as parameter like the single statement lamdas. But the Variable can be used as a parameter then.|
-| {10,20,30}->map(fn(v,i,this) => (s = this->size(),v * 3 + i + s) )->dump   | Usage with a Vector. Supported Vector methods: map, filter, reduce, find, some and every. |
+| `myRand = fn() => math::random 10 20` | Lambda single Statement with `=>`  |
+| `myRand = fn() return math::random 10 20;;` | Lambda without `=>`. It need a `end` and can be multiple statements. **Note** Multiline Lambda can be only defined when they are assigned not as parameter like the single statement lamdas. But the Variable can be used as a parameter then.|
+| `{10,20,30}->map(fn(v,i,this) => (s = this->size(),v * 3 + i + s) )->dump`   | Usage with a Vector. Supported Vector methods: map, filter, reduce, find, some and every. |
 | 📌 Help |  |
 | `help()`  | print the help overview |
 | `help::function()`  | print all available functions |

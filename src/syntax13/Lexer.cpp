@@ -254,6 +254,7 @@ TokenVector Lexer::tokenize() {
         if (peek() == ':') { advance(); tokens.push_back({TokenType::Colon, ":"}); continue; }
         if (peek() == ',') { advance(); tokens.push_back({TokenType::Comma, ","}); continue; }
         if (peek() == '~') { advance(); tokens.push_back({TokenType::Tilde, "~"}); continue; }
+        if (peek() == '@') { advance(); tokens.push_back({TokenType::At, "@"}); continue; }
 
         // ----------------------------------------------------------------
         // StringLiteral

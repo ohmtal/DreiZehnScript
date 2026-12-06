@@ -179,15 +179,18 @@ namespace DreiZehn {
     void ArrayObject::RegisterSymbols(){
         static bool mSymbolsLoaded = false;
         if (mSymbolsLoaded) return;
-        mCountProp   = ValueObjectProperty("count", 0,0,  "get the count of the array", TypeStructObject);
-        mValueProp   = ValueObjectProperty("value", 1,1,  "get the value at index", TypeStructObject);
-        mKeyProp     = ValueObjectProperty("key", 1,1,  "get the key at index", TypeStructObject);
-        mTreeProp    = ValueObjectProperty("tree", 0,0,  "print a tree of the array", TypeStructObject);
+        mCountProp   = ValueObjectProperty("count", 0,0,  "get the count of the array", TypeArrayObject);
+        mSizeProp   = ValueObjectProperty("size", 0,0,  "(alias for count) get the count of the array", TypeArrayObject);
+        mValueProp   = ValueObjectProperty("value", 1,1,  "get the value at index", TypeArrayObject);
+        mKeyProp     = ValueObjectProperty("key", 1,1,  "get the key at index", TypeArrayObject);
+        mTreeProp    = ValueObjectProperty("tree", 0,0,  "print a tree of the array", TypeArrayObject);
         mSymbolsLoaded = true;
     }
 
     bool ArrayObject::onMethodCall(Environment& env, uint32_t methodId, ValueSpan args, Value& ret){
-        if (mCountProp.matchMethod(methodId, args) == 1) {
+        if (mCountProp.matchMethod(methodId, args) == 1
+            || mSizeProp.matchMethod(methodId, args) == 1 )
+        {
             ret =  Value((uint32_t)mDynamicFieldValues.size());
             return true;
         } else

@@ -44,6 +44,7 @@ end
 define WIDTH   800.0
 define HEIGTH  600.0
 define COUNT   500
+define EMPTY_ARR [0,0,0,0]
 
 function Flux::Init(this)
     print " *** Init"
@@ -62,7 +63,7 @@ function Flux::Init(this)
     this.Rects = Vector::new
     this.Rects->fill COUNT template
     forEach item this.Rects
-        item["point"] = {0, 0, 0, 0}
+        item["point"] = [0, 0, 0, 0]
         item["point"][2] = 5 + randf() * 30
         item["point"][3] = 5 + randf() * 20
         item["point"][0] = randf() * (WIDTH - item["point"][2])

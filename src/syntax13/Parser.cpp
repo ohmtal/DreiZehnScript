@@ -540,6 +540,7 @@ namespace DreiZehn {
     // -----------------------------
     std::unique_ptr<Expression> Parser::parseArrayConstructor(TokenType tokOpen, TokenType tokClose)
     {
+        bool isStatic  = peekPrev().mType == TokenType::At;
 
         if (LookAhead(tokOpen, tokClose, TokenType::Assign)) {
             #ifdef DREIZEHN_DEBUG
@@ -571,14 +572,27 @@ namespace DreiZehn {
         if (peek().mType == tokClose ) {
             advance();
             bool allKeyValue = args.size() > 0;
+            bool allLiteral  = allKeyValue;
             for(auto& arg: args) {
-                if (arg->mNodeType != NodeType::KeyValueExpression) {
+                if (allKeyValue && arg->mNodeType != NodeType::KeyValueExpression) {
                     allKeyValue = false;
-                    break;
+                }
+                if (allLiteral && arg->mNodeType != NodeType::LiteralExpression) {
+                    allLiteral = false;
                 }
             }
 
-            // return std::make_unique<ListExpression>(std::move(args), allKeyValue);
+            //     //FIXME const! so net ;) => need a new AstNode then like ConstList or something.
+            if (isStatic && allLiteral && mEnvPtr) {
+
+
+                Value value = std::make_unique<ListExpression>(std::move(args), false)->evaluate(*mEnvPtr);
+                // inline constname generator!
+                static U32 arrayLiteralCounter = 0;
+                U32 symId = FunctionMap::RegisterConstants("_array_literal__" + std::to_string(arrayLiteralCounter++), value);
+                return parsePostFix( std::make_unique<ValueExpression>(value));
+            }
+
             return parsePostFix(std::make_unique<ListExpression>(std::move(args), allKeyValue));
         } else {
             PrintParseError("In Array Constructor missing closing bracket:", tokenTypeToString(tokClose));
@@ -592,6 +606,11 @@ namespace DreiZehn {
     std::unique_ptr< Expression > Parser::parsePrimary() {
         Token t = peek();
         TokenType curType = peek().mType;
+
+        if (curType == TokenType::At) {
+            advance(); //do nothing!
+            curType = peek().mType;
+        }
 
 
         switch (curType) {
@@ -711,8 +730,13 @@ namespace DreiZehn {
         auto left = parsePrimary();
         if (left) left->mLineNumber = lineNumber;
 
-        while (isMathType(peek()) || peek().mType == TokenType::BackSlash) {
+        while (isMathType(peek()) || peek().mType == TokenType::BackSlash || peek().mType==TokenType::At) {
             Token op = peek();
+
+            if (op.mType == TokenType::At) {
+                advance();
+                continue;
+            }
 
             if (op.mType ==  TokenType::BackSlash) {
                 lineNumber++;

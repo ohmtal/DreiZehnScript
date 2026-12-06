@@ -1221,10 +1221,24 @@ Next time i need to change alignment again i guess ;)
         - fixed ScriptFunction initialized with bytecode adress 0!
         
         
-- [ ] BaseFlux + ByteBeat(MiniAudio) + ImGui
+- [ ] literal for arrays: `[0.2,0,0.25]` in a loop is created every time. so 
+i can test gc but it makes no sense. Parser need to detect this -> evaluate and
+replace it with a const literal. Something like this is heavy used in bytebeats.
+Don't forget to assign it! 
+Good idea but when do I need to give the value and when do I need to copy it ?!
+=> ValueExpr .. 
+    - define would work in a "big" fn but on parse define is overwritten every tine.
+    - need a flag to make an array static 
+    - or better check it we had a assign before ! << NOT array push or something also need
+      a copy. bummer. 
+    - I did not have At so far this is my static key ;)
+        - `bb = fn(t) =>  (t*=12,((((128+(t * "1232"[t >> 14 & 3] * [0.2,0,0.25][t >> 12  & 2] )   ) & 255))))  `
+        - `bb2 = fn(t) =>  (t*=12,((((128+(t * "1232"[t >> 14 & 3] * @[0.2,0,0.25][t >> 12  & 2] )   ) & 255))))`
+        - `bb2(); core::printgc`
+        
+- [ ] BaseFlux + ByteBeat(MiniAudio - or BaseFlux SDL3 sound) + ImGui
     - [ ] port ImGui Addon from ElfScript
     - [ ] add miniaudio addon cmake 
-    
     
     
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
@@ -1241,9 +1255,10 @@ Next time i need to change alignment again i guess ;)
     
     - [ ] ByteCode
     
+
 - [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
 
-- [ ] add a parse only options
+- [ ] add a parse only options - like "-gc" => "-p"
 
 - [ ] i need to get rid of the current Block stuff!! parser frame should be able to 
     handle this. keyword Lambda hackfest!
@@ -1256,45 +1271,12 @@ Next time i need to change alignment again i guess ;)
     i need to path bytecodeAdress and var count if in list. OR add a inline 
     cache << maybe better.
     
-================================================================================
-##  SDL3 parser .... ongoing process .... 
-
-- [X] common/FileTools.13
-- [X] common/JSONParser.13
-    
-- [ ] sdl3 clang header tool 
-    - [X] test and move into DreiZehn tools
-    - [ ] create a json parser using DreiZehn :D 
-        - [X] lexer / tokenizer
-        - [X] consts
-        - [X] structs (basic)
-        - [X] write a reusable load/save  file - should be in common scripts (new folder) 
-        - [X] change the parser to recursive to handle multiple lines 
-        - [X] remove stdin here and load the definition from file it does not change so often!
-                This enable my console again - i guess.
-        - [X] separate the Tokenizer 
-        - [ ] functions
-            - heavy stuff - i started adding function calls 
-                - [ ] arguments
-                - [ ] result value
-            - adding  hints for function parameter to know what is an array like the points:
-            - `bool SDL_GetRectEnclosingPointsFloat(const SDL_FPoint *points, int count, const SDL_FRect *clip, SDL_FRect *result);`
-                - "points": { "passing": "array", "size_by": "count" },
-                - "clip": { "passing": "in_ref" },
-                - "result": { "passing": "out_ref" }}
-            - OR: simply skip :P ... not sure
-            - [ ] load hints 
-        - [ ] write a sourcefiles
-            
-
 
 ================================================================================
 
 ## still missing:
 - [~] ByteCode: hot reload and run! << it works when it's in "Eventmode" like with BaseFlux 
         no idea how to do this when the loop is running. 
-- [ ] Imgui (now i can use the pointer) 
-- [ ] remove fenster audio and implement MiniAudio instead 
 - [ ] FileStream ->getError and test modi 
 - [ ] from hex: int::cast "0x37" ==> 7 , note: float::cast works but depends on compiler! 
 
@@ -1313,8 +1295,6 @@ Next time i need to change alignment again i guess ;)
 
  
 ## aborted but still in code:
- 
-        
 - [ ] Marshall ===> my fast Pointer caching make this impossible! DLS would be able to use this.
     mhh how to make the bridge?! onGetFieldPtr is a bit tricky since i do not have
     a Value pointer for setting a new Value .... is fast but not usable for 

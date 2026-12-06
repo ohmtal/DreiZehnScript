@@ -69,6 +69,7 @@ namespace DreiZehn{
 
         , EqualGreater // KeyValue  =>
 
+        , At
         , BackSlash
         , EOLToken
 

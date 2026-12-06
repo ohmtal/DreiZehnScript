@@ -78,12 +78,26 @@ namespace DreiZehn::Tools{
         va_end(args);
     }
 
-    void printSeparator(int length) {
+    void printSeparator(uint32_t length, std::string headLine ) {
         const char* dashes = "----------------------------------------------------------------------------------------------------";
         if (length > 100) length = 100;
-        if (length < 0) length = 0;
+        // - head.. -
+        if (!headLine.empty() && length >= 10) {
+            int maxlen = length - 6;
+            if (headLine.length() > maxlen)
+                headLine = " " +  headLine.substr(0,maxlen - 2) + ".. ";
+            else
+                headLine = " " +  headLine + " ";
 
-        printf("%.*s\n", length, dashes);
+            int halfLen = headLine.length() / 2;
+            int leftLen = length / 2 - halfLen;
+            int rightLen = length - halfLen * 2 - leftLen;
+
+            printf("%.*s%s%.*s\n", leftLen, dashes, headLine.c_str(),rightLen,dashes );
+
+        } else {
+            printf("%.*s\n", length, dashes);
+        }
     }
 
     void sleep(unsigned int ms) ;

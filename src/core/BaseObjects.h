@@ -138,7 +138,7 @@ namespace DreiZehn {
         // -------------------------------------------------------------------------
     private:
         inline static ValueObjectProperty
-            mCountProp,
+            mCountProp,mSizeProp,
             mValueProp,
             mKeyProp,
             mTreeProp;

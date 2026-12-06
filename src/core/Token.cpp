@@ -101,6 +101,7 @@ const char* tokenTypeToString(TokenType type) {
         case TokenType::DotDot:         return "DotDot"; //String concat
         case TokenType::DotAssign:      return "DotAssign"; //String concat
 
+        case TokenType::At:             return "At @";
         case TokenType::BackSlash:      return "BackSlash";
         case TokenType::EOLToken:       return "End of Line";
 

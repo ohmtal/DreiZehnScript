@@ -96,6 +96,16 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
         return true;
     }, "Print a line without linefeed to console. @param value value value ...");
 
+    RegisterFunction("printSep", [](ValueSpan args, Value& ret) -> bool {
+        std::string headline = "";
+        U32 len = 80;
+        if (args.size() > 0) len = args[0].getUInt();
+        if (args.size() > 1) headline = args[1].toString();
+        Tools::printSeparator(len, headline);
+        return true;
+    }, "Print a separator printSep([int len, str headline])");
+
+
     RegisterFunction("error", [](ValueSpan args, Value& ret) -> bool {
         std::string line = "";
         for ( auto& value : args) {

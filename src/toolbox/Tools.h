@@ -32,7 +32,8 @@ namespace DreiZehn::Tools{
      void infof(const char *format, ...);
      void errorf(const char *format, ...);
 
-     void printSeparator(int length);
+     // void printSeparator(int length);
+     void printSeparator(uint32_t length,  std::string headLine = "");
 
      void raw_printf(LogLevel level, const char* fmt, va_list argptr);
 

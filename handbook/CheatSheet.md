@@ -27,7 +27,7 @@
 | `i = 5; while i > 0; print i; i = i - 1; end`| while loop | 
 | `i = 5; while i > 0; print i; if i == 2; continue;; if i == 1 break;; end`| continue and break | 
 | 📌 Condition |  |
-| `if true == false; print "Thats wrong!"; else print "OK"; end`  | if elif else |
+| `if true == false; print "Thats wrong!"; elif true != 1; print "also wrong!";else print "OK"; end`  | if elif else |
 | 📌 Function |  |
 | `function greeting name; print "Hello" name; end; greeting "there"`  | function greeting with parameter name  |
 | `function getPI; return 3.1415 end; print getPI`  | function getPI return 3.1415  |
@@ -39,6 +39,15 @@
 | `myRand = fn() => math::random 10 20` | Lambda single Statement with `=>`  |
 | `myRand = fn() return math::random 10 20;;` | Lambda without `=>`. It need a `end` and can be multiple statements. **Note** Multiline Lambda can be only defined when they are assigned not as parameter like the single statement lamdas. But the Variable can be used as a parameter then.|
 | `{10,20,30}->map(fn(v,i,this) => (s = this->size(),v * 3 + i + s) )->dump`   | Usage with a Vector. Supported Vector methods: map, filter, reduce, find, some and every. |
+| 📌 Vector | **very powerfull** with lambda see also `help::objects "Vector"`  |
+| `v = [10, 20]` | Construct an Vector Object.  |
+| `v = {10, 20}` | `[]` and also `{}` is valid for constructor. |
+| `v = Vector::new(10, 20)` | Same as above. |
+| `a =  @[10, 20][math::random(0,1)]` | Construct an static Vector Object. This is usefull when it's used in a loop. to not create an Vector object every time. Warning the Vector is not copied on assign! I use this in ByteBeat loops.|
+| `vec = []->fill(1000,0)` | Create and fill an Vector with 1k value 0. |
+| 📌 Array |  |
+| `a = ["x" => 10, "y" => 20]` | In DreiZehn Arrays are Key-Value Tables. |
+| `a = Array::new("x" => 10, "y" => 20)` | Same as above |
 | 📌 Help |  |
 | `help()`  | print the help overview |
 | `help::function()`  | print all available functions |

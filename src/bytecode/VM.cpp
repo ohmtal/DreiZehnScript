@@ -179,13 +179,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         PrintChunk(chunk);
     #endif
 
-    if (env.isByteCodeRunning()) {
-        Tools::errorf("-------------- Sorry. ByteCode machine is running! --------------\n");
-        Tools::errorf("--- Use Events like in BaseFlux Demo or stay with Interpreter ---\n");
-        Tools::errorf("-----------------------------------------------------------------\n");
-
-        return NaNValue;
-    }
+    // if (env.isByteCodeRunning()) {
+    //     Tools::errorf("-------------- Sorry. ByteCode machine is running! --------------\n");
+    //     Tools::errorf("--- Use Events like in BaseFlux Demo or stay with Interpreter ---\n");
+    //     Tools::errorf("-----------------------------------------------------------------\n");
+    //
+    //     return NaNValue;
+    // }
     env.assignByteCodeInstance(true);
 
     #define X(name, args, comment) &&handle_##name,

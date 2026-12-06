@@ -1220,9 +1220,11 @@ Next time i need to change alignment again i guess ;)
             - => lol i get it slower and slower but safer and more flexible.
         - fixed ScriptFunction initialized with bytecode adress 0!
         
+        
 - [ ] BaseFlux + ByteBeat(MiniAudio) + ImGui
     - [ ] port ImGui Addon from ElfScript
     - [ ] add miniaudio addon cmake 
+    
     
     
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
@@ -1236,11 +1238,8 @@ Next time i need to change alignment again i guess ;)
         - tested: `a=5;b=10;[ a , b ] = [ b , a ]; print a,b`
         - tested: `v=[10,20];[ v[1] , v[0] ] = v; print v`
         - tested: `v=[33,99];[ v->at(1) , v->at(0) ] = v; print v`
-        
-        
+    
     - [ ] ByteCode
-
-
     
 - [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
 
@@ -1252,6 +1251,10 @@ Next time i need to change alignment again i guess ;)
 - [ ] bytecode global lamdas does not work because of loop the old problem
     
 - [ ] minifb with events    
+    
+- [ ] ByteCode: if you want script function fast again. add the patch system again!
+    i need to path bytecodeAdress and var count if in list. OR add a inline 
+    cache << maybe better.
     
 ================================================================================
 ##  SDL3 parser .... ongoing process .... 

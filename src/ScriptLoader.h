@@ -14,6 +14,8 @@ namespace DreiZehn {
     #ifdef DREIZEHN_DEBUG
     bool PrintScriptFileAST(const std::string& filename, Environment& env);
     #endif
+    bool ParseScriptFile(const std::string& filename, Environment& env);
+
     bool RunScriptFile(const std::string& filename, Environment& env, bool useByteCode);
 
     std::shared_ptr<BlockStatement> IncludeScriptFile(Environment& env, const std::string& filename);

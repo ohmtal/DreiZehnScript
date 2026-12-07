@@ -50,7 +50,6 @@ namespace DreiZehn {
 
 namespace Globals {
     inline bool ByteCodeMode = false;
-    // inline bool ByteCodeRunning = false;
 
     // ------
     inline bool shutDownRUNNING = false;

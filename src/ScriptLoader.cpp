@@ -62,6 +62,18 @@ namespace DreiZehn {
     #endif
 
     // --------------------------------------------------------------------------------
+    bool ParseScriptFile(const std::string& filename, Environment& env) {
+        std::ifstream file(filename);
+        if (!file.is_open()) {
+            Tools::errorf("Script file cant be opened: %s\n", filename.c_str());
+            return false;
+        }
+        auto mainProgram = ParseScriptToAST(env,file);
+        if (!mainProgram) return false;
+        return true;
+    }
+
+    // --------------------------------------------------------------------------------
     Value RunScriptStreamByteCode(std::istream& stream, Environment& env, bool resetByteCode  ) {
         env.setFatalError(false);
         auto mainProgram = ParseScriptToAST(env,stream);

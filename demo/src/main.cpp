@@ -187,6 +187,7 @@ int main(int argc, char* argv[]) {
         return ConsoleCall(env);
     };
 
+    bool parseOnly = false;
     int minargs = 1;
     for (int i = 1; i < argc; i++) {
         std::string strArg = argv[i];
@@ -198,6 +199,10 @@ int main(int argc, char* argv[]) {
             Globals::ByteCodeMode = true;
             minargs++;
             break;
+        } else if (strArg == "-p") {
+            parseOnly = true;
+            minargs++;
+            break;
         }
     }
 
@@ -206,6 +211,12 @@ int main(int argc, char* argv[]) {
 
         std::string scriptPath = argv[minargs];
 
+        if (parseOnly) {
+            bool success = ParseScriptFile(scriptPath, env);
+            if (success) Tools::printf("File:%s : OK\n", scriptPath.c_str());
+            else Tools::errorf("File:%s : FAILED!\n", scriptPath.c_str());
+            return success ? 0 : 1;
+        }
         bool success = RunScriptFile(scriptPath, env, Globals::ByteCodeMode);
 
 

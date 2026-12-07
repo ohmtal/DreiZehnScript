@@ -1239,7 +1239,7 @@ Good idea but when do I need to give the value and when do I need to copy it ?!
           
     
     
-- [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
+- [X] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
     
     - [X] Parser : new lookAhead and PacMan ;) start with array constructor and 
         change to TuppleAssign when lookAhead match
@@ -1251,25 +1251,46 @@ Good idea but when do I need to give the value and when do I need to copy it ?!
         - tested: `v=[10,20];[ v[1] , v[0] ] = v; print v`
         - tested: `v=[33,99];[ v->at(1) , v->at(0) ] = v; print v`
     
-    - [ ] ByteCode
+    - [X] ByteCode
+        - scripts/tuple.13
     
 
-- [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
 
-- [ ] add a parse only options - like "-gc" => "-p"
+- [X] add a parse only options - like "-gc" => "-p"
+    - [X] parse only function 
+    - [X] demo: argument parser depends on implementation "-bc" is done on main.cpp
+          at the moment.
 
-- [ ] i need to get rid of the current Block stuff!! parser frame should be able to 
-    handle this. keyword Lambda hackfest!
-    
-- [ ] bytecode global lamdas does not work because of loop the old problem
-    
-- [ ] minifb with events    
+- NOTE: Starfield2 now with testing LUT for randoms values.
+          
+- 0.92d Interpreter: **-O2 and > /dev/null** and best of three
+    - test_var: 1.803u 0.006s 0:01.81 99.4%
+    - test_global: 1.800u 0.006s 0:01.80 100.0%
+    - test_field: 2.148u 0.006s 0:02.15 99.5% 
+    - test_fibonacci: 0.665u 0.006s 0:00.67 98.5% 
+    - StarField2 (bench): 6.288u 0.205s 0:06.74 96.1%
+
+- 0.92d ByteCode: **-O2 and > /dev/null** and best of three
+    - Alignas removed again!
+    - test_var: 1.159u 0.013s 0:01.17 99.1%
+    - test_global: 1.387u 0.003s 0:01.39 99.2%
+    - test_field: 1.726u 0.003s 0:01.73 99.4%
+    - test_fibonacci: 0.454u 0.006s 0:00.46 97.8%
+    - StarField2 (bench): 4.944u 0.202s 0:05.34 96.2%
+     
+- [X] Build and run check interpreter and bytecode
+    - [X] demo
+    - [X] miniFB
+    - [X] baseFlux13
+     
+- git commit -a -m "0.92 completed"; git tag -a 0.92 -m "version 0.92"; git push --tags
+     
+     
+     
+          
+### <<<<< 0.92d ----- 0.93 >>>>>>>  
     
 
-    
-- [ ] ByteCode: if you want script function fast again. add the patch system again!
-    i need to path bytecodeAdress and var count if in list. OR add a inline 
-    cache << maybe better.
     
 
 ================================================================================
@@ -1281,6 +1302,17 @@ Good idea but when do I need to give the value and when do I need to copy it ?!
 - [ ] from hex: int::cast "0x37" ==> 7 , note: float::cast works but depends on compiler! 
 
 ## maybe:
+- [ ] i need to get rid of the current Block stuff!! parser frame should be able to 
+    handle this. keyword Lambda hackfest!
+- [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
+        - this need the "get rid" of block stuff, since the function definition
+          is saved in functions. So the parameters are not a list of symbols
+          but a list of expressions with also a local variable reserve ...
+          I think this is kick my ass. 
+- [ ] bytecode global lamdas does not work because of loop the old problem
+- [ ] ByteCode: if you want script function fast again. add the patch system again!
+    i need to path bytecodeAdress and var count if in list. OR add a inline 
+    cache << maybe better.
 -  Array: compileAssignment still uses SymbolTable::insert! - not sure how to change
 - [X] Handbook: CheatSheet for basic syntax and functions.
 - [~] while `foo = "abc"; print foo[2]` is working foo[2] = "a" is not. 

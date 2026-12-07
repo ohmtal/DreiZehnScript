@@ -1,7 +1,8 @@
 # DreiZehn Cheat Sheet
 
-| 📌 basic |  |
+| Example | Description |
 | --- | --- | 
+| 📌 basic |  |
 | `print "hello world" 12 3.13`| no paren, space separated |
 | `print("hello world",12,3.13);`| optional with Paren, Commas and Semicolon |
 | `i=1; j=2`|semicolon only to separate multiple statement is on line else it's optional|
@@ -35,15 +36,15 @@
 | `obj = ( tmp = Object::new(), tmp->setClassName("MyClass"), tmp)`  | comma separated Sequence, the last value is returned. Should be encapsulated in Paren. Does not support postfixes like(`->`). |
 | `print((a = 1, b = 2, a+b))`  | Sequence with function call double paren: print `3`  |
 | `print("Result is:",(a = 1, b = 2, a+b))`  | Like before but print `Result is: 3`  |
-| 📌 Lambda *fn()*| **Note** The lamdas are stateless. So they are using it's own scope like other functions. There is no Captrue. |
+| 📌 Lambda *fn()*| **Note** The lamdas are stateless. So they are using it's own scope like other functions. There is no Capture. |
 | `myRand = fn() => math::random 10 20` | Lambda single Statement with `=>`  |
-| `myRand = fn() return math::random 10 20;;` | Lambda without `=>`. It need a `end` and can be multiple statements. **Note** Multiline Lambda can be only defined when they are assigned not as parameter like the single statement lamdas. But the Variable can be used as a parameter then.|
+| `myRand = fn() return math::random 10 20;;` | Lambda without `=>`. It need a `end` and can be multiple statements. **Note** Multiline Lambda can be only defined when they are assigned not as parameter like the single statement lambda. But the Variable can be used as a parameter then.|
 | `{10,20,30}->map(fn(v,i,this) => (s = this->size(),v * 3 + i + s) )->dump`   | Usage with a Vector. Supported Vector methods: map, filter, reduce, find, some and every. |
-| 📌 Vector | **very powerfull** with lambda see also `help::objects "Vector"`  |
+| 📌 Vector | **very powerful** with lambda see also `help::objects "Vector"`  |
 | `v = [10, 20]` | Construct an Vector Object.  |
 | `v = {10, 20}` | `[]` and also `{}` is valid for constructor. |
 | `v = Vector::new(10, 20)` | Same as above. |
-| `a =  @[10, 20][math::random(0,1)]` | Construct an static Vector Object. This is usefull when it's used in a loop. to not create an Vector object every time. Warning the Vector is not copied on assign! I use this in ByteBeat loops.|
+| `a =  @[10, 20][math::random(0,1)]` | Construct an static Vector Object. This is useful when it's used in a loop. to not create an Vector object every time. Warning the Vector is not copied on assign! I use this in ByteBeat loops.|
 | `vec = []->fill(1000,0)` | Create and fill an Vector with 1k value 0. |
 | 📌 Array |  |
 | `a = ["x" => 10, "y" => 20]` | In DreiZehn Arrays are Key-Value Tables. |

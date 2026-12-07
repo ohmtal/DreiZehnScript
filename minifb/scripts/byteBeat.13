@@ -5,12 +5,13 @@
 // NOTE: this only works if all elements are Literals (no variables inside)
 // -----------------------------------------------------------------------------
 // MiniAudio Test
-// define SAMPLE_RATE    =  16000.0
-define SAMPLE_RATE    =  16000.0
+define SAMPLE_RATE    =  48000.0
+// define SAMPLE_RATE    =   8000.0
 define SOUND_RATE_8K  =   8000.0 / SAMPLE_RATE
 define SOUND_RATE_12K =  12000.0 / SAMPLE_RATE
 define SOUND_RATE_16K =  16000.0 / SAMPLE_RATE
 define SOUND_RATE_32K =  32000.0 / SAMPLE_RATE
+define SOUND_RATE_44_1K =  44100.0 / SAMPLE_RATE
 define SOUND_RATE_48K =  48000.0 / SAMPLE_RATE
 
 
@@ -34,7 +35,7 @@ end
 
 
 function K32Herz::loop(this , t)
-    t *= SOUND_RATE_32K * speed
+    t = int::cast(SOUND_RATE_32K * speed * t)
     t *=  0.25
     bass     = ((((t * this.bass_notes[t>>10&3])*"2235"[ t >> 14 & 3 ]) | t >> 3 ) %128)
     kick     = ( 3e5 / (t & 4095 ) & 64 )
@@ -47,7 +48,7 @@ end
 
 
 function beat_32killohertz_2 t
-    t *= SOUND_RATE_32K * speed
+    t = int::cast(SOUND_RATE_32K * speed * t)
     t *=  0.25
     bass     = ((((t*{1,1,1.5,2}[t>>10&3])*"2235"[ t >> 14 & 3 ]) | t >> 3 ) %128)
     kick     = ( 3e5 / (t & 4095 ) & 64 )
@@ -83,7 +84,7 @@ end
 // -----------------------------------------------------------------------------
 // remix of Slightly metal crystal cave by kOLbOSa_exe
 function crytalCaveRaw(t)
-
+// NOTE: does not get it work
 // NOTE 1.) 48k/8k so it's 8k not 48k
 // NOTE 2.) ts is a local var and scoped in a, since DreiZehn does not have local
 //          scope lookup i defined tan_sin above
@@ -93,14 +94,17 @@ function crytalCaveRaw(t)
 // (a(t+1E3)/5+a(t)/1.5+a(t-3E3) / 3.0\
 // +a(t-6E3)/3+a(t-9E3)/4+a(t-12E3)/5)*cbrt(sin(t/8E3*PI))/200+sin(4e2/((t&4095)+1))/5+random()*(4095-(t*(((t>>14^t>>11)&1)?4:2)&4095))/4096
 
-    t *= SOUND_RATE_8K * speed
+
+    t = SOUND_RATE_8K * speed * t
 //     a = fn(t) => tan_sin( 3*t / ((t>>(t>>14^t>>11)&7^t>>13&6|t>>12&5)+2)) * (32-(t>>6)&31)+32
     a = fn(t) => math::tan(math::sin(( 3 * t / ((t>>(t>>14^t>>11)&7^t>>13&6|t>>12&5)+2)))) * (32-(t>>6)&31)+32
     melody = ( a(t+1E3) / 5.0 + a(t) / 1.5 + a(t-3E3) /2.0 + a(t-6E3) / 2.0 \
              + a(t-9E3) / 4.0 + a(t-12E3) / 5.0) * math::cbrt( math::sin( t / 8E3 * math::pi ) )  / 200.0
+//     rythm  = math::sin(4e2/((t&4095)+1))/5+math::randomf()*(4095-(t*(((t>>14^t>>11)&1)?4:2)&4095))/32768
     rythm  = math::sin(4e2/((t&4095)+1))/5+math::randomf()*(4095-(t*(((t>>14^t>>11)&1)?4:2)&4095))/32768
 
-    return (melody + rythm) * 4
+//     return (rythm)
+    return (melody + rythm)
 
 end
 
@@ -131,7 +135,7 @@ function Tetris::init(this)
 end
 
 function Tetris::loop(this, t)
-    t *= SOUND_RATE_48K * speed // global speed :D
+    t = int::cast(SOUND_RATE_48K * speed * t) // global speed :D
 
     dt = t - this.last_t
     this.last_t = t
@@ -179,7 +183,8 @@ end
 
 // and it's better to understand :
 function Strato::loop(this,t)
-    t *= SOUND_RATE_32K * speed
+    t = int::cast(SOUND_RATE_32K * speed * t)
+
     X = t / math::pow(2, 17)
     X_frac = X - math::floor(X)
 
@@ -210,23 +215,34 @@ function Strato::loop(this,t)
 end
 // -----------------------------------------------------------------------------
 function other1(t)
-    t *= SOUND_RATE_8K * speed
+    t = int::cast(SOUND_RATE_8K * speed * t)
+//     ko = (((t  & t ^ t >> 6 | t * 3) - t  ) & 255) / 128.0 - 1.0
+//     ko =  ((((t & t ^ t >> 6 | t  * "343532"[t>>14 & 5])  - t ) & math::random(120 255)) / 128.0 - 1.0) * 0.7
+    ry =  ((((t & t ^ t >> 2 | t  * "3435631"[t * 8 >> 14 & 5])  - t ) & 255) / 128.0 - 1.0)
+//     ko =  (((( t ^ t >> 6 | t  * "343535875"[t>>72 & 9]) - t ) & math::random(100 255)) / 128.0 - 1.0)
 
-//     ko =  ((((t & t ^ t >> 6 | t * "3435"[t>>14 & 3])  - t ) & 160) / 128.0 - 1.0) * 0.6
-    ko =  (((( t ^ t >> 6 | t * "3435"[t>>14 & 3]) - t ) & 160) / 128.0 - 1.0) * 0.6
-    ry = math::sin(4e2/((t&4095)+1))/ 5 +math::randomf()*(4095-(t*(((t>>14^t>>11)&1)?4:2)&4095))/4096  # 32768
+    ry +=  math::sin(4e2/((t&4095)+1))/ 5 +math::randomf()*(4095-(t*(((t>>14^t>>11)&1)?4:2)&4095))/4096  # 32768
 
-    return ko + ry  ;
+//     return (ko ) ;
+//     return (ko + ry ) ;
+    return (ry ) ;
 end
 // -----------------------------------------------------------------------------
-// TODO doom  48000Hz
+// doom  48000Hz
 function doomRaw(t)
     t *= SOUND_RATE_48K * speed
-    s = -999
-    return ( ( t / 4 * math::pow( 2,(@[ \
-        4,s,4,s,16,s,4,s,4,s,14,s,4,s,4,s,12,s,4,s,4,s,10,s,4,s,4,s,11,s,12,s,  \
-        4,s,4,s,16,s,4,s,4,s,14,s,4,s,4,s,12,s,4,s,4,s,10,10,10,10,10,10,s,s,s,s \
-    ][(t*1.2>>12)%64]/12+(t*1.2>>19&1)/12*5))  \
+    // Since -999 is not a literal it's an unary + literal: I need to define both.
+    // NOTE: define create a global const so if you use the same name somewhere
+    // else it's overwritten.
+    define DOOM_DS = -999
+    define DOOM_SEQ = [ \
+    4,DOOM_DS,4,DOOM_DS,16,DOOM_DS,4,DOOM_DS,4,DOOM_DS,14,DOOM_DS,4,DOOM_DS,4   \
+    ,DOOM_DS,12,DOOM_DS,4,DOOM_DS,4,DOOM_DS,10,DOOM_DS,4,DOOM_DS,4,DOOM_DS,11   \
+    ,DOOM_DS,12,DOOM_DS, 4,DOOM_DS,4,DOOM_DS,16,DOOM_DS,4,DOOM_DS,4,DOOM_DS,14  \
+    ,DOOM_DS,4,DOOM_DS, 4,DOOM_DS,12,DOOM_DS,4,DOOM_DS,4,DOOM_DS,10,10,10,10,   \
+    10,10,DOOM_DS,DOOM_DS,DOOM_DS,DOOM_DS ]
+
+    return ( ( t / 4 * math::pow( 2,(DOOM_SEQ[(t*1.2>>12)%64]/12+(t*1.2>>19&1)/12*5))  \
     &127)>(t*1.2>>7&127))*128
 end
 // -----------------------------------------------------------------------------
@@ -286,9 +302,52 @@ bytebeat->push [SOUND_RATE_8K, fn(t) => ( w = @[1,2,3,4,3,4,1][(t>>13)%7] * t,(w
 bytebeat->push [SOUND_RATE_8K, fn(t) => (a=t*(t>>10&3)/@[1,1.5,1.25,1.30][t>>14&3],(4e4/(t&4095)&127)+(t/@[1,1.25,1.5,1.75][t>>15&3]&64)+(a%64)+(a%63))]
 // 8 still a gc test but sounds cool ;) DreiZehn is fast enough to handle the vector objects with gc =>
 bytebeat->push [SOUND_RATE_8K, fn(t) => ((a= t * [1,1.2,1.35,t&8192?1.9:1.5][3&t>>14],((a%63+a%64)+( a * @[2,3,4,6][3&t>>10]&64)+(4e4/(t&4095)&127)+(random()*(1&t>>12)*100&-t>>6))/1.5))]
-// 8
+// 9
 bytebeat->push [SOUND_RATE_8K, fn(t) => (d=t*465/(43+6*(t>>15&3^1)),((d/4&t>>6)+d/2&127)+(d/6&127))]
+
 // 10
+bytebeat->push [SOUND_RATE_8K, fn(t) => \
+    ( \
+    sin(2000/(y=t&4095))*25+((x=t*(15&0x9866>>(t>>12&12))/6)&127)*(y/1e+4)+((t>>6^t>>8|t>>12|x)&63) \
+    ) \
+]
+
+bytebeat->push [SOUND_RATE_44_1K, fn(t) => \
+( \
+    t=t/1.25,\
+    h=t*math::pow(1.15,((t>>13&3|t>>14&5)^t>>16&3)^-5|t>>14&t>>15&1)    \
+    * math::pow(1.15,((((t>>15&t>>16)+4^7)%((t>>13&1)+3))+1)) *1.5      \
+    , (h|h*1.01) & 255  \
+) \
+]
+
+bytebeat->push [SOUND_RATE_32K, fn(t) => \
+( \
+    s=t>>4,\
+    r=(s+2742)*(s+2755)*s,\
+    cos(r)*((t>>9)%32)+32 + sin(r)*(32-(t>>'6654'[(t>>15)%4])%32)+32+40* \
+    (4E4/(t/'8842'[(t>>15)%4]&2047)%128&2)  \
+) \
+]
+
+bytebeat->push [SOUND_RATE_44_1K, fn(t) => \
+( ( \
+    (math::sqrt((t&16383)*5000)&128)+   \
+    (3E6/((t+16384)&32767)&128)+        \
+    (t/2*(t&t>>11)&64)|(t/32&128)&t/16  \
+) &255) \
+]
+
+
+// TEMPLATE:
+// bytebeat->push [SOUND_RATE_8K, fn(t) => \
+// ( \
+//
+// ) \
+// ]
+
+// ---
+
 bytebeat->push [SOUND_RATE_8K, fn(t) => (( 3e7 / (t & 4095 ) & 64 ))] //laser
 
 // explo 1 too high about 2 sek
@@ -338,9 +397,9 @@ while core::breath && Audio
         elif (song == 5) value = doomRaw(t)
         else
             if (bytebeat->size() > (song - firstInVec))
-                m = bytebeat[song - firstInVec][0]
+                ct = int::cast(bytebeat[song - firstInVec][0] * speed * t)
                 f = bytebeat[song - firstInVec][1]
-                value = f(int::cast(t * m)) / 128 -1.0
+                value = f(ct) / 128 - 1.0
             end
         end
 

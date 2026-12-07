@@ -1221,7 +1221,7 @@ Next time i need to change alignment again i guess ;)
         - fixed ScriptFunction initialized with bytecode adress 0!
         
         
-- [ ] literal for arrays: `[0.2,0,0.25]` in a loop is created every time. so 
+- [X] literal for arrays: `[0.2,0,0.25]` in a loop is created every time. so 
 i can test gc but it makes no sense. Parser need to detect this -> evaluate and
 replace it with a const literal. Something like this is heavy used in bytebeats.
 Don't forget to assign it! 
@@ -1236,9 +1236,7 @@ Good idea but when do I need to give the value and when do I need to copy it ?!
         - `bb2 = fn(t) =>  (t*=12,((((128+(t * "1232"[t >> 14 & 3] * @[0.2,0,0.25][t >> 12  & 2] )   ) & 255))))`
         - `bb2(); core::printgc`
         
-- [ ] BaseFlux + ByteBeat(MiniAudio - or BaseFlux SDL3 sound) + ImGui
-    - [ ] port ImGui Addon from ElfScript
-    - [ ] add miniaudio addon cmake 
+          
     
     
 - [ ] Tuple assign: `[ a , b ] = [ b , a ]` or  `{a,b} = {b,a}` not sure
@@ -1266,6 +1264,8 @@ Good idea but when do I need to give the value and when do I need to copy it ?!
 - [ ] bytecode global lamdas does not work because of loop the old problem
     
 - [ ] minifb with events    
+    
+
     
 - [ ] ByteCode: if you want script function fast again. add the patch system again!
     i need to path bytecodeAdress and var count if in list. OR add a inline 

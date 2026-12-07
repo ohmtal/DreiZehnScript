@@ -7,9 +7,21 @@
 //-----------------------------------------------------------------------------
 #pragma once
 
+#include <vector>
+#include <cinttypes>
+
 namespace DreiZehn {
 
 struct ArenaAllocator {
+
+    ArenaAllocator() = default;
+    ArenaAllocator(const ArenaAllocator&) = delete;
+    ArenaAllocator& operator=(const ArenaAllocator&) = delete;
+
+    ArenaAllocator(ArenaAllocator&&) noexcept = default;
+    ArenaAllocator& operator=(ArenaAllocator&&) noexcept = default;
+
+
     struct Entry {
         void* ptr;
         void(*deleteFn)(void*);

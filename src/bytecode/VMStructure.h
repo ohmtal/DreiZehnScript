@@ -111,6 +111,7 @@ X(OP_CREATE_KEYVALUE,          0, "create key-value pair") \
 X(OP_CONSTRUCT_VECTOR,         1, "create curly list to vector") \
 X(OP_CONSTRUCT_ARRAY,          1, "create curly key value list to array") \
 /* ..... */ \
+X(OP_TUPLE_PROXY,              1, "generate push the right values to stack for assignment") \
 X(OP_DUP,                      0, "duplicate the last Value on Stack") \
 X(OP_RETURN,                   0, "return from function") \
 X(OP_STR_CONCAT,               0, "string add (concat)") \

@@ -91,7 +91,7 @@ namespace DreiZehn::Tools{
 
             int halfLen = headLine.length() / 2;
             int leftLen = length / 2 - halfLen;
-            int rightLen = length - halfLen * 2 - leftLen;
+            int rightLen = length - headLine.length() - leftLen;
 
             printf("%.*s%s%.*s\n", leftLen, dashes, headLine.c_str(),rightLen,dashes );
 

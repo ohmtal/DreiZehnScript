@@ -75,6 +75,7 @@ public:
     const bool isByteCodeRunning() { return mByteCodeRunning > 0; }
 
     void PrintRuntimeError(const std::string& message, const std::string& p2 = "", const std::string& p3 = "");
+    void PrintRuntimeWarning(const std::string& message, const std::string& p2 = "", const std::string& p3 = "");
     void setFatalError(const bool value);
     const bool getFatalError() const;
     const std::string& getCurrentFilename() const;

@@ -2308,8 +2308,8 @@ namespace DreiZehn {
     // --------------------------------------------------------------------------------------------------
     Value TupleAssignStatement::evaluate(Environment& env) {
         if (!mRhs.get()) {
-            PrintAstRuntimeError(env,this,"Invalid Right Side!");
-            return NumberNullValue;
+            PrintAstRuntimeError(env,this,"Tuple Assign - Invalid Right Side!");
+            return NaNValue;
         }
 
         const size_t count = mVarExprList.size();
@@ -2377,16 +2377,43 @@ namespace DreiZehn {
         return Value(resultObject);
 
     }
+    // -------------------------
     bool TupleAssignStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
-        PrintASTCompileError(env,this,"Sorry tuple assign not impemented on bytecode yet.");
-        return false;
-        // if (!mVarExpr || !mRhs) [[unlikely]] {
-        //     PrintASTCompileError( env, this,"Assign: variable or right is missing or invalid");
-        //     return false;
-        // }
-        // // types must support compileAssignment!
-        // if (!mRhs->compile(env,chunk,scope,ValueType::ANY)) return false;
-        // return mVarExpr->compileAssignment(env, chunk, scope, requestType);
+        if (!mRhs.get()) {
+            PrintASTCompileError(env,this,"Tuple Assign - Invalid Right Side!");
+            return false;
+        }
+        const size_t count = mVarExprList.size();
+        for (size_t i = 0; i < count; i++)
+        {
+            if (!mVarExprList[i].get()) {
+                PrintASTCompileError(env,this,"Invalid Assign Variable!");
+                return false;
+            }
+        }
+
+        if (!mRhs->compile(env,chunk,scope,ValueType::ANY)) {
+            PrintASTCompileError(env,this,"Tuple Assign - Failed to compile Right Side!");
+            return false;
+        }
+
+        chunk.emitOP(OP_TUPLE_PROXY);
+        chunk.emit((U32)count);
+
+        for (S64 i = count-1; i >= 0; i--)
+        {
+            if (!mVarExprList[(size_t)i].get()->compileAssignment(env,chunk,scope,ValueType::NONE)) {
+                PrintASTCompileError(env,this,"Tuple Assign - Failed to compile left parameter:", std::to_string(i));
+                return false;
+            }
+        }
+
+
+        if (requestType == ValueType::NONE) {
+            chunk.emitOP(OP_POP_STACK);
+        }
+
+        return true;
 
     }
 

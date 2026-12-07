@@ -1595,6 +1595,36 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     }
     // -------------------------------
+    handle_OP_TUPLE_PROXY: {
+        U32 count = ADVANCE_U32();
+        Value rightSide = POP_STACK();
+        {
+            ValueVector pushVec;pushVec.resize(count);
+            if (!rightSide.isObjectPointer()) [[unlikely]]{
+                pushVec[0] = rightSide;
+                for (U32 i = 1; i < count; i++){
+                    env.PrintRuntimeWarning("Tuple variable(s) has no assigned value - set to NaN. at index:", std::to_string(i));
+                    pushVec[i] = NaNValue;
+                }
+            } else {
+                ValueObject* obj = rightSide.asPointerObject();
+                for (size_t i = 0; i < count; i++){
+                    const Value* resultPtr = nullptr;
+                    resultPtr = obj->onGetArrayIndexPtr(i);
+                    pushVec[i] = resultPtr ? *resultPtr : NaNValue;
+                }
+            }
+            VectorValueObject* vecObj = new VectorValueObject;
+            vecObj->getElementsRef() = pushVec;
+            PUSH_STACK(Value(vecObj));
+            for(auto& element: pushVec) {
+                PUSH_STACK(element);
+            }
+
+        }
+        DISPATCH();
+    }
+    // -------------------------------
     handle_OP_POP_STACK: {
         (void) POP_STACK();
         DISPATCH();

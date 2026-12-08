@@ -135,7 +135,6 @@ namespace DreiZehn {
         else if (a.isInt() && b.isInt()) {
             res = (a.asFastInt() == b.asFastInt());
         }
-        // Gemischter Zahlenvergleich (z.B. Int 5 == Double 5.0)
         else if ((a.isInt() || a.isDouble()) && (b.isInt() || b.isDouble())) {
             res = (a.getDouble() == b.getDouble());
         }

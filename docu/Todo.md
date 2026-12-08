@@ -1283,14 +1283,30 @@ Good idea but when do I need to give the value and when do I need to copy it ?!
     - [X] miniFB
     - [X] baseFlux13
      
-- git commit -a -m "0.92 completed"; git tag -a 0.92 -m "version 0.92"; git push --tags
-     
-     
+- git commit -a -m "0.92 completed"; git push; git tag -a 0.92 -m "version 0.92"; git push --tags
      
           
 ### <<<<< 0.92d ----- 0.93 >>>>>>>  
     
-
+- [X] problem with: `a=1;b=2;c=true?a:b` << Invalid Identifier: a:b
+    - [X] Identifier should NOT start with "::"
+    - [X] Only double "::" inside identifier allowed
+    
+- [ ] parser should pre compile (evalute) expressions with only literals and consts 
+    
+- [ ] Threaded bytebeat test like i did in DLS
+    - [ ] Expression compiler/runner
+        - [ ] port DLS Marshall 
+        - [ ] port DLS Expression compiler / runner
+    - [ ] port bytebeat SDL3 code from DLS BaseFlux to run a forumla inside a thread
+        - add as object so it can do it's own shutdown inside destuctor
+    - [ ] bytebeat with expression 
+    
+- [ ] build the bytebeat application with DreiZehn on top of OhmFlux
+    - [ ] Dreizehn as Bytebeat forumla compiler using ImGui as input 
+    - [ ] maybe add it to the Audio Testbed with recording ? or into SoundStudio or better 
+        it's own project. 
+    - [ ] using some Effects and visualilzer 
     
 
 ================================================================================

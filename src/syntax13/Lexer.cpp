@@ -13,6 +13,13 @@ TokenVector Lexer::tokenize() {
     TokenVector tokens;
     bool gotWhiteSpace = false;
     size_t countNeedle = 0;
+    size_t linenumber = 1; // starting at 1
+
+    auto addLineBreak = [&linenumber, &tokens]() {
+        tokens.push_back({TokenType::EOLToken, "LINEBREAK",false});
+        linenumber++;
+    };
+
     while (peek() != '\0') {
         // ----------------------------------------------------------------
         if (peek() == '\\') {
@@ -22,8 +29,11 @@ TokenVector Lexer::tokenize() {
             tokens.push_back({TokenType::BackSlash, "Backslash"});
         }
 
-        if (peek() == '\n') { advance(); tokens.push_back({TokenType::EOLToken, "LINEBREAK"}); continue; }
+        if (peek() == '\n') { advance(); addLineBreak(); continue; }
 
+        if (tokens.size() > 0) {
+            tokens.back().mLineNumber = linenumber;
+        }
 
         if (tokens.size() > countNeedle) {
             tokens.back().mLeadingSpace = gotWhiteSpace;
@@ -41,7 +51,7 @@ TokenVector Lexer::tokenize() {
                 while ( peek() != '\0') {
                     if (peek() == '\n' ) {
                         advance();
-                        tokens.push_back({TokenType::EOLToken, "\n"});
+                        addLineBreak();
                         break; //end of line
                     }
                     advance();
@@ -54,7 +64,7 @@ TokenVector Lexer::tokenize() {
             while ( peek() != '\0') {
                 if (peek() == '\n' ) {
                     advance();
-                    tokens.push_back({TokenType::EOLToken, "\n"});
+                    addLineBreak();
                     break; //end of line
                 }
                 advance();
@@ -146,7 +156,7 @@ TokenVector Lexer::tokenize() {
             while (std::isxdigit(peek())) { hexNum += advance(); }
             unsigned long long rawValue = std::stoull(hexNum, nullptr, 16);
             double numVal = static_cast<double>(rawValue);
-            tokens.push_back({TokenType::Number, std::to_string(numVal)});
+            tokens.push_back({TokenType::NumberLiteral, std::to_string(numVal)});
             // int32_t intVal = static_cast<int32_t>(rawValue);
             // tokens.push_back({TokenType::Number, std::to_string(intVal)});
             continue;
@@ -189,7 +199,7 @@ TokenVector Lexer::tokenize() {
                 }
                 // needle++;
             }
-            tokens.push_back({TokenType::Number, num});
+            tokens.push_back({TokenType::NumberLiteral, num});
             continue;
         }
 
@@ -200,17 +210,22 @@ TokenVector Lexer::tokenize() {
 
         // ----------------------------------------------------------------
         // Identifier and Keywords scan
-        // 0.6c only allow "::" not more or less
-        if (std::isalpha(peek()) || peek() == '_' || ( peek() == ':' && peekNext() == ':') ) {
+        if (std::isalpha(peek()) || peek() == '_' ) {
             std::string id;
 
-            if (peek() == ':'  ) {
-                if (peekNext() == ':') {
-                    advance();
-                }
-            }
 
-            while (std::isalnum(peek()) || peek() == '_' ||/* peek() == '.' ||*/ peek() == ':') {
+            while (std::isalnum(peek()) || peek() == '_' ||  peek() == ':') {
+
+                if ( peek() == ':' ) {
+                    if (peekNext() == ':' ) {
+                        id += advance();
+                        id += advance();
+                        continue;
+                    } else {
+                        break;
+                    }
+                }
+
                 id += advance();
             }
 
@@ -335,7 +350,7 @@ TokenVector Lexer::tokenize() {
             while ( peek() != '\0') {
                 if (peek() == '\n' ) {
                     advance();
-                    tokens.push_back({TokenType::EOLToken, "\n"});
+                    addLineBreak();
                     break; //end of line
                 }
                 advance();
@@ -355,7 +370,7 @@ TokenVector Lexer::tokenize() {
     }
     // new loader need a EOLToken !!
     if (tokens.size() > 0 && tokens.back().mType != TokenType::EOLToken) {
-        tokens.push_back({TokenType::EOLToken, "\n"});
+        addLineBreak();
     }
     tokens.push_back({TokenType::EOFToken, ""});
     return tokens;

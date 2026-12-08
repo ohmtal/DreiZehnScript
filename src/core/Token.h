@@ -8,12 +8,13 @@
 
 
 #include <string>
+#include "core/Types.h"
 
 namespace DreiZehn{
 
     enum class TokenType {
         Identifier
-        , Number
+        , NumberLiteral
         , Assign
         , StringLiteral
         , LParen
@@ -71,6 +72,7 @@ namespace DreiZehn{
 
         , At
         , BackSlash
+
         , EOLToken
 
         , NoToken // for peekPrev pos < 1
@@ -83,6 +85,8 @@ namespace DreiZehn{
         TokenType mType;
         std::string mValue;
         bool mLeadingSpace = false;
+        U32 mLineNumber = 0; // for future use
+        U32 mColumn = 0;     // for future use
     };
 
     bool isMathOperatorType(const Token& op);

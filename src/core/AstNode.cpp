@@ -99,7 +99,7 @@ namespace DreiZehn {
         if (mEvaluated) return mEvaluatedValue;
         mEvaluatedValue = Value();
 
-        if (mType == TokenType::Number) {
+        if (mType == TokenType::NumberLiteral) {
             char* endptr = nullptr;
             bool  haveDot = mRawValue.find('.') != std::string::npos;
             double resDouble = std::strtod(mRawValue.c_str(), &endptr);

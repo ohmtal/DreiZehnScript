@@ -12,7 +12,7 @@ namespace DreiZehn {
 const char* tokenTypeToString(TokenType type) {
     switch (type) {
         case TokenType::Identifier:    return "Identifier";
-        case TokenType::Number:        return "Number";
+        case TokenType::NumberLiteral:        return "Number";
         case TokenType::Assign:        return "Assign";
         case TokenType::StringLiteral: return "StringLiteral";
         case TokenType::LParen:        return "LParen (";
@@ -182,6 +182,7 @@ bool isMathType(const Token& op) {
 bool isUnAry(const Token& op) {
     return op.mType == TokenType::Minus
     || op.mType == TokenType::Not
+    || op.mType == TokenType::Tilde
     // || op.mType == TokenType::Mul        NOT! use paren or i need to fix the ::Mul parser
     // || op.mType == TokenType::BitAnd     NOT!
     ;

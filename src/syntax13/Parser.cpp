@@ -664,7 +664,7 @@ namespace DreiZehn {
                 auto expr = parseMath(PRECEDENCE_UNARY);
                 return std::make_unique<UnaryExpression>(std::move(expr), TokenType::Not);
             }
-            case TokenType::Number: {
+            case TokenType::NumberLiteral: {
                 Token t = advance();
                 return std::make_unique<LiteralExpression>(t.mType, t.mValue);
             }

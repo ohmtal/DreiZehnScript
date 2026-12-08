@@ -29,6 +29,7 @@
 | `i = 5; while i > 0; print i; if i == 2; continue;; if i == 1 break;; end`| continue and break | 
 | 📌 Condition |  |
 | `if true == false; print "Thats wrong!"; elif true != 1; print "also wrong!";else print "OK"; end`  | if elif else |
+| `a = true == false ? -1 : 1` | ternary short if/then |
 | 📌 Function |  |
 | `function greeting name; print "Hello" name; end; greeting "there"`  | function greeting with parameter name  |
 | `function getPI; return 3.1415 end; print getPI`  | function getPI return 3.1415  |

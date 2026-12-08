@@ -89,6 +89,8 @@ namespace DreiZehn {
         // -------------------------------------------------------------------------
         std::string VectorValueObject::toString()
         {
+            if (mElements.empty()) return "";
+
             std::string result = "";
             static std::string blank = " ";
             U32 iter = 0;
@@ -110,7 +112,14 @@ namespace DreiZehn {
             Tools::printf("\n");
         }
         // -------------------------------------------------------------------------
-        Value* VectorValueObject::onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args) {
+        Value* VectorValueObject::onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args)
+        {
+
+            // TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO !
+            if (const auto* prop = FindUserObjectProperty(TypeVectorObject, methodNameSymbolId)) {
+                if (prop->mAssignCallback) return prop->mAssignCallback(this, args);
+            }
+
 
             if (mAtProp.matchMethod(methodNameSymbolId, args) == 1) {
                 if (mElements.size() > args[0].getInt()) {
@@ -264,6 +273,11 @@ namespace DreiZehn {
         bool VectorValueObject::onMethodCall(Environment& env, uint32_t methodId
                     ,  ValueSpan args, Value& ret)
         {
+            // TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO !
+            if (const auto* prop = FindUserObjectProperty(TypeVectorObject, methodId)) {
+                if (prop->mCallback) return prop->mCallback(this, args, ret);
+            }
+
             if ( mPushProp.matchMethod(methodId, args)) {
                 if (!addElement(args[0])) return false;
                 ret= Value(this);

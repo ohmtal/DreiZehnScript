@@ -222,6 +222,7 @@ namespace DreiZehn {
         static bool registered = false; if (registered) return; registered = true;
         using namespace FunctionMap;
 
+        ValueObject::RegisterSymbols();
         // ---------------------------------------------------------------------
         // Base Objects
         // ---------------------------------------------------------------------

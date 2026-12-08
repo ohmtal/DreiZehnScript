@@ -41,7 +41,7 @@ constexpr uint64_t TAG_OBJ_PTR      = 0x0002000000000000ULL; // 2 (binary 010) =
 constexpr uint64_t TAG_VALUE_PTR    = 0x0003000000000000ULL; // 3 (binary 011) =>  Pointer to a Value - will be used in byte code
 constexpr uint64_t TAG_STRING_ID    = 0x0004000000000000ULL; // 4 (binary 100) =>  StringTable uint32_t Identifier
 
-constexpr uint64_t TAG_RAW_PTR      = 0x0005000000000000ULL; // 5 (binary 101) => unused at the moment
+constexpr uint64_t TAG_RAW_PTR      = 0x0005000000000000ULL; // 5 (binary 101) => unused at the moment for raw pointer
 constexpr uint64_t TAG_SF_ID        = 0x0006000000000000ULL; // 6 (binary 110) => for stateless lamda
 constexpr uint64_t TAG_DUMMY_7      = 0x0007000000000000ULL; // 7 (binary 111)
 // ----
@@ -113,7 +113,7 @@ public:
         mBits = QNAN_MASK | TAG_RAW_PTR| (ptrBits & 0x0000FFFFFFFFFFFFULL);
     }
     // -------------------------------------------------------------------------
-    // curently used for TAG_SF_ID
+    // overwrite for stateless lambas: TAG_SF_ID
     Value(U32 symId, uint64_t tagFlag) {
         mBits = QNAN_MASK | tagFlag | static_cast<uint32_t>(symId);
     }
@@ -298,13 +298,13 @@ public:
         if (!isString()) return empty;
         return StringTable::get(asString());
     }
-    inline const char * getStringChars() {
+    inline const char * getStringChars() const {
         if (!isString()) return "";
         return StringTable::get(asString()).c_str();
     }
 
 
-    inline const std::string getString() {
+    inline const std::string getString() const {
         if (!isString()) return "";
         return StringTable::get(asString());
     }

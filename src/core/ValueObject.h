@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include <algorithm>
 #include <iostream>
 #include <span>
 #include <memory>
@@ -12,6 +13,8 @@
 #include "toolbox/Tools.h"
 #include "toolbox/SymbolTable.h"
 #include "core/Types.h"
+
+#include "templates/BaseTypeTraits.h"
 
 namespace DreiZehn{
 class Value;
@@ -27,8 +30,33 @@ int RegisterUserObjectType(std::string typeName);
 const char* GetObjectTypeName(ValueObject* object);
 
 // =============================================================================
+// --- UserObjectDefintion ---
+// =============================================================================
+struct ValueObjectProperty;
+//NOTE: use:
+//          const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId)
+// for fast query!
+struct UserObjectDefintion {
+    std::string mName;
+    std::vector<ValueObjectProperty> mProperties;
+
+    void addProperty(const ValueObjectProperty& prop);
+    void addProperty(ValueObjectProperty&& prop);
+    const ValueObjectProperty* findBySymbol(uint32_t symbolId) const;
+private:
+    void sortProperties();
+};
+
+inline int gLastValueObjectType = 0;
+inline std::unordered_map <int,UserObjectDefintion> gUserObjectTypes;
+
+// =============================================================================
 // --- ValueObject ---
 // =============================================================================
+inline const int TypeValueObject =  0; // must be 0! it's not a normal object
+// RegisterUserObjectType("ValueObject");
+
+
 struct ValueObject {
     int mType;
     int mAssigned = 0;
@@ -39,9 +67,9 @@ struct ValueObject {
 
     std::string mClassName = "";
 
-
-    static inline uint32_t sSetClassNameMethodId = SymbolTable::insert("setClassName");
-    static inline uint32_t sGetClassNameMethodId = SymbolTable::insert("getClassName");
+    // TODO .. TODO CONTINUE!
+    // static inline uint32_t sSetClassNameMethodId = SymbolTable::insert("setClassName");
+    // static inline uint32_t sGetClassNameMethodId = SymbolTable::insert("getClassName");
     static inline uint32_t sDumpMethodId = SymbolTable::insert("dump");
     static inline uint32_t sToStringMethodId = SymbolTable::insert("toString");
     static inline uint32_t sIsMethodId = SymbolTable::insert("isScriptMethod");
@@ -88,6 +116,12 @@ struct ValueObject {
         return 0;
     }
 
+    // for trampoline parent check
+    virtual inline bool isA(int type) {
+        return type == mType || type == 0;
+    }
+
+
     // .... array by integer index ....
     virtual inline Value* onGetArrayIndexPtr(size_t arrayIndex) {
         Tools::warnf("%s does not support array getter by index key: %zu.\n", GetObjectTypeName(this), arrayIndex);
@@ -108,7 +142,7 @@ struct ValueObject {
     bool cloneBase(ValueObject* theClone);
 
 
-    static void RegisterSymbols() {}
+    static void RegisterSymbols();
 
     // garbage collection control
     inline void setAssigned(bool v) {
@@ -117,24 +151,33 @@ struct ValueObject {
 
     virtual void Dump();
 
+private:
+    ValueObject* setClassName(const std::string& name);
+    const std::string& getClassName() const;
+
 protected:
     ValueObject(int t);
 };
 
+
+// Trampolin
+template<>
+struct UserObjectTraits<ValueObject> {
+    static int getTypeID() { return TypeValueObject; }
+};
+
+
 // =============================================================================
 // --- ValueObjectProperty, UserObjectDefintion  ---
 // =============================================================================
-struct ValueObjectProperty;
 
-struct UserObjectDefintion {
-    std::string mName;
-    std::vector <ValueObjectProperty> mProperties;
-};
-
-inline int gLastValueObjectType = 0;
-inline std::unordered_map <int,UserObjectDefintion> gUserObjectTypes;
 
 using MethodCallBack = std::function< bool ( ValueObject* object,ValueSpan, Value& )>;
+using AssignCallBack = std::function<Value*(ValueObject* self, ValueSpan args)>;
+
+using FieldGetCallBack = std::function<bool(ValueObject* self, Value& ret)>;
+using FieldSetCallBack = std::function<bool(ValueObject* self, const Value& val)>;
+using FieldPtrCallBack = std::function<Value*(ValueObject* self)>;
 
 struct ValueObjectProperty {
     uint32_t mSymbolId = 0;
@@ -143,7 +186,14 @@ struct ValueObjectProperty {
     std::string mHelp;
     uint32_t mMinParams = 0;
     uint32_t mMaxParams = 0;
-    MethodCallBack mCallback = 0;
+    MethodCallBack mCallback = nullptr;
+    AssignCallBack mAssignCallback = nullptr;
+
+    // new field properties:
+    bool mIsReadOnly = false;
+    FieldGetCallBack mGetFieldCallback = nullptr;
+    FieldSetCallBack mSetFieldCallback = nullptr;
+    FieldPtrCallBack mGetFieldPtrCallback = nullptr;
 
     /// Static
     ValueObjectProperty(){}
@@ -167,10 +217,18 @@ struct ValueObjectProperty {
     inline void RegisterAtType(int valueObjectTypeId) {
         auto it = gUserObjectTypes.find(valueObjectTypeId);
         if (it != gUserObjectTypes.end()) {
-            it->second.mProperties.push_back(*this);
+            it->second.addProperty(*this);
+            return;
         }
-        assert(true && "registerObjectProperty impossible on unknown valueObjectTypeId");
+       assert(false && "register Object Property failed on unknown valueObjectTypeId");
     }
+    // inline void RegisterAtType(int valueObjectTypeId) {
+    //     auto it = gUserObjectTypes.find(valueObjectTypeId);
+    //     if (it != gUserObjectTypes.end()) {
+    //         it->second.mProperties.push_back(*this);
+    //     }
+    //     assert(true && "registerObjectProperty impossible on unknown valueObjectTypeId");
+    // }
 
 
     bool ValidateArgs( ValueSpan args);
@@ -196,6 +254,15 @@ struct ValueObjectProperty {
     int callMethod(ValueObject* object,uint32_t symbolId, ValueSpan args, Value& ret);
 
 };
+
+// ============================================================================
+    inline const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId) {
+        if (auto it = gUserObjectTypes.find(typeID); it != gUserObjectTypes.end()) {
+            return it->second.findBySymbol(symbolId);
+        }
+        return nullptr;
+    }
+
 
 
 

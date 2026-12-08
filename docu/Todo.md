@@ -1292,6 +1292,11 @@ Good idea but when do I need to give the value and when do I need to copy it ?!
     - [X] Identifier should NOT start with "::"
     - [X] Only double "::" inside identifier allowed
     
+- [X] Trampolin :D \o/ Templates
+    
+- [ ] continue with ValueObject Methods 
+    
+    
 - [ ] parser should pre compile (evalute) expressions with only literals and consts 
     
 - [ ] Threaded bytebeat test like i did in DLS

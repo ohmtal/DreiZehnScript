@@ -15,6 +15,9 @@
 #include "toolbox/fluxStr.h"
 #include "core/BaseObjects.h"
 
+// experimenal
+#include "templates/Trampolin.h"
+
 // ----  BaseFlux
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -23,6 +26,8 @@
 #include "BaseFlux/Main.h"
 #include "spice/gui/ImConsole.h"
 #define FILE_EXT ".13"
+
+
 
 
 BaseFlux::Main app;

@@ -15,8 +15,10 @@
 #include "Environment.h"
 #include <syntax13/Syntax13.h>
 
+#include "templates/Trampolin.h"
 
 namespace DreiZehn {
+
 
     // -------------------------------------------------------------------------
     int RegisterUserObjectType(std::string typeName) {
@@ -29,7 +31,6 @@ namespace DreiZehn {
         return gLastValueObjectType;
     }
 
-
     const char* GetObjectTypeName(ValueObject* object) {
         if (!object) return "";
         auto it = gUserObjectTypes.find(object->mType);
@@ -37,6 +38,36 @@ namespace DreiZehn {
             return it->second.mName.c_str();
         }
         return "";
+    }
+
+    void UserObjectDefintion::addProperty(const ValueObjectProperty& prop) {
+        mProperties.push_back(prop);
+        sortProperties();
+    }
+
+    void UserObjectDefintion::addProperty(ValueObjectProperty&& prop) {
+        mProperties.push_back(std::move(prop));
+        sortProperties();
+    }
+
+    const ValueObjectProperty* UserObjectDefintion::findBySymbol(uint32_t symbolId) const {
+        auto it = std::lower_bound(mProperties.begin(), mProperties.end(), symbolId,
+                                   [](const ValueObjectProperty& prop, uint32_t id) {
+                                       return prop.mSymbolId < id;
+                                   });
+
+        if (it != mProperties.end() && it->mSymbolId == symbolId) {
+            return &(*it);
+        }
+        return nullptr;
+    }
+
+
+    void UserObjectDefintion::sortProperties() {
+        std::sort(mProperties.begin(), mProperties.end(),
+                  [](const ValueObjectProperty& a, const ValueObjectProperty& b) {
+                      return a.mSymbolId < b.mSymbolId;
+                  });
     }
 
     // -------------------------------------------------------------------------
@@ -65,14 +96,11 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // ------------------ ValueObject
     // -------------------------------------------------------------------------
+
     ValueObject::ValueObject(int t) : mType(t) {
         GarbageCollection::insert(this);
         mCreationTime = Tools::time_since_start_milliseconds();
         mObjectTypeName = GetObjectTypeName(this);
-
-        // this make is slower !!
-        // mDynmaicFieldIndex.reserve(256);
-        // mDynamicFieldValues.reserve(256);
     }
     // -------------------------------------------------------------------------
     ValueObject::~ValueObject() {
@@ -84,6 +112,22 @@ namespace DreiZehn {
         }
         mDynamicFieldValues.clear();
         mDynmaicFieldIndex.clear();
+    }
+    // -------------------------------------------------------------------------
+    ValueObject*  ValueObject::setClassName(const std::string& name) {
+        mClassName = name;
+        return this;
+    }
+    const std::string& ValueObject::getClassName() const {
+        return mClassName;
+    }
+    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------
+    void ValueObject::RegisterSymbols() {
+        // manual add we are special !
+        gUserObjectTypes[0] = {"TypeValueObject"};
+        RegisterAutoMethod(TypeValueObject, "setClassName", &ValueObject::setClassName, { }, "this setClassName(string name)");
+        RegisterAutoMethod(TypeValueObject, "getClassName", &ValueObject::getClassName, { }, "string getClassName()");
     }
     // -------------------------------------------------------------------------
     void ValueObject::insertUpdateDynamicField(uint32_t fieldSymbolId, const Value& value) {
@@ -288,7 +332,12 @@ namespace DreiZehn {
         }
 
         // ------ Base methods ----------
-        if (methodNameSymbolId == sSetClassNameMethodId) {
+        if (const auto* prop = FindUserObjectProperty(TypeValueObject, methodNameSymbolId)) {
+            if (prop->mCallback) return prop->mCallback(this, args, ret);
+        }
+
+
+/*        if (methodNameSymbolId == sSetClassNameMethodId) {
             if (args.size() != 1 || !args[0].isString()) {
                 Tools::errorf("Usage: setClassName string ClassName\n");
                 ret = NumberNullValue;
@@ -302,7 +351,9 @@ namespace DreiZehn {
             ret = Value(mClassName);
             return true;
         }
-        else if (methodNameSymbolId == sDumpMethodId) {
+        else
+*/
+        if (methodNameSymbolId == sDumpMethodId) {
             Dump();
 
             ret = Value(1);
@@ -495,9 +546,7 @@ namespace DreiZehn {
         theClone->mClassName = this->mClassName;
 
         theClone->mMethodMap = this->mMethodMap;
-        // theClone->mDynmaicFields = this->mDynmaicFields;
         theClone->mDynmaicFieldIndex = this->mDynmaicFieldIndex;
-        // theClone->mDynamicFieldValues = this->mDynamicFieldValues;
         theClone->mDynamicFieldValues.reserve(this->mDynamicFieldValues.size());
         for (const auto& valuePtr : this->mDynamicFieldValues) {
             if (valuePtr) {

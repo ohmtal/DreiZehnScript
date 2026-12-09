@@ -486,6 +486,17 @@ struct _reg_##name { \
 static _reg_##name _inst_##name; \
 static retType _impl_##name args
 
+// For foo::bar function style
+#define DEFINE_ENGINE_NS_FUNCTION(ns, name, retType, args, defaults, usage) \
+static retType _impl_##ns##_##name args; \
+struct _reg_##ns##_##name { \
+    _reg_##ns##_##name() { \
+        RegisterAutoFunction(#ns "::" #name, &_impl_##ns##_##name, std::make_tuple defaults, #ns "::" #name #args " - " usage); \
+    } \
+}; \
+static _reg_##ns##_##name _inst_##ns##_##name; \
+static retType _impl_##ns##_##name args
+
 //------------------------------------------------------------------------------
 // Methods:
 //------------------------------------------------------------------------------

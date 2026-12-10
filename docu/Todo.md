@@ -1319,14 +1319,64 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
         - i use currently the fields and the methods like setField are 
             available but not supported and so not work 
         
-- [ ] Trampolin Field: add loop to ValueObject Test with 
-    - Vector2 ?! 
         
+
+    
+    
+- [X] Trampolin Field: add loop to ValueObject Test with 
+   - TestObject with readonly fields 
+    
+    
+    
+- [X] DREIZEHN_NATIV_FIELD_TYPES     
+    - `     t = Test::new; t.prop=10; t->dump     `
+    - **TEST** VM: ObjectFieldExpression::compilePtr can be removed or 
+        byte code works and write to the FIELD_USE_GET_SET?!
+        ==> but not as expected ! 
+        build a fallback !!! ==> bytecode WORKS and writes to 
+        the DUMMY OBJECT ?!?!??!?!
+        - !!! disable ObjectFieldExpression::compilePtr completly disable the field !!!!
+            - i thougth i had fallbacks implemented 
+     
+    - **TEST** AST: ObjectFieldExpression::evaluatePtr this is tricky i did NOT
+    - **NOTE** what's about: ReferenceExpression and PointerExpression?
+    
+    - !!! DISABLED !!! 
+
+- [X] OP_INC_PTR does not work with DREIZEHN_NATIV_FIELD_TYPES
+    - `     t = Test::new; t.prop++; t->dump    `
+
+- new field benchmark NATIV ON
+    - AST (was  2.148u  before) : 2.305u
+    - BC (was 1.726u before) : 8.370u <<< `NOOOOO!` thats not acceptable
         
-- [ ] add a help for classes ?         
+- new field benchmark NATIV OFF
+    - AST (was  2.148u  before) : 2.259u 
+    - BC (was 1.726u before) : 1.730u << `OK` same speed with  Trampolin but caching
+    
+- [ ] BC field `NATIV ON` i thought it's a bit slower but not that slow!
+    - [ ] rewrite load save with cache + nativ
+        - time => 
+    
+- [ ] what does OP_UNARY_INC_** different !?!?! -- what have i done there ?!?!?
+    - ?? 
+    
+    
+    
+- [ ] if i call FindUserObjectProperty twice with current mType and 0 for base
+    i do not need to overwrite the methods only on specials ! 
+    isAt is ignored here anyway.
+
+- [ ] the fieldwriteback would be better placed inside the ValueObject?!
+    - i need to call it pre onGetFieldPtr and onMethod
+    - OR add a child class ?! 
+    - OR kick all onGetFieldPtr
+    - flushed on method
+    - flushed on read
 
 
 ### <<<<< 0.92d ----- 0.93b >>>>>>>  
+- [ ] add help strings for classes
     
 - [ ] parser should pre compile (evalute) expressions with only literals and consts 
     

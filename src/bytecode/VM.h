@@ -74,12 +74,16 @@ namespace DreiZehn {
             std::memcpy(&code[pos], &ptr, sizeof(void*));
         }
 
-        inline void _set_var_pointer_value(Value* pre, Value& post) {
+        inline void _set_var_pointer_value(Value* pre, const Value& post) {
             if (pre->isObjectPointer())  pre->asPointerObject()->setAssigned(false);
             if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
             *pre = post;
         }
 
+        // // inline void _update_assignment(const Value& pre, const Value& post) {
+        // //     if (pre.isObjectPointer())  pre.asPointerObject()->setAssigned(false);
+        // //     if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
+        // // }
     };
 
 

@@ -16,6 +16,20 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_definitions(DREIZEHN_DEBUG)
 endif()
 
+
+option(DREIZEHN_ENABLE_NATIV_FIELDS "DreiZehn: Enable EXPERIMENTAL Nativ field Types in Objects" OFF)
+if (DREIZEHN_ENABLE_NATIV_FIELDS)
+     add_compile_definitions(DREIZEHN_NATIV_FIELD_TYPES)
+endif()
+
+
+option(DREIZEHN_ENABLE_VM_TRACE_DEBUG "DreiZehn: Enable VM Trace debug - print opcode every time it's executed!" OFF)
+if (DREIZEHN_ENABLE_VM_TRACE_DEBUG)
+     add_compile_definitions(DEBUG_TRACE_EXECUTION)
+endif()
+
+
+
 set(DREIZEHN_SRC
 
     # core

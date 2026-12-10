@@ -9,6 +9,11 @@
 #ifdef DREIZEHN_DEBUG
 // #define DEBUG_TRACE_EXECUTION
 #endif
+
+// WARNING BYTECODE DOES NOT SUPPORT THIS AND AST SLOW DOWN!!!
+// #define DREIZEHN_NATIV_FIELD_TYPES // slower but more flexible ;)
+
+
 //-----------------------------------------------------------------------------
 #include <string>
 #include <vector>
@@ -34,6 +39,9 @@
 
 namespace DreiZehn {
 
+    #ifdef DREIZEHN_NATIV_FIELD_TYPES
+    struct FieldWriteBackPool;
+    #endif
 
 class Environment {
 private:
@@ -51,8 +59,8 @@ private:
     ValueVector mGlobalsRegister;
     // ----
     VM mVM;
-
     // ----
+
 
     std::string CurrentFilename = "";
     bool FatalError = false;
@@ -60,15 +68,15 @@ private:
     S32 mByteCodeRunning = 0;
 
 public:
+    // ----
+    #ifdef DREIZEHN_NATIV_FIELD_TYPES
+    FieldWriteBackPool* mFieldWriteBackPool;
+    #endif
+    // ----
     bool HaltOnError = false; // set this if you want to halt on error
 
-    Environment() {
-        mLocalsRegister.resize(LOCALS_SIZE);
-        pushLocalStack(0);
-        mLocalVarCount.reserve(16);
-    }
-    ~Environment() {
-    }
+    Environment();
+    ~Environment();
 
     void assignByteCodeInstance(const bool value) { if (value) mByteCodeRunning++; else mByteCodeRunning--; }
     const S32 getByteCodeInstances() { return mByteCodeRunning; }

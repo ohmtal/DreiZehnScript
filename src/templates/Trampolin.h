@@ -377,7 +377,6 @@ namespace DreiZehn {
     //------------------------------------------------------------------------------
     // Object Fields:
     //------------------------------------------------------------------------------
-
     template<typename Class, typename FieldType>
     void RegisterAutoField(
         int typeID,
@@ -386,6 +385,18 @@ namespace DreiZehn {
         bool readOnly = false,
         std::string_view help = ""
     ) {
+        using CleanType = std::decay_t<FieldType>;
+
+        #ifndef DREIZEHN_NATIV_FIELD_TYPES
+        static_assert(std::is_same_v<CleanType, Value>,
+                      "Nativ field types are not supported! "
+                      "You may set DREIZEHN_NATIV_FIELD_TYPES but this only works "
+                      "experimental with AST Interpreter not with Bytecode "
+                      "Use Value Type for fields!"
+        );
+        #endif
+
+
         std::string nameStr(fieldName);
 
         ValueObjectProperty prop;
@@ -395,24 +406,7 @@ namespace DreiZehn {
         prop.mName       = std::move(nameStr);
         prop.mHelp       = std::string(help);
 
-        prop.mGetFieldCallback = [member](ValueObject* self, Value& ret) -> bool {
-            if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
-            Class* typedSelf = static_cast<Class*>(self);
-            ret = ValueConverter<std::decay_t<FieldType>>::toValue(typedSelf->*member);
-            return true;
-        };
-
-        if (!readOnly) {
-            prop.mSetFieldCallback = [member](ValueObject* self, const Value& val) -> bool {
-                if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
-                if (!ValueConverter<std::decay_t<FieldType>>::check(val)) return false;
-                Class* typedSelf = static_cast<Class*>(self);
-                typedSelf->*member = ValueConverter<std::decay_t<FieldType>>::fromValue(val);
-                return true;
-            };
-        }
-
-        if constexpr (std::is_same_v<std::decay_t<FieldType>, Value>) {
+        if constexpr (std::is_same_v<CleanType, Value>) {
             prop.mGetFieldCallback = [member](ValueObject* self, Value& ret) -> bool {
                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
                 ret = static_cast<Class*>(self)->*member;
@@ -430,19 +424,63 @@ namespace DreiZehn {
                     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return nullptr;
                     return &(static_cast<Class*>(self)->*member);
                 };
+            } else {
+                prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* { return nullptr; };
             }
+        } else {
+            prop.mGetFieldCallback = [member](ValueObject* self, Value& ret) -> bool {
+                if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+                ret = ValueConverter<CleanType>::toValue(static_cast<Class*>(self)->*member);
+                return true;
+            };
+
+            if (!readOnly) {
+                prop.mSetFieldCallback = [member](ValueObject* self, const Value& val) -> bool {
+                    if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+                    if (!ValueConverter<CleanType>::check(val)) return false;
+                    static_cast<Class*>(self)->*member = ValueConverter<CleanType>::fromValue(val);
+                    return true;
+                };
+            }
+
+            // NOTE Fallback not a Value!
+            // TODO SIGNAL : FIELD_USE_GET_SET TODO!
+
+            // if (!readOnly) {
+            //     prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+            //         return FIELD_USE_GET_SET; // TODO OR REMOVE!
+            //     };
+            // } else {
+            //     prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+            //         return nullptr; // Read-Only -> Fehler in der VM
+            //     };
+            // }
+
+            prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+                return nullptr;
+            };
         }
+
         prop.RegisterAtType(typeID);
     }
 
-    template<typename Class, typename Ret, typename SetterArg = void>
+
+    template<typename Class, typename Ret, typename SetterRet, typename SetterArg>
     void RegisterAutoProperty(
         int typeID,
         std::string_view propName,
         Ret(Class::*getter)() const,
-                              void(Class::*setter)(SetterArg) = nullptr,
-                              std::string_view help = ""
+        SetterRet(Class::*setter)(SetterArg),
+        std::string_view help = ""
     ) {
+        static_assert(std::is_void_v<SetterRet> || std::is_same_v<SetterRet, bool>,
+                      "only void or bool as setter return type allowed");
+
+        #ifndef DREIZEHN_NATIV_FIELD_TYPES
+        static_assert(sizeof(Class) == 0,
+                      "RegisterAutoProperty require DREIZEHN_NATIV_FIELD_TYPES! but is not recommented.");
+        #endif
+
         std::string nameStr(propName);
 
         ValueObjectProperty prop;
@@ -452,6 +490,7 @@ namespace DreiZehn {
         prop.mName       = std::move(nameStr);
         prop.mHelp       = std::string(help);
 
+        // -- Getter --
         prop.mGetFieldCallback = [getter](ValueObject* self, Value& ret) -> bool {
             if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
             Class* typedSelf = static_cast<Class*>(self);
@@ -459,18 +498,72 @@ namespace DreiZehn {
             return true;
         };
 
+        // -- Setter --
         if (setter != nullptr) {
             prop.mSetFieldCallback = [setter](ValueObject* self, const Value& val) -> bool {
                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
                 using CleanArg = std::decay_t<SetterArg>;
                 if (!ValueConverter<CleanArg>::check(val)) return false;
+
                 Class* typedSelf = static_cast<Class*>(self);
-                (typedSelf->*setter)(ValueConverter<CleanArg>::fromValue(val));
-                return true;
+                if constexpr (std::is_same_v<SetterRet, bool>) {
+                    return (typedSelf->*setter)(ValueConverter<CleanArg>::fromValue(val));
+                } else {
+                    (typedSelf->*setter)(ValueConverter<CleanArg>::fromValue(val));
+                    return true;
+                }
+            };
+
+            // TODO other than Value linked !!!!
+            prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+                // return FIELD_USE_GET_SET;
+                return nullptr;
+            };
+        } else {
+            prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+                return nullptr;
             };
         }
 
         prop.RegisterAtType(typeID);
+    }
+
+    // READ ONLY OVERLOAD
+    template<typename Class, typename Ret>
+    void RegisterAutoProperty(
+        int typeID,
+        std::string_view propName,
+        Ret(Class::*getter)() const,
+        std::string_view help = ""
+    ) {
+        void(Class::*nullSetter)(int) = nullptr;
+        RegisterAutoProperty(typeID, propName, getter, nullSetter, help);
+    }
+
+
+    // OVERLOAD non-const Getter + Setter
+    template<typename Class, typename Ret, typename SetterRet, typename SetterArg>
+    void RegisterAutoProperty(
+        int typeID,
+        std::string_view propName,
+        Ret(Class::*getter)(),
+        SetterRet(Class::*setter)(SetterArg),
+        std::string_view help = ""
+    ) {
+        auto constGetter = reinterpret_cast<Ret(Class::*)() const>(getter);
+        RegisterAutoProperty(typeID, propName, constGetter, setter, help);
+    }
+
+    // OVERLOAD NON CONST READ ONLY GETTER
+    template<typename Class, typename Ret>
+    void RegisterAutoProperty(
+        int typeID,
+        std::string_view propName,
+        Ret(Class::*getter)(),
+        std::string_view help = ""
+    ) {
+        auto constGetter = reinterpret_cast<Ret(Class::*)() const>(getter);
+        RegisterAutoProperty(typeID, propName, constGetter, help);
     }
 
 
@@ -489,6 +582,16 @@ namespace DreiZehn {
 
 
 }// namespace DreiZehn
+
+//------------------------------------------------------------------------------
+// Class Macro
+//------------------------------------------------------------------------------
+
+#define IMPLEMENT_CLASS(type,id) \
+template<> \
+struct DreiZehn::UserObjectTraits<type> { \
+    static int getTypeID() { return id; } \
+};\
 //------------------------------------------------------------------------------
 // Functions
 //------------------------------------------------------------------------------

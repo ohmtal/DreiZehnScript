@@ -105,7 +105,7 @@ namespace DreiZehn {
         void VectorValueObject::Dump()  {
             ValueObject::Dump();
             Tools::printSeparator(40);
-            Tools::printf("----- Vector Values -----\n");
+            Tools::printSeparator(40,"Vector Values");
             for (auto& value: mElements) {
                 Tools::printf("%s ",value.toString().c_str());
             }

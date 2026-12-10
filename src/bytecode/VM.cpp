@@ -175,9 +175,15 @@ namespace DreiZehn {
 
 // -----------------------------------------------------------------------------
 Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offset) {
-    #if defined(DREIZEHN_DEBUG) && defined(DEBUG_TRACE_EXECUTION)
-        PrintChunk(chunk);
+    // #if defined(DREIZEHN_DEBUG) && defined(DEBUG_TRACE_EXECUTION)
+    #if defined(DEBUG_TRACE_EXECUTION)
+        dumpTape();
     #endif
+
+    // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+    // //     Tools::printSeparator(80,"WARNING");
+    // //     Tools::warnf("NATIV FIELDS TYPES ARE NOT IMPLEMENTED IN BYTECODE VM!!!!!\n");
+    // // #endif
 
     // if (env.isByteCodeRunning()) {
     //     Tools::errorf("-------------- Sorry. ByteCode machine is running! --------------\n");
@@ -428,6 +434,32 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------------------------------------------------
     // Object Field
     // -------------------------------------------------------------------------
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
+    handle_OP_LOAD_OBJECT_FIELD: {
+
+        U32 fieldSymId = ADVANCE_U32();
+         ip += 4; //skip the 2 pointer byebye 16byte
+
+        Value objectValue = POP_STACK();
+        if (!objectValue.isObjectPointer()) [[unlikely]] {
+            THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD,"Object not found:",objectValue.toString());
+            PUSH_STACK(NaNValue);
+            DISPATCH();
+        }
+        ValueObject* obj = objectValue.asPointerObject();
+
+        Value ret;
+        if (!obj->onGetField(fieldSymId, ret)) [[unlikely]] {
+            PrintVMError(ip, OP_LOAD_OBJECT_FIELD, "Object have no field named:",
+                           objectValue.toString(),
+                           SymbolTable::getName(fieldSymId));
+            PUSH_STACK(NaNValue);
+            DISPATCH();
+        }
+        PUSH_STACK(ret);
+        DISPATCH();
+    }
+#else //DREIZEHN_NATIV_FIELD_TYPES
     handle_OP_LOAD_OBJECT_FIELD: {
 
         U32 fieldSymId = ADVANCE_U32();
@@ -465,6 +497,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         DISPATCH();
     }
+#endif //DREIZEHN_NATIV_FIELD_TYPES
 
     handle_OP_LOAD_OBJECT_FIELD_GENERIC: {
 
@@ -549,7 +582,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         ValueObject* obj = objectValue.asPointerObject();
         Value* fieldValuePtr = nullptr;
-        fieldValuePtr = obj->onGetFieldPtr(fieldSymId);
+        fieldValuePtr = obj->onGetFieldPtr(fieldSymId); //FIXME
         if (!fieldValuePtr) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD_GENERIC, "Object have no field named:",
                          objectValue.toString(),
@@ -562,6 +595,49 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
+    handle_OP_SAVE_OBJECT_FIELD: {
+
+        U32 fieldSymId = ADVANCE_U32();
+        ip+=4; // skip 2 pointer
+
+        Value objectValue = POP_STACK();
+        if (!objectValue.isObjectPointer()) [[unlikely]] {
+            THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD, "Object not found:",objectValue.toString());
+            DISPATCH();
+        }
+
+        ValueObject* obj = objectValue.asPointerObject();
+
+        // now i know why i did work with the pointers ^^
+        // not only for speed but for GC
+        Value* fieldValuePtr = obj->onGetFieldPtr(fieldSymId);
+        if ( fieldValuePtr ) [[likely]]{
+            _set_var_pointer_value(fieldValuePtr, PEEK_STACK(0));
+            DISPATCH();
+        }
+
+
+        // is NOT a field which can hold a object for GC!
+        // Value cur;
+        // if (!obj->onGetField(fieldSymId,cur)) {
+        //     PrintVMError(ip, OP_SAVE_OBJECT_FIELD, "Object have no field named:",
+        //                    objectValue.toString(),
+        //                    SymbolTable::getName(fieldSymId));
+        //     DISPATCH();
+        // }
+        const Value& newValue = PEEK_STACK(0);
+
+         if (!obj->onSetField(fieldSymId,newValue)) {
+             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD, "Object failed to save field:",
+                            objectValue.toString(),
+                            SymbolTable::getName(fieldSymId));
+         }
+
+        DISPATCH();
+    }
+
+#else  // DREIZEHN_NATIV_FIELD_TYPES
     handle_OP_SAVE_OBJECT_FIELD: {
 
         U32 fieldSymId = ADVANCE_U32();
@@ -581,7 +657,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         if ( rawObjectPtr == (void*) obj ) [[likely]]{
             fieldValuePtr = static_cast<Value*>(rawFieldValuePtr);
         } else {
-            fieldValuePtr = obj->onGetFieldPtr(fieldSymId);
+            fieldValuePtr = obj->onGetFieldPtr(fieldSymId); //FIXME
             if (rawObjectPtr) {
                 //we had cached once before so cache is not usable here ...
                 code[saveObjPtrPos - 2] = OP_SAVE_OBJECT_FIELD_GENERIC;
@@ -600,6 +676,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         DISPATCH();
     }
+#endif // DREIZEHN_NATIV_FIELD_TYPES
     // -------------------------------
     handle_OP_SAVE_OBJECT_FIELD_GENERIC: {
 
@@ -615,7 +692,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         ValueObject* obj = objectValue.asPointerObject();
         Value* fieldValuePtr = nullptr;
-        fieldValuePtr = obj->onGetFieldPtr(fieldSymId);
+        fieldValuePtr = obj->onGetFieldPtr(fieldSymId); //FIXME
         if (!fieldValuePtr) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD_GENERIC, "Object have no field named:",
                          objectValue.toString(),

@@ -17,9 +17,14 @@
 #include "core/VectorFunctions.h"
 #include "core/ValueMathFunc.h"
 
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
+#include "core/FieldWriteBackPool.h"
+#endif
 
 namespace DreiZehn {
 
+
+    // -------------------------------------------------------------------------
 
     // -------------------------------------------------------------------------
     void PrintASTCompileError( Environment& env, const ASTNode* node,  const std::string& p1,
@@ -499,6 +504,10 @@ namespace DreiZehn {
             return returnValue;
         }
 
+        #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON LOAD !
+        #endif
+
         ValueObject* obj = varValue.asPointerObject();
         if (obj->onGetField(mFieldSymbolId, returnValue)) {
             return returnValue;
@@ -507,6 +516,44 @@ namespace DreiZehn {
         return returnValue;
     }
     // -------
+    #ifdef DREIZEHN_NATIV_FIELD_TYPES
+    Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
+        if (!mVarExpr ) {
+            PrintAstRuntimeError( env, this, "Field without an variable");
+            return nullptr;
+        }
+        Value varValue = mVarExpr->evaluate(env);
+        if (!varValue.isObjectPointer()) {
+            PrintAstRuntimeError( env, this, "Object not found:",varValue.toString());
+            return nullptr;
+        }
+
+        ValueObject* obj = varValue.asPointerObject();
+
+        // cool speedup
+        if (mCachedFieldValue && mCachedObject == obj) {
+            return mCachedFieldValue;
+        }
+
+        mCachedFieldValue = nullptr;
+        mCachedObject = nullptr;
+
+        Value* valPtr= obj->onGetFieldPtr(mFieldSymbolId);
+        if (!valPtr) {
+             env.mFieldWriteBackPool->flush(); //NOTE FLUSH BEFORE READ
+            Value currentVal;
+            if (obj->onGetField(mFieldSymbolId, currentVal)) {
+                return env.mFieldWriteBackPool->allocate(obj, mFieldSymbolId, currentVal);
+            }
+            PrintAstRuntimeError( env, this, "Field not found! Object/Field:", varValue.toString(),SymbolTable::getName(mFieldSymbolId));
+        }
+        else {
+            mCachedFieldValue = valPtr;
+            mCachedObject = obj;
+        }
+        return valPtr;
+    }
+    #else // ! DREIZEHN_NATIV_FIELD_TYPES
     Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
         if (!mVarExpr ) {
             PrintAstRuntimeError( env, this, "Field without an variable");
@@ -538,6 +585,7 @@ namespace DreiZehn {
         }
         return valPtr;
     }
+    #endif // DREIZEHN_NATIV_FIELD_TYPES
     // -----------------------
     bool ObjectFieldExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr ) {
@@ -559,6 +607,10 @@ namespace DreiZehn {
     }
     // -----------------------
     bool ObjectFieldExpression::compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
+    #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        return false;
+    #else // DREIZEHN_NATIV_FIELD_TYPES
+
         if (!mVarExpr ) {
             PrintASTCompileError( env, this, "Field without an variable");
             return false;
@@ -580,6 +632,7 @@ namespace DreiZehn {
 
 
         return true;
+    #endif //DREIZEHN_NATIV_FIELD_TYPES
     }
     // -----------------------
     bool ObjectFieldExpression::compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
@@ -614,6 +667,10 @@ namespace DreiZehn {
             return NumberNullValue;
 
         }
+        #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
+        #endif
+
         Value objectPointer = mVarExpr->evaluate(env);
         if (!objectPointer.isObjectPointer()) {
             PrintAstRuntimeError( env, this, "Object not found:", objectPointer.toString());
@@ -1055,6 +1112,7 @@ namespace DreiZehn {
                 return true; // do not stop!
             }
 
+            //FIXME  WHAT IS THE DIFFERENCE UNARY OR NORMAL ?!
             if (mIsUnary) chunk.emitOP(OP_UNARY_INC_LOCAL);
             else chunk.emitOP(OP_INC_LOCAL);
 
@@ -1069,6 +1127,7 @@ namespace DreiZehn {
 
         // load var pointer
         if (mExpr->compilePtr(env,chunk,scope,ValueType::ANY)) {
+            //FIXME  WHAT IS THE DIFFERENCE UNARY OR NORMAL ?!
             if (mIsUnary) chunk.emitOP(OP_UNARY_INC_PTR);
             else chunk.emitOP(OP_INC_PTR);
             chunk.emitS32(inc);
@@ -1077,8 +1136,15 @@ namespace DreiZehn {
             }
             return true;
         } else {
-            PrintASTCompileError(env,this, "Inline Operation unable to handle variable type.");
-            return false;
+            if (!mExpr->compile(env,chunk,scope,ValueType::ANY)) return false;
+            chunk.emitOP(OP_PUSH_VALUE);
+            chunk.emitValue(Value(inc));
+            chunk.emitOP(OP_ADD);
+            if (!mExpr->compileAssignment(env,chunk,scope, requestType)){
+                PrintASTCompileError(env,this, "Inline Operation (++/--) unable to handle variable type.");
+                return false;
+            }
+            return true;
         }
     }
     // -------------------------------------------------------------------------

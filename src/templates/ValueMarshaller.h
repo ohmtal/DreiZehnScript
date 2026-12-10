@@ -20,9 +20,9 @@
 //-----------------------------------------------------------------------------
 #pragma once
 #include <cstdint>
-#include "Value.h"
-#include "ValueObject.h"
-#include "BaseObjects.h"
+#include "core/Value.h"
+#include "core/ValueObject.h"
+#include "core/BaseObjects.h"
 #include "Globals.h"
 
 namespace DreiZehn {

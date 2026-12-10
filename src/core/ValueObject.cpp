@@ -365,21 +365,10 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     Value* ValueObject::onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args) {
 
-
-        // if (methodNameSymbolId == sGetFieldId) {
-        //     if (args.size() != 1   ) {
-        //         Tools::errorf("get a field value by fieldname Usage: \"fieldname\" OR index of dynamic field\n");
-        //         return nullptr;
-        //     }
-        //     // Value* valPtr = nullptr;
-        //     if (args[0].isString()) {
-        //         return getDynamicFieldPtr(SymbolTable::insert(args[0].getStringRef()));
-        //     } else {
-        //         return getDynamicFieldPtrByIndex(args[0].getUInt());
-        //     }
-        // }
-
         // new Trampolin :D
+        if (const auto* prop = FindUserObjectProperty(mType, methodNameSymbolId)) {
+            if (prop->mAssignCallback) return prop->mAssignCallback(this, args);
+        }
         if (const auto* prop = FindUserObjectProperty(TypeValueObject, methodNameSymbolId)) {
             if (prop->mAssignCallback) return prop->mAssignCallback(this, args);
         }
@@ -424,162 +413,12 @@ namespace DreiZehn {
         // ------ Base methods ----------
 
         // new Trampolin :D
+        if (const auto* prop = FindUserObjectProperty(mType, methodNameSymbolId)) {
+            if (prop->mCallback) return prop->mCallback(this, args, ret);
+        }
         if (const auto* prop = FindUserObjectProperty(TypeValueObject, methodNameSymbolId)) {
             if (prop->mCallback) return prop->mCallback(this, args, ret);
         }
-
-
-/*        if (methodNameSymbolId == sSetClassNameMethodId) {
-            if (args.size() != 1 || !args[0].isString()) {
-                Tools::errorf("Usage: setClassName string ClassName\n");
-                ret = NumberNullValue;
-                return true;
-            }
-            mClassName = args[0].getString();
-            ret = Value(1);
-            return true;
-        }
-        else if (methodNameSymbolId == sGetClassNameMethodId) {
-            ret = Value(mClassName);
-            return true;
-        }
-        else
-*/
-        // if (methodNameSymbolId == sDumpMethodId) {
-        //     Dump();
-        //
-        //     ret = Value(1);
-        //     return true;
-        // }
-        // else if (methodNameSymbolId == sToStringMethodId) {
-        //     ret = Value(toString());
-        //     return true;
-        // }
-        // -------- isScriptMethod ----
-        // else if (methodNameSymbolId == sIsMethodId) {
-        //     if (args.size() != 1 || !args[0].isString()) {
-        //         Tools::errorf("Usage: isScriptMethod string MethodName\n");
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //     uint32_t loopupSymbol = SymbolTable::insert(args[0].getStringRef());
-        //     if (getScriptMethod(loopupSymbol) != nullptr) {
-        //         ret = Value(1);
-        //     } else {
-        //         ret = NumberNullValue;
-        //     }
-        //     return true;
-        // }
-
-        // // ----------- getType ---------------
-        // else if (methodNameSymbolId == sGetTypeId) {
-        //     if (args.size() != 0 ) {
-        //         Tools::errorf("return the type id. Usage: getType\n");
-        //     }
-        //     ret = Value(mType);
-        //     return true;
-        // }
-
-        // // ----------- idField ---------------
-        // else if (methodNameSymbolId == sIsFieldId) {
-        //     if (args.size() != 1 || !args[0].isString() ) {
-        //         Tools::errorf("Usage: isField \"fieldname\" \n");
-        //         return true;
-        //     }
-        //     uint32_t fieldId = SymbolTable::insert(args[0].getStringRef());
-        //     Value* result =getDynamicFieldPtr(fieldId);
-        //     ret = Value(result != nullptr);
-        //     return true;
-        // }
-        // ----------- setField ---------------
-        // else if (methodNameSymbolId == sSetFieldId) {
-        //     if (args.size() != 2  || !args[0].isString() ) {
-        //         Tools::errorf("set a field by fieldname Usage: \"fieldname\" value\n");
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //     std::string fieldName = args[0].getStringRef();
-        //     // FIXME Syntax13
-        //     if (mValidateFieldName && !Syntax13::isValidVariableName(fieldName)) {
-        //         Tools::warnf("Field `%s` is not a valid variable name\n", fieldName.c_str());
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //     uint32_t fieldId = SymbolTable::insert(fieldName);
-        //     Value* pre = getDynamicFieldPtr(fieldId);
-        //     Value post = args[1];
-        //     if (pre && pre->isObjectPointer())  pre->asPointerObject()->setAssigned(false);
-        //     if (onSetField(fieldId, post))  {
-        //         if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
-        //         ret = Value(post);
-        //     } else {
-        //         ret = NumberNullValue;
-        //     }
-        //     return true;
-        // }
-        // ----------- getField ---------------
-        // else if (methodNameSymbolId == sGetFieldId) {
-        //     if (args.size() != 1   ) {
-        //         Tools::errorf("get a field value by fieldname Usage: \"fieldname\" OR index od dynamic field\n");
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //     Value* valPtr = nullptr;
-        //     if (args[0].isString()) {
-        //         // valPtr = getDynamicFieldPtr(SymbolTable::insert(args[0].getStringRef()));
-        //         if (onGetField(SymbolTable::insert(args[0].getStringRef()),ret))
-        //             return true;
-        //     } else {
-        //         valPtr = getDynamicFieldPtrByIndex(args[0].getUInt());
-        //     }
-        //
-        //     if (valPtr) {
-        //         ret = *valPtr;
-        //     } else {
-        //         Tools::warnf("Field %s not found.\n", args[0].toString().c_str());
-        //     }
-        //     return true;
-        // }
-        // ----------- getFieldname ----------------
-        // else if (methodNameSymbolId == sGetFieldNameId) {
-        //     if (args.size() != 1   ) {
-        //         Tools::errorf("get a dynamic field name by index \n");
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //     uint32_t index = 0;
-        //     if (SymbolIdByIndex(args[0].getUInt(), index) ) {
-        //         ret = Value( SymbolTable::getName(index) );
-        //     } else {
-        //         Tools::warnf("Dynamic Field %s not found.\n", args[0].toString().c_str());
-        //     }
-        //     return true;
-        // }
-
-        // // ----------- getFieldCount ---------------
-        // else if (methodNameSymbolId == sGetFieldCountId) {
-        //     if (args.size() != 0  ) {
-        //         Tools::warnf("getFieldCount - should not get parameter - get the dynamic field count.\n");
-        //     }
-        //     ret = Value(static_cast<int32_t> (mDynamicFieldValues.size()));
-        //     return true;
-        // }
-        // // ----------- GetAssigned ---------------
-        // else if (methodNameSymbolId == sGetAssignedId) {
-        //     ret = Value(mAssigned);
-        //     return true;
-        // }
-        // // ----------- clone ---------------
-        // else if (methodNameSymbolId == sClone) {
-        //     if (!mSupportClone) {
-        //         Tools::warnf("clone is not supported by class %s\n", mObjectTypeName.c_str());
-        //         return true;
-        //     }
-        //     ret = this->clone();
-        //     return true;
-        // }
-
-
 
         Tools::errorf("Runtime Error: %s Method %s not found.\n",mObjectTypeName.c_str(), SymbolTable::getName(methodNameSymbolId).c_str());
         return false;
@@ -587,6 +426,14 @@ namespace DreiZehn {
 
     // -------------------------------------------------------------------------
     bool ValueObject::onGetField(uint32_t fieldSymbolId, Value& ret) {
+
+        // new Trampolin :D
+        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
+            if (!prop->mIsMethod && prop->mGetFieldCallback) {
+                return prop->mGetFieldCallback(this, ret);
+            }
+        }
+
         Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
         if (valPtr) {
             ret = *valPtr;
@@ -597,8 +444,16 @@ namespace DreiZehn {
         return false;
     }
     // -------------------------------------------------------------------------
-
+    //NOTE this was a good idea for speed but bad idea for nativ field types!
     Value* ValueObject::onGetFieldPtr(uint32_t fieldSymbolId ) {
+
+        // new Trampolin :D
+        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
+            if (!prop->mIsMethod && prop->mGetFieldCallback) {
+                return prop->mGetFieldPtrCallback(this);
+            }
+        }
+
         Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
         if (valPtr) {
             return valPtr;
@@ -614,11 +469,31 @@ namespace DreiZehn {
     }
     // -------------------------------------------------------------------------
     bool ValueObject::onSetField(uint32_t fieldSymbolId, const Value& value) {
-        Value* valPtr = onGetFieldPtr(fieldSymbolId);
+
+        // new Trampolin :D
+        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
+            if (!prop->mIsMethod && prop->mGetFieldCallback) {
+                return prop->mSetFieldCallback(this,value);
+            }
+        }
+
+        // 0.93 only Dynamic fields not onGetFieldPtr!!!!
+        Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
         if (valPtr) {
             *valPtr = value;
             return true;
         }
+        else if (mAutoCreateDynamicFields ) {
+            insertUpdateDynamicField(fieldSymbolId, value);
+            return true;
+        }
+        Tools::errorf("Runtime Error: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
+
+        // // // // Value* valPtr = onGetFieldPtr(fieldSymbolId);
+        // // // // if (valPtr) {
+        // // // //     *valPtr = value;
+        // // // //     return true;
+        // // // // }
         return false;
     }
 

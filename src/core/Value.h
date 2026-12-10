@@ -25,7 +25,7 @@ enum class ValueType : uint8_t {
     ObjectPointer,
     ValuePointer,
     StringId,
-    RawPointer,
+    NativeStruct,
     FunctionId,
     DUMMY_7,
     ANY,
@@ -41,7 +41,7 @@ constexpr uint64_t TAG_OBJ_PTR      = 0x0002000000000000ULL; // 2 (binary 010) =
 constexpr uint64_t TAG_VALUE_PTR    = 0x0003000000000000ULL; // 3 (binary 011) =>  Pointer to a Value - will be used in byte code
 constexpr uint64_t TAG_STRING_ID    = 0x0004000000000000ULL; // 4 (binary 100) =>  StringTable uint32_t Identifier
 
-constexpr uint64_t TAG_DUMMY_5      = 0x0005000000000000ULL; // 5 (binary 101) =>
+constexpr uint64_t TAG_NATIVE_STRUCT= 0x0005000000000000ULL; // 5 (binary 101) => FFFF:Type, FFFFFFFF: ID from ??
 constexpr uint64_t TAG_SF_ID        = 0x0006000000000000ULL; // 6 (binary 110) => for stateless lamda
 constexpr uint64_t TAG_DUMMY_7      = 0x0007000000000000ULL; // 7 (binary 111)
 // ----
@@ -117,6 +117,14 @@ public:
     Value(U32 symId, uint64_t tagFlag) {
         mBits = QNAN_MASK | tagFlag | static_cast<uint32_t>(symId);
     }
+    // -------------------------------------------------------------------------
+    // TAG_NATIVE_STRUCT
+    Value(uint16_t nativeTypeId, uint32_t instanceId) {
+        uint64_t typePart = static_cast<uint64_t>(nativeTypeId) << 32;
+        uint64_t idPart   = static_cast<uint64_t>(instanceId);
+        mBits = QNAN_MASK | TAG_NATIVE_STRUCT | typePart | idPart;
+    }
+
 
     // -------------------------------------------------------------------------
     // --- Typ-Check ---
@@ -128,6 +136,14 @@ public:
     // inline bool isRawPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_RAW_PTR); }
     inline bool isString() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_STRING_ID); }
     inline bool isFunctionId() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_SF_ID); }
+    inline bool isNativeStruct() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_NATIVE_STRUCT); }
+    inline bool isNativeStruct(uint16_t expectedTypeId) const {
+        constexpr uint64_t TYPE_CHECK_MASK = 0xFFFFFFFF00000000ULL;
+        uint64_t expectedHeader = QNAN_MASK
+        | TAG_NATIVE_STRUCT
+        | (static_cast<uint64_t>(expectedTypeId) << 32);
+        return (mBits & TYPE_CHECK_MASK) == expectedHeader;
+    }
 
     inline ValueType getType() const {
         if ((mBits & QNAN_MASK) != QNAN_MASK) {
@@ -136,10 +152,11 @@ public:
         uint64_t tag = mBits & TAG_MASK;
 
         switch (tag) {
-            case TAG_INT:          return ValueType::Int;
-            case TAG_OBJ_PTR:          return ValueType::ObjectPointer;
-            case TAG_VALUE_PTR:    return ValueType::ValuePointer;
-            case TAG_STRING_ID:    return ValueType::StringId;
+            case TAG_INT:           return ValueType::Int;
+            case TAG_OBJ_PTR:       return ValueType::ObjectPointer;
+            case TAG_VALUE_PTR:     return ValueType::ValuePointer;
+            case TAG_STRING_ID:     return ValueType::StringId;
+            case TAG_NATIVE_STRUCT: return ValueType::NativeStruct;
             default:
                 return ValueType::NONE;
         }
@@ -214,6 +231,18 @@ public:
         return asFastInt();
     }
 
+    // -------------------------------------------------------------------------
+    // native Struct
+    inline uint16_t getNativeTypeId() const {
+        return static_cast<uint16_t>((mBits >> 32) & 0xFFFF);
+    }
+
+    inline uint32_t getNativeInstanceId() const {
+        return static_cast<uint32_t>(mBits & 0xFFFFFFFF);
+    }
+    inline uint64_t getNativeStruct() const {
+        return static_cast<uint64_t>(mBits & 0x0000FFFFFFFFFFFFULL);
+    }
     // -------------------------------------------------------------------------
     // --- Getter checking type (Unboxing) ---
     // -------------------------------------------------------------------------

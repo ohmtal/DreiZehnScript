@@ -138,20 +138,6 @@ struct ValueConverter<const char*> {
 //                            "returns the number of elements");
 //     }
 
-// NOTE EXAMPLE for lazy rgister types:
-// template<typename T> struct ScriptObjectType;
-//
-// template<> struct ScriptObjectType<SDL_Renderer> { static constexpr auto value = SDLObjectType::Renderer; };
-// template<> struct ScriptObjectType<SDL_Texture>  { static constexpr auto value = SDLObjectType::Texture; };
-// template<> struct ScriptObjectType<Sprite>       { static constexpr auto value = SDLObjectType::Sprite; };
-//
-// // Ein einziger ValueConverter für ALLE registrierten Pointer-Typen!
-// template<typename T>
-// struct ValueConverter<T*, std::void_t<decltype(ScriptObjectType<T>::value)>> {
-//     static bool check(const Value& v) { return v.isPointerSubType(ScriptObjectType<T>::value); }
-//     static T* fromValue(const Value& v) { return static_cast<T*>(v.getPointer()); }
-//     static Value toValue(T* ptr) { return Value(ptr, ScriptObjectType<T>::value); }
-// };
 
 // -----------------------------------------------------------------------------
 
@@ -159,7 +145,7 @@ struct ValueConverter<const char*> {
 template<typename T>
 struct ValueConverter<T*, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
     static bool check(const Value& v) {
-        if (!v.isObjectPointer()) return false; // Prüfung auf TAG_OBJ_PTR
+        if (!v.isObjectPointer()) return false;
         ValueObject* obj = v.asPointerObject();
         if (!obj) return false;
         if constexpr (std::is_same_v<T, ValueObject>) {
@@ -178,7 +164,21 @@ struct ValueConverter<T*, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
 
 
 
+// ---------------------------------------------------------------------
+// template<> struct NativeStructTraits<MyStruct> { static constexpr auto value = StructType::MyStruct; };
 
+template<typename T>
+struct ValueConverter<T*, std::void_t<decltype(DreiZehn::NativeStructTraits<T>::getTypeID())>> {
+    static bool check(const Value& v) {
+        return v.isNativeStruct(DreiZehn::NativeStructTraits<T>::getTypeID());
+    }
+    static uint64_t fromValue(const Value& v) {
+        return v.getNativeStruct();
+    }
+    static Value toValue(uint32_t instanceId) {
+        return Value(DreiZehn::NativeStructTraits<T>::getTypeID(), instanceId);
+    }
+};
 
 
 } // namespace DreiZehn

@@ -20,4 +20,7 @@ namespace DreiZehn {
     template<typename T>
     struct UserObjectTraits;
 
+    template<typename T, typename = void>
+    struct NativeStructTraits;
+
 } // namespace DreiZehn

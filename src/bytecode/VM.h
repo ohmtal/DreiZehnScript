@@ -80,10 +80,8 @@ namespace DreiZehn {
             *pre = post;
         }
 
-        // // inline void _update_assignment(const Value& pre, const Value& post) {
-        // //     if (pre.isObjectPointer())  pre.asPointerObject()->setAssigned(false);
-        // //     if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
-        // // }
+
+
     };
 
 

@@ -89,7 +89,7 @@ public:
     const std::string& getCurrentFilename() const;
     void setCurrentFilename(const std::string& file);
 
-
+    inline const VM& getVM() const { return mVM; }
     inline VM& getVM() { return mVM; }
 
     // -------------------------------------------------------------------------

@@ -1354,9 +1354,10 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
     - AST (was  2.148u  before) : 2.259u 
     - BC (was 1.726u before) : 1.730u << `OK` same speed with  Trampolin but caching
     
-- [ ] BC field `NATIV ON` i expected it's a bit slower but not 4 times slower than AST
-    - [ ] rewrite load save with cache + nativ
-        - time => 
+- [X] BC field `NATIV ON` i expected it's a bit slower but not 4 times slower than AST
+    - [X] rewrite load save with cache + nativ
+        - time NATIV OFF => 1.729u 0.006s 0:01.73 99.4%
+        - time NATIV ON  => 1.854u 0.003s 0:01.86 99.4% 
     
 - [ ] what does OP_UNARY_INC_** different !?!?! -- what have i done there ?!?!?
     - ?? 

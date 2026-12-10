@@ -14,7 +14,7 @@ const int TypeTestObject = RegisterUserObjectType("TestObject");
 
 struct FooVec {
   float x,y;
-}
+};
 
 struct TestObject: public ValueObject {
 
@@ -59,7 +59,7 @@ struct TestObject: public ValueObject {
   static void RegisterSymbols() {
 #ifdef DREIZEHN_NATIV_FIELD_TYPES
     RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Property");
-    // RegisterAutoField(TypeTestObject, "fooVec", &TestObject::fooVec,false, "the Test Property");
+    // RegisterAutoField(TypeTestObject, "fooVec", &TestObject::fooVec::x,false, "the Test Property");
 #endif
     // TODO : RegisterAutoProperty(TypeTestObject, "prop", &TestObject::mGetter, "the Test Property");
     RegisterAutoMethod(TypeTestObject, "run", &TestObject::run,{}, "run!");

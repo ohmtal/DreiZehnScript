@@ -607,9 +607,9 @@ namespace DreiZehn {
     }
     // -----------------------
     bool ObjectFieldExpression::compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
-    #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        return false;
-    #else // DREIZEHN_NATIV_FIELD_TYPES
+    // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+    // //     return false;
+    // // #else // DREIZEHN_NATIV_FIELD_TYPES
 
         if (!mVarExpr ) {
             PrintASTCompileError( env, this, "Field without an variable");
@@ -632,7 +632,7 @@ namespace DreiZehn {
 
 
         return true;
-    #endif //DREIZEHN_NATIV_FIELD_TYPES
+    // // #endif //DREIZEHN_NATIV_FIELD_TYPES
     }
     // -----------------------
     bool ObjectFieldExpression::compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){

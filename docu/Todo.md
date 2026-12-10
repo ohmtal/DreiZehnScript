@@ -1354,7 +1354,7 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
     - AST (was  2.148u  before) : 2.259u 
     - BC (was 1.726u before) : 1.730u << `OK` same speed with  Trampolin but caching
     
-- [ ] BC field `NATIV ON` i thought it's a bit slower but not that slow!
+- [ ] BC field `NATIV ON` i expected it's a bit slower but not 4 times slower than AST
     - [ ] rewrite load save with cache + nativ
         - time => 
     

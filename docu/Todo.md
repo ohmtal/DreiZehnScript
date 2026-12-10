@@ -1320,6 +1320,9 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
             available but not supported and so not work 
         
         
+- [X] if i call FindUserObjectProperty twice with current mType and 0 for base
+    i do not need to overwrite the methods only on specials ! 
+    isAt is ignored here anyway.
 
     
     
@@ -1358,23 +1361,9 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
     - [X] rewrite load save with cache + nativ
         - time NATIV OFF => 1.729u 0.006s 0:01.73 99.4%
         - time NATIV ON  => 1.854u 0.003s 0:01.86 99.4% 
+    - need more nativ testing before i can say it works.
     
-- [ ] what does OP_UNARY_INC_** different !?!?! -- what have i done there ?!?!?
-    - ?? 
-    
-    
-    
-- [ ] if i call FindUserObjectProperty twice with current mType and 0 for base
-    i do not need to overwrite the methods only on specials ! 
-    isAt is ignored here anyway.
-
-- [ ] the fieldwriteback would be better placed inside the ValueObject?!
-    - i need to call it pre onGetFieldPtr and onMethod
-    - OR add a child class ?! 
-    - OR kick all onGetFieldPtr
-    - flushed on method
-    - flushed on read
-
+- [ ] howto bind a sub field 
 
 ### <<<<< 0.92d ----- 0.93b >>>>>>>  
 - [ ] add help strings for classes

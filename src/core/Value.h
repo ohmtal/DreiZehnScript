@@ -41,7 +41,7 @@ constexpr uint64_t TAG_OBJ_PTR      = 0x0002000000000000ULL; // 2 (binary 010) =
 constexpr uint64_t TAG_VALUE_PTR    = 0x0003000000000000ULL; // 3 (binary 011) =>  Pointer to a Value - will be used in byte code
 constexpr uint64_t TAG_STRING_ID    = 0x0004000000000000ULL; // 4 (binary 100) =>  StringTable uint32_t Identifier
 
-constexpr uint64_t TAG_RAW_PTR      = 0x0005000000000000ULL; // 5 (binary 101) => unused at the moment for raw pointer
+constexpr uint64_t TAG_DUMMY_5      = 0x0005000000000000ULL; // 5 (binary 101) =>
 constexpr uint64_t TAG_SF_ID        = 0x0006000000000000ULL; // 6 (binary 110) => for stateless lamda
 constexpr uint64_t TAG_DUMMY_7      = 0x0007000000000000ULL; // 7 (binary 111)
 // ----
@@ -108,10 +108,10 @@ public:
         mBits = QNAN_MASK | TAG_VALUE_PTR| (ptrBits & 0x0000FFFFFFFFFFFFULL);
     }
     // -------------------------------------------------------------------------
-    Value(void* ptr) {
-        uint64_t ptrBits = std::bit_cast<uint64_t>(ptr);
-        mBits = QNAN_MASK | TAG_RAW_PTR| (ptrBits & 0x0000FFFFFFFFFFFFULL);
-    }
+    // // Value(void* ptr) {
+    // //     uint64_t ptrBits = std::bit_cast<uint64_t>(ptr);
+    // //     mBits = QNAN_MASK | TAG_RAW_PTR| (ptrBits & 0x0000FFFFFFFFFFFFULL);
+    // // }
     // -------------------------------------------------------------------------
     // overwrite for stateless lambas: TAG_SF_ID
     Value(U32 symId, uint64_t tagFlag) {
@@ -125,7 +125,7 @@ public:
     inline bool isInt()     const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_INT); }
     inline bool isObjectPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_OBJ_PTR); }
     inline bool isValuePointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_VALUE_PTR); }
-    inline bool isRawPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_RAW_PTR); }
+    // inline bool isRawPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_RAW_PTR); }
     inline bool isString() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_STRING_ID); }
     inline bool isFunctionId() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_SF_ID); }
 
@@ -197,11 +197,11 @@ public:
         return std::bit_cast<ValueObject*>(ptrBits);
     }
 
-    inline void* asRawPointer() const {
-        assert(isRawPointer());
-        uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
-        return std::bit_cast<void*>(ptrBits);
-    }
+    // inline void* asRawPointer() const {
+    //     assert(isRawPointer());
+    //     uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
+    //     return std::bit_cast<void*>(ptrBits);
+    // }
 
     inline Value* asValuePointer() const {
         assert(isValuePointer());
@@ -279,7 +279,7 @@ public:
         if (isDouble())   return asFastDouble() != 0.0;
         if (isObjectPointer())  return asPointer() != nullptr;
         if (isString())   return !getStringRef().empty();
-        if (isRawPointer())  return asPointer() != nullptr;
+        // if (isRawPointer())  return asPointer() != nullptr;
         if (isFunctionId()) return true; // else it's not functionId
         return false;
     }

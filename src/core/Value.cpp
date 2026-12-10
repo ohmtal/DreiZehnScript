@@ -20,8 +20,9 @@ std::string Value::toStringSlowPath() const {
     constexpr uint32_t ID_INT = 1;
     constexpr uint32_t ID_PTR = 2;
     constexpr uint32_t ID_VALUE_PTR = 3;
-    constexpr uint32_t ID_RAW_PTR = 5;
+    constexpr uint32_t ID_DUMMY_5 = 5;
     constexpr uint32_t ID_SF_ID = 6;
+    constexpr uint32_t ID_DUMMY_7 = 7;
 
 
     switch (tag) {
@@ -49,11 +50,11 @@ std::string Value::toStringSlowPath() const {
             snprintf(buffer, sizeof(buffer), "[%p]", asValuePointer());
             return std::string(buffer);
         }
-        case ID_RAW_PTR: {
-            char buffer[32];
-            snprintf(buffer, sizeof(buffer), "[%p]", asRawPointer());
-            return std::string(buffer);
-        }
+        // case ID_RAW_PTR: {
+        //     char buffer[32];
+        //     snprintf(buffer, sizeof(buffer), "[%p]", asRawPointer());
+        //     return std::string(buffer);
+        // }
         case ID_SF_ID: {
             char buffer[32];
             snprintf(buffer, sizeof(buffer), "lambda[sym:%d]", asFastInt());

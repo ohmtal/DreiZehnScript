@@ -69,11 +69,6 @@ struct TestObject: public ValueObject {
 };
 
 IMPLEMENT_CLASS(TestObject,TypeTestObject)
-// // Trampolin
-// template<>
-// struct UserObjectTraits<TestObject> {
-//   static int getTypeID() { return TypeTestObject; }
-// };
 // --------------------------------------------------------------------------------------
 
 // DEFINE_NS_FUNCTION(Test,new,TestObject*,{},"create a test object") {

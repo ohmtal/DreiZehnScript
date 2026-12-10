@@ -1,0 +1,61 @@
+printSep(80,"Trampolin ValueObject Methods Test")
+o = Object::new();
+
+print "1. ->isField  :: bool isField(string name); return true if the field exists"
+print "isfield foo ==> " o->isField("foo");
+print ""
+print "2. ->setField  :: Value setField(string name, Value); return the set field or 0 if failed"
+print "setfield foo == bar ==> " o->setField("foo","bar")
+print "isfield foo ==> " o->isField("foo");
+
+print ""
+print "3. ->getField  :: Value getField(string name || int index); return get the field value"
+print "getfield 'foo' ==> " o->getField("foo")
+print "getfield 0 ==> " o->getField(0)
+
+print ""
+print "4. ->getFieldName  :: string getFieldName(int index); return get the field name for field at index"
+print "getfieldName 0 ==> " o->getFieldName(0)
+
+print ""
+print "5. ->toString  :: string toString(); return the string representaion of the Object"
+print "toString => " o->toString();
+
+print ""
+print "6. ->getType  :: int getType(); return the type id of this class"
+print "type:" o->getType() "isObject =>" o->getType() == TypeObject
+
+print ""
+print "7. ->getAssigned  :: int getAssigned(); return the count garbage collection assignments"
+print "assinged should be 1 => " o->getAssigned()
+
+function CustomObject::Foo(this); print(this);;
+
+print ""
+print "8 ->setClassName  :: this setClassName(string name)"
+print "8.1 ->getClassName  :: string getClassName()"
+print "should return CustomObject ==>" o->setClassName("CustomObject")->getClassName();
+
+print ""
+print "9. ->isScriptMethod  :: bool isScriptMethod(string name); return true if the object have this script method"
+print "lookup method Foo:" o->isScriptMethod("Foo");
+
+print ""
+print "10 ->getFieldCount  :: int getFieldCount(); return the count of fields"
+print "field count (1)==> " o->getFieldCount();
+
+print ""
+print "11. ->clone  :: Value clone(); return the cloned object if supported"
+print "11.1 ->dump  :: void dump(); dump the current Object"
+clone = o->clone(); clone->dump()
+print ""
+print ""
+print "12. ->getField  :: getField with Assign"
+clone->getField(0) = "FooBar!";
+print clone.foo
+
+print "13 Test what happen on unknown field:"
+print "clone.bla => " clone.bla
+print ""
+print ""
+

@@ -67,20 +67,20 @@ struct ValueObject {
 
     std::string mClassName = "";
 
-    // TODO .. TODO CONTINUE!
+    // TODO can be removed on cleanup
     // static inline uint32_t sSetClassNameMethodId = SymbolTable::insert("setClassName");
     // static inline uint32_t sGetClassNameMethodId = SymbolTable::insert("getClassName");
-    static inline uint32_t sDumpMethodId = SymbolTable::insert("dump");
-    static inline uint32_t sToStringMethodId = SymbolTable::insert("toString");
-    static inline uint32_t sIsMethodId = SymbolTable::insert("isScriptMethod");
-    static inline uint32_t sIsFieldId = SymbolTable::insert("isField");
-    static inline uint32_t sGetTypeId = SymbolTable::insert("getType");
-    static inline uint32_t sSetFieldId = SymbolTable::insert("setField");
-    static inline uint32_t sGetFieldId = SymbolTable::insert("getField");
-    static inline uint32_t sGetFieldNameId = SymbolTable::insert("getFieldName");
-    static inline uint32_t sGetFieldCountId = SymbolTable::insert("getFieldCount");
-    static inline uint32_t sGetAssignedId = SymbolTable::insert("getAssigned");
-    static inline uint32_t sClone = SymbolTable::insert("clone");
+    // static inline uint32_t sDumpMethodId = SymbolTable::insert("dump");
+    // static inline uint32_t sToStringMethodId = SymbolTable::insert("toString");
+    // static inline uint32_t sIsMethodId = SymbolTable::insert("isScriptMethod");
+    // static inline uint32_t sGetTypeId = SymbolTable::insert("getType");
+    // static inline uint32_t sIsFieldId = SymbolTable::insert("isField");
+    // static inline uint32_t sSetFieldId = SymbolTable::insert("setField");
+    // static inline uint32_t sGetFieldId = SymbolTable::insert("getField");
+    // static inline uint32_t sGetFieldNameId = SymbolTable::insert("getFieldName");
+    // static inline uint32_t sGetFieldCountId = SymbolTable::insert("getFieldCount");
+    // static inline uint32_t sGetAssignedId = SymbolTable::insert("getAssigned");
+    // static inline uint32_t sClone = SymbolTable::insert("clone");
 
     // cache the type name for user methods
     std::string mObjectTypeName = "";
@@ -91,7 +91,7 @@ struct ValueObject {
     std::unordered_map<uint32_t, size_t > mDynmaicFieldIndex;
     bool mValidateFieldName = true;
 
-    FunctionMap::ScriptFunction* getScriptMethod(uint32_t methodId);
+    FunctionMap::ScriptFunction* getScriptMethod(uint32_t methodId) ;
 
     // virtual ~ValueObject() = default;
     virtual ~ValueObject();
@@ -151,9 +151,17 @@ struct ValueObject {
 
     virtual void Dump();
 
+    const int getType() const;
+    const int getAssigned() const;
 private:
     ValueObject* setClassName(const std::string& name);
     const std::string& getClassName() const;
+    const bool isScriptMethod(const std::string& methodName) ;
+    bool isField(const std::string& name);
+    Value setField(const std::string& name,const Value& value);
+     Value* getField(const Value& searchVal);
+    const std::string& getFieldName(U32 index);
+    U32 getFieldCount();
 
 protected:
     ValueObject(int t);

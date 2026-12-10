@@ -99,10 +99,10 @@ namespace DreiZehn {
         std::tuple<Defaults...> defaults = {},
         std::string_view usage = ""
     ) {
-        std::string nameStr(name);
-        uint32_t symbolId = SymbolTable::insert(nameStr);
 
-        FunctionMap::RegisteredFunctions[symbolId] = [func, defaults, nameStr, usage](ValueSpan args, Value& ret) -> bool {
+        std::string nameStr(name);
+        std::string usageStr(usage);
+        FunctionMap::RegisterFunction(nameStr, [func, defaults, nameStr, usage](ValueSpan args, Value& ret) -> bool {
             constexpr size_t totalArgs = std::tuple_size_v<typename FunctionTraits<Func>::ArgsTuple>;
             if (!invokeTrampoline(func, args, ret, defaults, std::make_index_sequence<totalArgs>{})) {
                 if (!usage.empty()) {
@@ -113,7 +113,27 @@ namespace DreiZehn {
                 return false;
             }
             return true;
-        };
+        } , usageStr );
+
+        // uint32_t symbolId = SymbolTable::insert(nameStr);
+        //
+        // if (!usage.empty()) {
+        //      uint32_t strId = StringTable::insert(usage.data());
+        //      FunctionMap::RegisteredFunctionsDesc[symbolId] = strId;
+        // }
+        //
+        // FunctionMap::RegisteredFunctions[symbolId] = [func, defaults, nameStr, usage](ValueSpan args, Value& ret) -> bool {
+        //     constexpr size_t totalArgs = std::tuple_size_v<typename FunctionTraits<Func>::ArgsTuple>;
+        //     if (!invokeTrampoline(func, args, ret, defaults, std::make_index_sequence<totalArgs>{})) {
+        //         if (!usage.empty()) {
+        //             Tools::errorf("usage: %s\n", usage.data());
+        //         } else {
+        //             Tools::errorf("Invalid arguments for function '%s'\n", nameStr.data());
+        //         }
+        //         return false;
+        //     }
+        //     return true;
+        // };
     }
 
     //------------------------------------------------------------------------------
@@ -468,7 +488,7 @@ namespace DreiZehn {
     // -----
 
 
-}
+}// namespace DreiZehn
 //------------------------------------------------------------------------------
 // Functions
 //------------------------------------------------------------------------------
@@ -476,7 +496,7 @@ namespace DreiZehn {
 // RegisterAutoFunction("SDL_RenderClear", &SDL_RenderClear);
 
 // ElfScript / T3D like macro:
-#define DEFINE_ENGINE_FUNCTION(name, retType, args, defaults, usage) \
+#define DEFINE_FUNCTION(name, retType, args, defaults, usage) \
 static retType _impl_##name args; \
 struct _reg_##name { \
     _reg_##name() { \
@@ -487,7 +507,7 @@ static _reg_##name _inst_##name; \
 static retType _impl_##name args
 
 // For foo::bar function style
-#define DEFINE_ENGINE_NS_FUNCTION(ns, name, retType, args, defaults, usage) \
+#define DEFINE_NS_FUNCTION(ns, name, retType, args, defaults, usage) \
 static retType _impl_##ns##_##name args; \
 struct _reg_##ns##_##name { \
     _reg_##ns##_##name() { \
@@ -507,10 +527,10 @@ static retType _impl_##ns##_##name args
 // REGISTER_ENGINE_METHOD(Sprite, getX, (), "Sprite_getX(sprite)");
 
 
-#define REGISTER_ENGINE_METHOD(className, methodName, defaults, usage) \
+#define REGISTER_METHOD(className, methodName, defaults, usage) \
 RegisterAutoFunction(#className "_" #methodName, &className::methodName, std::make_tuple defaults, usage)
 
-#define DEFINE_ENGINE_METHOD(className, methodName, retType, args, defaults, usage) \
+#define DEFINE_METHOD(className, methodName, retType, args, defaults, usage) \
 static retType _method_##className##_##methodName args; \
 struct _reg_##className##_##methodName { \
     _reg_##className##_##methodName() { \
@@ -530,4 +550,4 @@ static retType _method_##className##_##methodName args
 
 
 
-// namespace DreiZehn
+

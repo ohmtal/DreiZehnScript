@@ -108,6 +108,7 @@ namespace DreiZehn {
             return false;
         }
         Value* onGetFieldPtr(uint32_t fieldSymbolId ) override{
+            Tools::warnf("Sorry fields are not supported by Array Object.\n");
             return nullptr;
         }
         // -------------------------------------------------------------------------

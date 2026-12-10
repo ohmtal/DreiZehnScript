@@ -299,7 +299,7 @@ int main(int argc, char* argv[]) {
     FunctionMap::ModuleRegistry::LoadAll(env);
     RegisterBaseFluxFunctions(env);
 
-
+    RegisterAutoFunction("std::strlen",&std::strlen,{}, "using std::strlen");
 
     argParser(argc, argv);
 

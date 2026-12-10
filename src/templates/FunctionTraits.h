@@ -18,6 +18,10 @@ struct FunctionTraits<Ret(*)(Args...)> {
     static constexpr bool isMember = false;
 };
 
+template <typename R, typename... Args>
+struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {};
+
+//--- class ---
 template<typename Class, typename Ret, typename... Args>
 struct FunctionTraits<Ret(Class::*)(Args...)> {
     using ReturnType = Ret;
@@ -27,4 +31,3 @@ struct FunctionTraits<Ret(Class::*)(Args...)> {
 
 template<typename Class, typename Ret, typename... Args>
 struct FunctionTraits<Ret(Class::*)(Args...) const> : FunctionTraits<Ret(Class::*)(Args...)> {};
-

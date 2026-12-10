@@ -9,7 +9,6 @@
 
 #include "core/BaseObjects.h"
 #include "core/VectorFunctions.h"
-#include "core/ValueMarshaller.h"
 #include "functions/PointVectorObjectFunctions.h"
 #include "functions/FileFunctions.h"
 #include "ScriptLoader.h"

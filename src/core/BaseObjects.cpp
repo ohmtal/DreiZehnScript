@@ -180,7 +180,7 @@ namespace DreiZehn {
         static bool mSymbolsLoaded = false;
         if (mSymbolsLoaded) return;
         mCountProp   = ValueObjectProperty("count", 0,0,  "get the count of the array", TypeArrayObject);
-        mSizeProp   = ValueObjectProperty("size", 0,0,  "(alias for count) get the count of the array", TypeArrayObject);
+        mSizeProp    = ValueObjectProperty("size", 0,0,  "(alias for count) get the count of the array", TypeArrayObject);
         mValueProp   = ValueObjectProperty("value", 1,1,  "get the value at index", TypeArrayObject);
         mKeyProp     = ValueObjectProperty("key", 1,1,  "get the key at index", TypeArrayObject);
         mTreeProp    = ValueObjectProperty("tree", 0,0,  "print a tree of the array", TypeArrayObject);
@@ -222,6 +222,9 @@ namespace DreiZehn {
         static bool registered = false; if (registered) return; registered = true;
         using namespace FunctionMap;
 
+        // ---------------------------------------------------------------------
+        // ValueObject
+        // ---------------------------------------------------------------------
         ValueObject::RegisterSymbols();
         // ---------------------------------------------------------------------
         // Base Objects

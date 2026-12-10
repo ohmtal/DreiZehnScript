@@ -276,7 +276,7 @@ namespace DreiZehn {
 
         // ---------------------------------------------------------------------
         RegisterFunction("help::objects", [](ValueSpan args, Value& ret) -> bool {
-            Tools::printf("---------------- Object Types ------------------\n");
+
             if (args.size() > 0) {
                 int id = 0;
 
@@ -291,7 +291,8 @@ namespace DreiZehn {
                 }
 
                 if (id > 0 && id < gLastValueObjectType) {
-                    Tools::printf("%d: %s\n",id, gUserObjectTypes[id].mName.c_str());
+
+                    Tools::printSeparator(80, std::string(gUserObjectTypes[id].mName + "  [" + std::to_string(id) + "]").c_str());
                     for (int i = 0; i < gUserObjectTypes[id].mProperties.size(); i++) {
                         Tools::printf(" %s%s  :: %s\n",
                                       gUserObjectTypes[id].mProperties[i].mIsMethod ? "->" : ".",
@@ -300,8 +301,20 @@ namespace DreiZehn {
 
                         );
                     }
+                    // ----------------
+                    // base properties
+                    Tools::printSeparator(80,"base methods and fields");
+                    for (int i = 0; i < gUserObjectTypes[0].mProperties.size(); i++) {
+                        Tools::printf(" %s%s  :: %s\n",
+                                      gUserObjectTypes[0].mProperties[i].mIsMethod ? "->" : ".",
+                                      gUserObjectTypes[0].mProperties[i].mName.c_str(),
+                                      gUserObjectTypes[0].mProperties[i].mHelp.c_str()
+                        );
+                    }
+
                 }
             } else {
+                Tools::printSeparator(80,"Object Types");
                 for (int i = 1; i <= gLastValueObjectType; i++) {
                     Tools::printf("%d: %s\n",i, gUserObjectTypes[i].mName.c_str());
                 }

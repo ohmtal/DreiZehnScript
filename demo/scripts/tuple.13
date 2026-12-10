@@ -1,0 +1,11 @@
+printSep(80)
+printSep(80,"Tupple Assign")
+printSep(80)
+
+[ a , b ] = 10; print "with only one param 10,NaN:",a,b
+a=5;b=10;[ a , b ] = [ b , a ]; print "exchange: 10,5:",a,b
+v=[10,20];[ v[1] , v[0] ] = v; print "array exchange 20,10:",v
+v=[33,99];[ v->at(1) , v->at(0) ] = v; print "method exchange 99,33:",v
+
+
+while core::breath();;

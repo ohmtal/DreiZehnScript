@@ -1294,8 +1294,39 @@ Good idea but when do I need to give the value and when do I need to copy it ?!
     
 - [X] Trampolin :D \o/ Templates
     
-- [ ] continue with ValueObject Methods 
-    
+- [X] rename to DEFINE_FUNCTION and DEFINE_NS_FUNCTION 
+- [X] fix trampolin does not register help  - simply add it at RegisterFunction (last param)
+- [X] noexcept to trampolin (see also DLS)
+```
+template <typename R, typename... Args>
+struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {};
+```
+- [X] move the macros out of namespace but must be called inside DreiZehn ^^ 
+        
+- for external objects allways "::" set root namespace 
+- DECLARE_SCRIPT_STRUCT should be called in header to make sure it's done.
+
+- [X] continue with ValueObject Methods 
+    - [X] add ValueObject index 0 to help 
+    - [X] port all methods 
+        - [X] write test script ==> object_methods_test.13
+    - [X] test RegisterAutoAssignMethod for getField
+        - [X] add caller loop 
+        - [X] add to test script 
+        
+- [~] Check array object for isAt and the help about it
+    - i guess i need to rethink array object :P 
+        - i use currently the fields and the methods like setField are 
+            available but not supported and so not work 
+        
+- [ ] Trampolin Field: add loop to ValueObject Test with 
+    - Vector2 ?! 
+        
+        
+- [ ] add a help for classes ?         
+
+
+### <<<<< 0.92d ----- 0.93b >>>>>>>  
     
 - [ ] parser should pre compile (evalute) expressions with only literals and consts 
     

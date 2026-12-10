@@ -165,18 +165,43 @@ struct ValueConverter<T*, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
 
 
 // ---------------------------------------------------------------------
-// template<> struct NativeStructTraits<MyStruct> { static constexpr auto value = StructType::MyStruct; };
+
 
 template<typename T>
-struct ValueConverter<T*, std::void_t<decltype(DreiZehn::NativeStructTraits<T>::getTypeID())>> {
+using CleanStructType = std::remove_cvref_t<std::remove_pointer_t<T>>;
+
+template<typename T>
+struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType<T>>::getTypeID())>> {
+    using BaseT = CleanStructType<T>;
+
     static bool check(const Value& v) {
-        return v.isNativeStruct(DreiZehn::NativeStructTraits<T>::getTypeID());
+        return v.isNativeStruct(NativeStructTraits<BaseT>::getTypeID());
     }
-    static uint64_t fromValue(const Value& v) {
-        return v.getNativeStruct();
+
+    // --- By-Value ---
+    static Value toValue(const BaseT& obj) {
+        uint32_t id = NativeStructTraits<BaseT>::getStorage().add(obj);
+        return Value(NativeStructTraits<BaseT>::getTypeID(), id);
     }
-    static Value toValue(uint32_t instanceId) {
-        return Value(DreiZehn::NativeStructTraits<T>::getTypeID(), instanceId);
+
+    // --- By-Pointer ---
+    static Value toValue(BaseT* ptr) {
+        if (!ptr) return Value();
+        uint32_t id = NativeStructTraits<BaseT>::getStorage().add(*ptr);
+        return Value(NativeStructTraits<BaseT>::getTypeID(), id);
+    }
+
+    // --- from both ----
+    static T fromValue(const Value& v) {
+        uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
+        BaseT* ptr = NativeStructTraits<BaseT>::getStorage().get(id);
+
+        if constexpr (std::is_pointer_v<T>) {
+            return ptr;
+        } else {
+            //TODO Error-Handling/Assert
+            return *ptr;
+        }
     }
 };
 

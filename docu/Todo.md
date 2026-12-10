@@ -1363,6 +1363,13 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
         - time NATIV ON  => 1.854u 0.003s 0:01.86 99.4% 
     - need more nativ testing before i can say it works.
     
+- Native Struct 
+    - [ ] ID Registry 
+    - [ ] get field / set field on native struct !!! 
+    - [ ] GC need a better ->setAssigned only once!! - if possible
+        - [ ]  ++  `} else if (val.isAnyNativeStruct()) { NativeStructRegistry::retainValue(val.getNativeStruct()); }`
+        - [ ]  --  `else if (pre.isAnyNativeStruct()) { NativeStructRegistry::releaseValue(oldVal.getNativeStruct()); }`
+    
 - [ ] howto bind a sub field 
 
 ### <<<<< 0.92d ----- 0.93b >>>>>>>  

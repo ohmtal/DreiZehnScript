@@ -12,6 +12,8 @@
 #include "BaseTypeTraits.h"
 #include "ValueTypeTraits.h"
 #include "FunctionTraits.h"
+#include "toolbox/ElfStorage.h"
+
 
 namespace DreiZehn {
     // -------------------------------------------------------------------------
@@ -580,6 +582,12 @@ namespace DreiZehn {
     //    RegisterAutoField(TypeSprite, "counter", &Sprite::mCounter, false, "Mutable counter");
     // -----
 
+    //------------------------------------------------------------------------------
+    // Native Structs:
+    //------------------------------------------------------------------------------
+
+
+
 
 }// namespace DreiZehn
 
@@ -598,7 +606,14 @@ struct DreiZehn::UserObjectTraits<type> { \
 template<> \
 struct DreiZehn::NativeStructTraits<type> { \
     static constexpr uint16_t getTypeID() { return id; } \
+    static DreiZehn::ElfStorage<type>& getStorage() { \
+        static DreiZehn::ElfStorage<type> storage; \
+        static bool registered = (DreiZehn::NativeStructRegistry::registerStorage(id, &storage), true); \
+        (void)registered; \
+        return storage; \
+    } \
 };
+
 
 //------------------------------------------------------------------------------
 // Functions

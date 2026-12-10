@@ -16,6 +16,11 @@ struct FooVec {
   float x,y;
 };
 
+// FIXME ID !!!
+static const U16 TypeFooVec = 4711;
+IMPLEMENT_STRUCT(::FooVec,TypeFooVec);
+
+
 struct TestObject: public ValueObject {
 
   //NOTE unordered_map would be faster .. but for test lazy push_back and iterate also works.
@@ -59,7 +64,7 @@ struct TestObject: public ValueObject {
   static void RegisterSymbols() {
 #ifdef DREIZEHN_NATIV_FIELD_TYPES
     RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Property");
-    // RegisterAutoField(TypeTestObject, "fooVec", &TestObject::fooVec::x,false, "the Test Property");
+    RegisterAutoField(TypeTestObject, "fooVec", &TestObject::fooVec,false, "a foo vec");
 #endif
     // TODO : RegisterAutoProperty(TypeTestObject, "prop", &TestObject::mGetter, "the Test Property");
     RegisterAutoMethod(TypeTestObject, "run", &TestObject::run,{}, "run!");

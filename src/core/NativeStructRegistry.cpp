@@ -43,4 +43,15 @@ namespace DreiZehn {
     }
 
 
+    void NativeStructRegistry::printAllStats() {
+        auto& storages = getStorages();
+        Tools::printf("=== Native Structs / Handles (%zu Types registered) ===\n", storages.size());
+
+        for (const auto& [typeId, storage] : storages) {
+            if (storage) {
+                storage->printStats(getTypeName(typeId), typeId);
+            }
+        }
+    }
+
 }

@@ -17,6 +17,7 @@ namespace DreiZehn {
         virtual void release(uint32_t id) = 0;
         virtual void sweep(uint64_t curTime, uint64_t maxAgeMs) = 0;
         virtual void clear() = 0;
+        virtual void printStats(const char* typeName, uint16_t typeId) const = 0;
     };
 
     template <typename T, void (*UnloadFunc)(T&) = nullptr>
@@ -77,6 +78,23 @@ namespace DreiZehn {
             mMap.clear();
             mId = 0;
         }
+
+        // FIXME CPP!
+        void printStats(const char* typeName, uint16_t typeId) const override {
+            if (mMap.empty()) return; // Leere Storages optional überspringen
+
+            Tools::printf("  [StructType: %s | TypeID: %u | Count: %zu]\n", typeName, typeId, mMap.size());
+            for (const auto& [id, entry] : mMap) {
+                const void* ptr = nullptr;
+                if constexpr (std::is_pointer_v<T>) {
+                    ptr = static_cast<const void*>(entry.data);
+                } else {
+                    ptr = static_cast<const void*>(&entry.data);
+                }
+                Tools::printf("    -> ID: %u | Ptr: %p | Assigned: %d\n", id, ptr, entry.refCount);
+            }
+        }
+
     };
 
     // -----------------------------------------------------------------------

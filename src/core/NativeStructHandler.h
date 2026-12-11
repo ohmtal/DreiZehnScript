@@ -24,7 +24,6 @@ namespace DreiZehn {
 
 
     inline bool NativeStructField_set(const Value& struct_value, U32 symId, const Value& value) {
-        Value result = NaNValue;
         if (struct_value.isAnyNativeStruct()) {
             uint16_t typeId = struct_value.getNativeStructTypeId();
             const auto* fieldCb = DreiZehn::NativeStructRegistry::findField(typeId, symId);

@@ -86,6 +86,7 @@ set(DREIZEHN_SRC
 
 
     # ToolBox
+    ${CMAKE_CURRENT_LIST_DIR}/toolbox/ElfStorage.h
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/SymbolTable.h
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/Tools.h
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/Tools.cpp

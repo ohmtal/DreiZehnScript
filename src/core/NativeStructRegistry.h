@@ -34,34 +34,12 @@ struct StructTypeInfo {
 class NativeStructRegistry {
 public:
     static uint16_t allocateTypeId(const char* typeName, IElfStorage* storage);
-    //     static uint16_t nextTypeId = 1;
-    //     uint16_t id = nextTypeId++;
-    //
-    //     getStorages()[id] = storage;
-    //     registerTypeName(id, typeName);
-    //
-    //     std::string typeIdent = std::string("Type") + typeName;
-    //     FunctionMap::RegisterConstants(typeIdent, id);
-    //
-    //     return id;
-    // }
-    //
     static void registerStorage(uint16_t typeId, IElfStorage* storage);
-    //     getStorages()[typeId] = storage;
-    // }
-    //
     static void registerField(uint16_t typeId, uint32_t symbolId, StructFieldCallbacks&& cb);
-    //     auto& info = getTypeInfos()[typeId];
-    //     info.typeId = typeId;
-    //     info.fields[symbolId] = std::move(cb);
-    // }
-    //
     static void registerTypeName(uint16_t typeId, const char* name);
-    //     auto& info = getTypeInfos()[typeId];
-    //     info.typeId = typeId;
-    //     info.name = name;
-    // }
-    //
+
+    static void printAllStats();
+
     static const char* getTypeName(uint16_t typeId) {
         auto& infos = getTypeInfos();
         auto it = infos.find(typeId);

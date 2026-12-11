@@ -10,6 +10,10 @@
 
 using namespace DreiZehn;
 
+DEFINE_FUNCTION(printnat,void,(),(),"print the list of natives") {
+  NativeStructRegistry::printAllStats();
+}
+
 const int TypeTestObject = RegisterUserObjectType("TestObject");
 
 struct FooPoint {
@@ -17,7 +21,7 @@ struct FooPoint {
 };
 IMPLEMENT_STRUCT(::FooPoint);
 
-DEFINE_NS_FUNCTION(CoolPoint,new,FooPoint,(float x, float y),(0.f,0.f),"Construct a FooVec"){
+DEFINE_NS_FUNCTION(CoolPoint,new,FooPoint,(float x, float y),(0.f,0.f),"Constructor"){
   return FooPoint(x,y);
 }
 

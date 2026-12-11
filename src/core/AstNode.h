@@ -43,8 +43,6 @@ enum class NodeType {
     ValueExpression,
     LocalVariableExpression,
     GlobalVariableExpression,
-    ReferenceExpression,
-    PointerExpression,
     ArrayVariableExpression,
     CallExpression,
     LambdaCallExpression,
@@ -91,8 +89,6 @@ constexpr const char* NodeTypeToString(NodeType type) {
         case NodeType::ValueExpression:         return "ValueExpression";
         case NodeType::LocalVariableExpression:      return "LocalVariableExpression";
         case NodeType::GlobalVariableExpression:      return "GlobalVariableExpression";
-        case NodeType::ReferenceExpression:      return "ReferenceExpression (&)";
-        case NodeType::PointerExpression:        return "PointerExpression (*)";
         case NodeType::ArrayVariableExpression:   return "ArrayVariableExpression";
         case NodeType::CallExpression:          return "CallExpression";
         case NodeType::FnLambdaDefineStartNode:  return "FnLambdaDefineStartNode";
@@ -313,44 +309,6 @@ struct GlobalVariableExpression : public Expression {
     */
 };
 
-
-// eferenceExpression  (&foo)----------------------------------------------------------
-struct ReferenceExpression : public Expression {
-     std::unique_ptr<Expression> mVarExpr;
-
-    ReferenceExpression(std::unique_ptr<Expression> varExpr)
-    : mVarExpr(std::move(varExpr)) {
-        mNodeType  = NodeType::ReferenceExpression;
-    }
-    Value evaluate(Environment& env) override;
-    Value* evaluatePtr(Environment& env) override;
-
-    /* FIXME
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-    bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-    bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-    */
-};
-
-// PointerExpression  (*fooptr)----------------------------------------------------------
-struct PointerExpression : public Expression {
-    std::unique_ptr<Expression> mVarExpr;
-
-    Value* mCachedPtr = nullptr;
-
-    PointerExpression(std::unique_ptr<Expression> varExpr)
-    : mVarExpr(std::move(varExpr)) {
-        mNodeType  = NodeType::PointerExpression;
-    }
-    Value evaluate(Environment& env) override;
-    Value* evaluatePtr(Environment& env) override;
-
-    /* FIXME
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-    bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-    bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-    */
-};
 
 // ArrayVariableExpression --------------------------------------------------------------
 struct ArrayVariableExpression : public Expression {

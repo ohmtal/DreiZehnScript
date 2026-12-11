@@ -5,8 +5,13 @@
 - [X] Disable bytecode - i will rewrite it after AST is running *byebye*
     - [X] VM: disable run
     - [X] AST disable all Compile stuff
-    - [X] test it
+    - [X] test it + commit
 - [ ] remove ValuePtr + Expressions and Parser `foo=&bar` stuff
+    - [X] AST ReferenceExpression and PointerExpression
+    - [X] Parser 
+    - [X] test it + commit
+    - [ ] ValuePtr
+    
 - [ ] replace evaluatePtr
 - [ ] ValueObject replace all pointer stuff:
     - onGetFieldPtr

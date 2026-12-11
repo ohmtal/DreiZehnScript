@@ -211,3 +211,6 @@ removeIcon.sh
 #######
 *.x86_64
 *.log
+
+*.kdev4
+CMakeFiles

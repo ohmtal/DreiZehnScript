@@ -164,46 +164,6 @@ struct ValueConverter<T*, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
 
 
 
-// ---------------------------------------------------------------------
-
-
-template<typename T>
-using CleanStructType = std::remove_cvref_t<std::remove_pointer_t<T>>;
-
-template<typename T>
-struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType<T>>::getTypeID())>> {
-    using BaseT = CleanStructType<T>;
-
-    static bool check(const Value& v) {
-        return v.isNativeStruct(NativeStructTraits<BaseT>::getTypeID());
-    }
-
-    // --- By-Value ---
-    static Value toValue(const BaseT& obj) {
-        uint32_t id = NativeStructTraits<BaseT>::getStorage().add(obj);
-        return Value(NativeStructTraits<BaseT>::getTypeID(), id);
-    }
-
-    // --- By-Pointer ---
-    static Value toValue(BaseT* ptr) {
-        if (!ptr) return Value();
-        uint32_t id = NativeStructTraits<BaseT>::getStorage().add(*ptr);
-        return Value(NativeStructTraits<BaseT>::getTypeID(), id);
-    }
-
-    // --- from both ----
-    static T fromValue(const Value& v) {
-        uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
-        BaseT* ptr = NativeStructTraits<BaseT>::getStorage().get(id);
-
-        if constexpr (std::is_pointer_v<T>) {
-            return ptr;
-        } else {
-            //TODO Error-Handling/Assert
-            return *ptr;
-        }
-    }
-};
 
 
 } // namespace DreiZehn

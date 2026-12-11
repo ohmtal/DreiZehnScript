@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 //-----------------------------------------------------------------------------
 #pragma once
-// -------------------------------------------------------------------------
+
 //      ----------- NATIV TYPES FOR evaluatePtr! -----------------
 #ifdef DREIZEHN_NATIV_FIELD_TYPES
 namespace DreiZehn {

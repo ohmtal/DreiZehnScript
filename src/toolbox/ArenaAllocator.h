@@ -40,7 +40,7 @@ struct ArenaAllocator {
     // ----------------------------------------------------
     // Handle with care!!
     void Clear() {
-        for (auto& it = objects.rbegin(); it != objects.rend(); ++it) {
+        for (auto it = objects.rbegin(); it != objects.rend(); ++it) {
             if (it->ptr) {
                 it->deleteFn(it->ptr);
             }

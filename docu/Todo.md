@@ -1364,13 +1364,16 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
     - need more nativ testing before i can say it works.
     
 - Native Struct 
-    - [ ] ID Registry 
-    - [ ] get field / set field on native struct !!! 
+    - [X] ID Registry << auto assign in IMPLEMENT_STRUCT (DreiZehn::NativeStructRegistry::allocateTypeId)
+    - [X] get field / set field on native struct !!! added an example with functions 
     - [ ] GC need a better ->setAssigned only once!! - if possible
-        - [ ]  ++  `} else if (val.isAnyNativeStruct()) { NativeStructRegistry::retainValue(val.getNativeStruct()); }`
-        - [ ]  --  `else if (pre.isAnyNativeStruct()) { NativeStructRegistry::releaseValue(oldVal.getNativeStruct()); }`
-    
+        - [ ]  ++  `} else if (post.isAnyNativeStruct()) { NativeStructRegistry::retainValue(post.getNativeStruct()); }`
+        - [ ]   --  `else if (pre.isAnyNativeStruct()) { NativeStructRegistry::releaseValue(pre.getNativeStruct()); }`
+        
 - [ ] howto bind a sub field 
+    - marshall linking like in DLS 
+    - I started with Nativ Struct but no idea how to fix the "by pointer" math like
+      on native field - it's the same problem. 
 
 ### <<<<< 0.92d ----- 0.93b >>>>>>>  
 - [ ] add help strings for classes

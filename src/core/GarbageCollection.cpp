@@ -103,6 +103,9 @@ void GarbageCollection::doGarbageCollection(bool isShutDown) {
 
     if (isShutDown) {
         Globals::shutDownRUNNING = true;
+
+        NativeStructRegistry::clearAll();
+
         for (auto* obj : mGarbageCollection) {
             delete obj;
         }
@@ -112,6 +115,9 @@ void GarbageCollection::doGarbageCollection(bool isShutDown) {
 
 
         uint64_t curTime = Tools::time_since_start_milliseconds();
+
+        NativeStructRegistry::sweepAll(curTime, DREIZEHN_GARBAGE_AGE_MSSEC_BORDER);
+
         for (int i = 0; i < 3; i++) {
             size_t startcount = mGarbageCollection.size();
             std::vector<ValueObject*> byebye;

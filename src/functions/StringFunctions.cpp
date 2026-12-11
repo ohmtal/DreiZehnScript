@@ -11,7 +11,6 @@
 //-----------------------------------------------------------------------------
 #include "core/FunctionMap.h"
 #include "ScriptLoader.h"
-#include <core/VariableFrame.h>
 #include <string.h>
 
 #include <toolbox/fluxStr.h>

@@ -12,6 +12,7 @@
 #include <cassert>
 
 #include "ValueObject.h"
+// #include "templates/NativeStructs.h"
 #include "Globals.h"
 #include <cmath>
 
@@ -63,7 +64,6 @@ private:
 public:
     // Default constructor
     Value() : mBits(0) {}
-    // // // // // Value() : mBits(QNAN_MASK | TAG_INT) {}
 
     bool operator==(const Value& other) const { return mBits == other.mBits;}
     // -------------------------------------------------------------------------
@@ -92,6 +92,11 @@ public:
         mBits = QNAN_MASK | TAG_INT | i;
     }
 
+    // -------------------------------------------------------------------------
+    // cant save that completly :/
+    Value(int64_t i) {
+        mBits = QNAN_MASK | TAG_INT | static_cast<int64_t>(i);
+    }
     // -------------------------------------------------------------------------
     Value(std::string str) {
         uint32_t strId = StringTable::insert(str);
@@ -136,7 +141,7 @@ public:
     // inline bool isRawPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_RAW_PTR); }
     inline bool isString() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_STRING_ID); }
     inline bool isFunctionId() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_SF_ID); }
-    inline bool isNativeStruct() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_NATIVE_STRUCT); }
+    inline bool isAnyNativeStruct() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_NATIVE_STRUCT); }
     inline bool isNativeStruct(uint16_t expectedTypeId) const {
         constexpr uint64_t TYPE_CHECK_MASK = 0xFFFFFFFF00000000ULL;
         uint64_t expectedHeader = QNAN_MASK
@@ -233,11 +238,11 @@ public:
 
     // -------------------------------------------------------------------------
     // native Struct
-    inline uint16_t getNativeTypeId() const {
+    inline uint16_t getNativeStructTypeId() const {
         return static_cast<uint16_t>((mBits >> 32) & 0xFFFF);
     }
 
-    inline uint32_t getNativeInstanceId() const {
+    inline uint32_t getNativeStructInstanceId() const {
         return static_cast<uint32_t>(mBits & 0xFFFFFFFF);
     }
     inline uint64_t getNativeStruct() const {
@@ -276,6 +281,9 @@ public:
     inline int64_t getInt64() const {
         return static_cast<int64_t>(getInt());
     }
+    inline int64_t getLong() const {
+        return static_cast<int64_t>(getInt());
+    }
 
     // -------------------------------------------------------------------------
     inline int32_t getInt() const {
@@ -295,6 +303,11 @@ public:
     // -------------------------------------------------------------------------
     inline uint32_t getUInt() const {
         return static_cast<uint32_t>(getInt());
+    }
+
+    //
+    inline int64_t getU64() const {
+        return static_cast<uint64_t>(getInt());
     }
     // -------------------------------------------------------------------------
     inline uint32_t getU8() const {
@@ -345,9 +358,34 @@ public:
         }
         return toStringSlowPath();
     }
+    // -------------------------------------------------------------------------
+    // Garbage Collection
+    // -------------------------------------------------------------------------
+    inline void Assign() const {
+        if (isObjectPointer()) {
+            if (auto* obj = asPointerObject()) obj->setAssigned(true);
+            return;
+        }
+        // TODO include loop
+        // else if (isAnyNativeStruct()) {
+        //     NativeStructRegistry::retainValue(getNativeStruct());
+        // }
+    }
+
+    inline void Release() const {
+        if (isObjectPointer()) {
+            if (auto* obj = asPointerObject()) obj->setAssigned(false);
+            return;
+        }
+        // TODO include loop
+        // else if (isAnyNativeStruct()) {
+        //     NativeStructRegistry::releaseValue(getNativeStruct());
+        // }
+    }
 
 
-
+    // -------------------------------------------------------------------------
+    // Tools:
     // -------------------------------------------------------------------------
     void const print(bool appendLineFeed = false);
     // Debug getType

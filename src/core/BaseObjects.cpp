@@ -12,7 +12,6 @@
 #include "core/Value.h"
 #include "core/ValueObject.h"
 #include "core/FunctionMap.h"
-#include "VariableFrame.h"
 #include "BaseObjects.h"
 #include <syntax13/Syntax13.h>
 namespace DreiZehn {

@@ -10,7 +10,6 @@
 #include "core/Value.h"
 #include "core/ValueObject.h"
 #include "core/FunctionMap.h"
-#include <core/VariableFrame.h>
 
 namespace DreiZehn {
     // using value so i can directly link it

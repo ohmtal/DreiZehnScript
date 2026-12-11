@@ -11,6 +11,7 @@
 #include <cstring>
 #include "CompilerScope.h"
 #include "VMStructure.h"
+#include "core/AstNode.h"
 
 
 namespace DreiZehn {
@@ -75,8 +76,10 @@ namespace DreiZehn {
         }
 
         inline void _set_var_pointer_value(Value* pre, const Value& post) {
-            if (pre->isObjectPointer())  pre->asPointerObject()->setAssigned(false);
-            if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
+            // if (pre->isObjectPointer())  pre->asPointerObject()->setAssigned(false);
+            pre->Release();
+            // if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
+            post.Assign();
             *pre = post;
         }
 

@@ -10,11 +10,11 @@
 
 #include "Value.h"
 #include "ValueObject.h"
-#include "VariableFrame.h"
 #include "FunctionMap.h"
 #include "Environment.h"
-#include <syntax13/Syntax13.h>
+#include "GarbageCollection.h"
 
+#include <syntax13/Syntax13.h>
 #include "templates/Trampolin.h"
 
 namespace DreiZehn {
@@ -107,7 +107,8 @@ namespace DreiZehn {
         if (!Globals::shutDownRUNNING)
         {
             for(auto& val: mDynamicFieldValues) {
-                if (val && val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
+                // if (val && val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
+                if (val) val->Release();
             }
         }
         mDynamicFieldValues.clear();
@@ -144,9 +145,11 @@ namespace DreiZehn {
         }
         uint32_t fieldId = SymbolTable::insert(fieldName);
         Value* pre = getDynamicFieldPtr(fieldId);
-        if (pre && pre->isObjectPointer())  pre->asPointerObject()->setAssigned(false);
+        // if (pre && pre->isObjectPointer())  pre->asPointerObject()->setAssigned(false);
+        if ( pre )  pre->Release();
         if (onSetField(fieldId, value))  {
-            if (value.isObjectPointer()) value.asPointerObject()->setAssigned(true);
+            // if (value.isObjectPointer()) value.asPointerObject()->setAssigned(true);
+            value.Assign();
             return value;
         } else {
             return NumberNullValue;

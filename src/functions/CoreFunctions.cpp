@@ -13,7 +13,6 @@
 #include "core/FunctionMap.h"
 #include "ScriptLoader.h"
 #include "core/GarbageCollection.h"
-#include <core/VariableFrame.h>
 #include "Environment.h"
 
 

@@ -19,14 +19,17 @@
 #include <iostream>
 #include <cstring>
 #include <cmath>
-#include "Environment.h"
-#include "core/AstNode.h"
-#include "VMStructure.h"
-#include "core/FunctionMap.h"
-#include <core/BaseObjects.h>
+
 #include "VM.h"
+#include "VMStructure.h"
+#include "Environment.h"
+
+#include "core/AstNode.h"
+#include "core/FunctionMap.h"
+#include "core/BaseObjects.h"
 #include "core/VectorFunctions.h"
 #include "core/ValueMathFunc.h"
+#include "core/GarbageCollection.h"
 
 #ifdef DREIZEHN_NATIV_FIELD_TYPES
 #include "core/FieldWriteBackPool.h"
@@ -53,9 +56,11 @@ namespace DreiZehn {
         // for (int i = (int)argCount - 1; i >= 0; i--) {
         for (int i = 0; i < argCount; i++) {
             Value arg = values[i];
-            if (arg.isObjectPointer()) {
-                arg.asPointerObject()->setAssigned(true);
-            }
+            // if (arg.isObjectPointer()) {
+            //     arg.asPointerObject()->setAssigned(true);
+            // }
+            arg.Assign();
+
             evaluatedArgs.push_back(arg);
         }
         ArrayObject* arr = new ArrayObject(evaluatedArgs);
@@ -934,7 +939,6 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         resultPtr = obj->onGetArrayByStringSymId(symId);
         if (resultPtr) [[likely]] {
             PUSH_STACK(*resultPtr);
-            //BUG ? WTF?! // obj->setAssigned(true);
         } else  {
             PUSH_STACK(NaNValue);
         }
@@ -1049,9 +1053,11 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         val = &mLocals[slot];
 
         if (idx == 0) {
-            if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
+            // if (val->isObjectPointer()) val->asPointerObject()->setAssigned(false);
+            val->Release();
             *val = PEEK_STACK(0);
-            if (val->isObjectPointer()) val->asPointerObject()->setAssigned(true);
+            // if (val->isObjectPointer()) val->asPointerObject()->setAssigned(true);
+            val->Assign();
         } else {
             *val = PEEK_STACK(0);
         }

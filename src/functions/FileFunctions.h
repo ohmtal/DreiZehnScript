@@ -13,7 +13,6 @@
 #include <memory>
 
 #include "core/FunctionMap.h"
-#include "core/VariableFrame.h"
 #include "Globals.h"
 
 namespace DreiZehn {

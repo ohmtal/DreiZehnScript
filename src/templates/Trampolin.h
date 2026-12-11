@@ -12,7 +12,7 @@
 #include "BaseTypeTraits.h"
 #include "ValueTypeTraits.h"
 #include "FunctionTraits.h"
-#include "toolbox/ElfStorage.h"
+
 
 
 namespace DreiZehn {
@@ -599,19 +599,6 @@ namespace DreiZehn {
 template<> \
 struct DreiZehn::UserObjectTraits<type> { \
     static int getTypeID() { return id; } \
-};
-
-
-#define IMPLEMENT_STRUCT(type, id) \
-template<> \
-struct DreiZehn::NativeStructTraits<type> { \
-    static constexpr uint16_t getTypeID() { return id; } \
-    static DreiZehn::ElfStorage<type>& getStorage() { \
-        static DreiZehn::ElfStorage<type> storage; \
-        static bool registered = (DreiZehn::NativeStructRegistry::registerStorage(id, &storage), true); \
-        (void)registered; \
-        return storage; \
-    } \
 };
 
 

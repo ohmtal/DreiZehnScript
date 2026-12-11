@@ -26,8 +26,8 @@ namespace DreiZehn {
             if (!Globals::shutDownRUNNING)
             {
                 for (auto& e: mElements) {
-                    // if (e.isPointer())  static_cast<ValueObject*>(e.asPointer())->setAssigned(false);
-                    if (e.isObjectPointer())  e.asPointerObject()->setAssigned(false);
+                    // if (e.isObjectPointer())  e.asPointerObject()->setAssigned(false);
+                    e.Release();
                 }
             }
             mElements.clear();
@@ -240,8 +240,6 @@ namespace DreiZehn {
                     }
 
                     addElement(clone);
-                    // mElements.push_back(clone);
-                    // clone->setAssigned(true);
                 }
             }
             else if (isLambda && sf) {
@@ -286,7 +284,8 @@ namespace DreiZehn {
             else if (mPopProp.matchMethod(methodId,args)) {
                 if (mElements.size() > 0) {
                     ret = Value(mElements.back());
-                    if (ret.isObjectPointer()) ret.asPointerObject()->setAssigned(false);
+                    // if (ret.isObjectPointer()) ret.asPointerObject()->setAssigned(false);
+                    ret.Release();
                     mElements.pop_back();
                 } else {
                     ret= Value();
@@ -307,7 +306,8 @@ namespace DreiZehn {
             else if (mSetProp.matchMethod(methodId,args))  {
                 // slowdown a bit but need it for GarbageCollection
                 Value pre = mElements[args[0].getInt()];
-                if (pre.isObjectPointer()) pre.asPointerObject()->setAssigned(false);
+                // if (pre.isObjectPointer()) pre.asPointerObject()->setAssigned(false);
+                pre.Release();
                 mElements[args[0].getInt()] = args[1];
                 const Value& newValue =  args[1];
 
@@ -317,8 +317,10 @@ namespace DreiZehn {
                         ret = NumberNullValue;
                         return false;
                     }
-                    newValue.asPointerObject()->setAssigned(true);
+                    // NOTE need also nativ struct! newValue.asPointerObject()->setAssigned(true);
                 }
+                newValue.Assign();
+
                 ret = Value(this);
                 return true;
             }
@@ -364,7 +366,8 @@ namespace DreiZehn {
                 result->mElements.resize(mElements.size());
 
                 iterateWithLambda(env, sf, 0, [&](const Value&, Value& res, size_t i) {
-                    if (res.isObjectPointer()) res.asPointerObject()->setAssigned(true);
+                    // if (res.isObjectPointer()) res.asPointerObject()->setAssigned(true);
+                    res.Assign();
                     result->mElements[i] = res;
                 });
 
@@ -377,11 +380,12 @@ namespace DreiZehn {
                     return false;
 
                 VectorValueObject* result = new VectorValueObject();
-                result->mElements.reserve(mElements.size()); // Vermeidet unnötige Re-Allokationen
+                result->mElements.reserve(mElements.size());
 
                 iterateWithLambda(env, sf, 0, [&](const Value& elem, Value& res, size_t) {
                     if (res.getBool()) {
-                        if (elem.isObjectPointer()) elem.asPointerObject()->setAssigned(true);
+                        // if (elem.isObjectPointer()) elem.asPointerObject()->setAssigned(true);
+                        elem.Assign();
                         result->mElements.push_back(elem);
                     }
                 });

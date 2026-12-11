@@ -14,6 +14,7 @@
 #include "ScriptLoader.h"
 #include "toolbox/fluxStr.h"
 #include "core/BaseObjects.h"
+#include "core/GarbageCollection.h"
 
 // experimenal
 #include "templates/Trampolin.h"

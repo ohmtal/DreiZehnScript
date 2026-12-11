@@ -6,7 +6,6 @@
 //-----------------------------------------------------------------------------
 #include "Parser.h"
 #include "core/FunctionMap.h"
-#include "core/VariableFrame.h"
 #include <ScriptLoader.h>
 #include <Environment.h>
 

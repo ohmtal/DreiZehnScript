@@ -10,13 +10,98 @@
 #include "Globals.h"
 #include <span>
 #include "core/FunctionMap.h"
-#include "templates/ValueMarshaller.h"
+#include "core/BaseObjects.h"
 #include "Environment.h"
+#include "templates/Trampolin.h"
+
 
 extern BaseFlux::Main app;
 extern SDL_Point gMousePos;
 using namespace DreiZehn;
 typedef SDL_Color Color;
+
+
+
+// -----------------------------------------------------------------------------
+// native struct test
+// -----------------------------------------------------------------------------
+/*
+    p = Point::new(1,2);Point::dump(p); print Point::setbyname(p,"x",7);Point::dump(p);
+*/
+// -----------------------------------------------------------------------------
+#include "templates/NativeStructs.h"
+// FIXME ID
+
+static bool testInitDone = false;
+IMPLEMENT_STRUCT(::SDL_FPoint)
+
+void initStructs() {
+    if (testInitDone) return;
+    testInitDone = true;
+    REGISTER_STRUCT(SDL_FPoint)
+        .addField("x", &::SDL_FPoint::x)
+        .addField("y", &::SDL_FPoint::y);
+}
+
+
+
+Value getPointFieldValue(const Value& struct_value, std::string fieldName) {
+    U32 symId = SymbolTable::insert(fieldName);
+    Value result = NaNValue;
+    if (struct_value.isAnyNativeStruct()) {
+        uint16_t typeId = struct_value.getNativeStructTypeId();
+        const auto* fieldCb = DreiZehn::NativeStructRegistry::findField(typeId, symId);
+        if (!fieldCb || !fieldCb->get(struct_value, result)) {
+            Tools::errorf("Load Struct Field::Unknown Field: %s in struct: %s\n", SymbolTable::getName(symId).c_str(),
+                            NativeStructRegistry::getTypeName(typeId));
+        }
+    } else {
+        Tools::errorf("Value is not a Struct! %s", struct_value.toString().c_str());
+    }
+    return result;
+}
+Value setPointFieldValue(const Value& struct_value, std::string fieldName, const Value& value) {
+    U32 symId = SymbolTable::insert(fieldName);
+    Value result = NaNValue;
+    if (struct_value.isAnyNativeStruct()) {
+        uint16_t typeId = struct_value.getNativeStructTypeId();
+        const auto* fieldCb = DreiZehn::NativeStructRegistry::findField(typeId, symId);
+
+        if (!fieldCb || !fieldCb->set(struct_value, value)) {
+            Tools::errorf("Save Struct Field::Unknown Field: %s in struct: %s\n", SymbolTable::getName(symId).c_str(),
+                          NativeStructRegistry::getTypeName(typeId));
+            return result;
+        }
+        result = value;
+    } else {
+        Tools::errorf("Value is not a Struct! %s", struct_value.toString().c_str());
+    }
+    return result;
+}
+
+DEFINE_NS_FUNCTION(Point,new,SDL_FPoint,(float x ,float y),(0.f,0.f),"construct a float point and return the value") {
+    initStructs();
+    SDL_FPoint p{ x, y };
+    return p;
+}
+
+// DEFINE_NS_FUNCTION(Point,new,Value,(float x ,float y),(0.f,0.f),"construct a float point and return the value") {
+//     SDL_FPoint p{ x, y };
+//     return DreiZehn::ValueConverter<SDL_FPoint>::toValue(p);
+// }
+
+DEFINE_NS_FUNCTION(Point,setbyname,Value,(Value v, const char* fieldname, float f),(),"TEST set a field by string and value") {
+   return setPointFieldValue(v,fieldname,Value(f));
+}
+
+DEFINE_NS_FUNCTION(Point,dump,void,(SDL_FPoint p),(),"dump values of a  Point") {
+    Tools::printf("%.2f %.2f", p.x, p.y);
+}
+
+// DEFINE_NS_FUNCTION(Point,get,void,(SDL_FPoint p, float x ,float y),(0.f,0.f),"set x,y in a float Point") {
+//     p.x = x;
+//     p.y = y;
+// }
 
 // -----------------------------------------------------------------------------
 struct SDL_BaseObject: public ValueObject {
@@ -135,6 +220,14 @@ bool MapVectorColor(const Value& value, SDL_Color& color) {
 }
 
 // -----------------------------------------------------------------------------
+DEFINE_NS_FUNCTION(flux,maxfps,U32,(S32 fps),(-1),"set get max fps") {
+    if (fps == 0 || fps > 30) {
+        app.getSettings().FpsLimit = fps;
+    }
+    return app.getSettings().FpsLimit ;
+}
+
+// -----------------------------------------------------------------------------
 void RegisterBaseFluxFunctions(Environment& env) {
     static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
 
@@ -178,14 +271,16 @@ void RegisterBaseFluxFunctions(Environment& env) {
         return true;
     }, "set / get the screen size and logical size");
     // ---------------------------------
-    FunctionMap::RegisterFunction("flux::maxfps", [](std::span<Value> args, Value& ret) -> bool {
-        DirectVariableAccessor vsyncer(&app.getSettings().FpsLimit);
-        if (args.size() == 1) {
-            vsyncer.toCpp(args[0]);
-        }
-        vsyncer.toValue(ret);
-        return true;
-    }, "set / get the max fps");
+    // FunctionMap::RegisterFunction("flux::maxfps", [](std::span<Value> args, Value& ret) -> bool {
+    //     S64 cur = &app.getSettings().FpsLimit;
+    //     ValueTranslator vsyncer(&app.getSettings().FpsLimit);
+    //     // DirectVariableAccessor vsyncer(&app.getSettings().FpsLimit);
+    //     if (args.size() == 1) {
+    //         vsyncer.loadValue(args[0]);
+    //     }
+    //     vsyncer.saveValue(ret);
+    //     return true;
+    // }, "set / get the max fps");
     // ---------------------------------
     FunctionMap::RegisterFunction("flux::Close", [](std::span<Value> args, Value& ret) -> bool {
         app.TerminateApplication(); return true;

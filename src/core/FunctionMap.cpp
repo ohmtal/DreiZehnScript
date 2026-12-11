@@ -58,7 +58,8 @@ namespace DreiZehn::FunctionMap {
                 for (size_t i = 0; i < func.parameterNames.size(); ++i) {
                     if (i < args.size()) {
                         // Assign objects when the assigned local !
-                        if (args[i].isObjectPointer()) args[i].asPointerObject()->setAssigned(true);
+                        // if (args[i].isObjectPointer()) args[i].asPointerObject()->setAssigned(true);
+                        args[i].Assign();
                         env.getLocal(i) = args[i];
                     } else {
                         env.getLocal(i) = 0;

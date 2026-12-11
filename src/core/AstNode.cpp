@@ -553,7 +553,7 @@ namespace DreiZehn {
         }
         return valPtr;
     }
-    #else // ! DREIZEHN_NATIV_FIELD_TYPES
+    #else // !DREIZEHN_NATIV_FIELD_TYPES
     Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
         if (!mVarExpr ) {
             PrintAstRuntimeError( env, this, "Field without an variable");
@@ -1317,8 +1317,10 @@ namespace DreiZehn {
         // since i set it with pointer i need to check assignment here !!!!!!
         Value& pre = *valPtr;
         Value post = this->mRhs->evaluate(env);
-        if (pre.isObjectPointer())  pre.asPointerObject()->setAssigned(false);
-        if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
+        // if (pre.isObjectPointer())  pre.asPointerObject()->setAssigned(false);
+        pre.Release();
+        // if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
+        post.Assign();
 
         *valPtr = post;
 
@@ -2422,18 +2424,22 @@ namespace DreiZehn {
             // when it's not a object it a single value!
             if (!isObject) {
                 if (i == 0) {
-                    if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                    // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                    val.Release();
                     val = assignValue;
                 } else {
                     PrintAstRuntimeWarning(env,this,"Tuple variable has no assigned value - set to NaN. at index:", std::to_string(i));
-                    if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                    // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                    val.Release();
                     val = NaNValue;
                 }
             } else {
                     const Value& rVal= rValueShadowList[i];
                     if (rVal != val) { // no need to change anything.
-                        if (rVal.isObjectPointer())  rVal.asPointerObject()->setAssigned(true);
-                        if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                        // if (rVal.isObjectPointer())  rVal.asPointerObject()->setAssigned(true);
+                        rVal.Assign();
+                        // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+                        val.Release();
                         val = rVal;
                     }
             }

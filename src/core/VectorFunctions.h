@@ -39,10 +39,10 @@ namespace DreiZehn {
                     // Silent ?! FIXME error?
                     // env.PrintRuntimeError("Can NOT add myself to me!");
                     return false;
-                } else {
-                    value.asPointerObject()->setAssigned(true);
                 }
             }
+            value.Assign();
+
             mElements.push_back(value);
             return true;
         }

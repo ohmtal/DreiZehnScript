@@ -389,14 +389,14 @@ namespace DreiZehn {
     ) {
         using CleanType = std::decay_t<FieldType>;
 
-        #ifndef DREIZEHN_NATIV_FIELD_TYPES
-        static_assert(std::is_same_v<CleanType, Value>,
-                      "Nativ field types are not supported! "
-                      "You may set DREIZEHN_NATIV_FIELD_TYPES but this only works "
-                      "experimental with AST Interpreter not with Bytecode "
-                      "Use Value Type for fields!"
-        );
-        #endif
+        // // // #ifndef DREIZEHN_NATIV_FIELD_TYPES
+        // // // static_assert(std::is_same_v<CleanType, Value>,
+        // // //               "Nativ field types are not supported! "
+        // // //               "You may set DREIZEHN_NATIV_FIELD_TYPES but this only works "
+        // // //               "experimental with AST Interpreter not with Bytecode "
+        // // //               "Use Value Type for fields!"
+        // // // );
+        // // // #endif
 
 
         std::string nameStr(fieldName);
@@ -478,10 +478,10 @@ namespace DreiZehn {
         static_assert(std::is_void_v<SetterRet> || std::is_same_v<SetterRet, bool>,
                       "only void or bool as setter return type allowed");
 
-        #ifndef DREIZEHN_NATIV_FIELD_TYPES
-        static_assert(sizeof(Class) == 0,
-                      "RegisterAutoProperty require DREIZEHN_NATIV_FIELD_TYPES! but is not recommented.");
-        #endif
+        // // // #ifndef DREIZEHN_NATIV_FIELD_TYPES
+        // // // static_assert(sizeof(Class) == 0,
+        // // //               "RegisterAutoProperty require DREIZEHN_NATIV_FIELD_TYPES! but is not recommented.");
+        // // // #endif
 
         std::string nameStr(propName);
 

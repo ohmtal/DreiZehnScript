@@ -183,10 +183,15 @@ struct Expression : public ASTNode {
         mFlags |= NodeFlag_Expression;
     }
     virtual Value evaluate(Environment& env) = 0;
-    // fetch a Ptr to a value instead of a value
-    virtual Value* evaluatePtr(Environment& env) {
-        return nullptr;
+
+    virtual bool evaluateAssign(Environment& env, const Value& newValue){
+        return false;
     }
+
+    // fetch a Ptr to a value instead of a value
+    // // // virtual Value* evaluatePtr(Environment& env) {
+    // // //     return nullptr;
+    // // // }
 
     // push a pointer to the stack!
 /* FIXME
@@ -284,7 +289,10 @@ struct LocalVariableExpression : public Expression {
         mNodeType  = NodeType::LocalVariableExpression;
     }
     Value evaluate(Environment& env) override;
-    Value* evaluatePtr(Environment& env) override;
+
+    bool evaluateAssign(Environment& env, const Value& newValue) override;
+
+    // // // Value* evaluatePtr(Environment& env) override;
 
 /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
@@ -300,7 +308,10 @@ struct GlobalVariableExpression : public Expression {
         mNodeType  = NodeType::GlobalVariableExpression;
     }
     Value evaluate(Environment& env) override;
-    Value* evaluatePtr(Environment& env) override;
+
+    bool evaluateAssign(Environment& env, const Value& newValue) override;
+
+    // // // Value* evaluatePtr(Environment& env) override;
 
     /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
@@ -320,7 +331,9 @@ struct ArrayVariableExpression : public Expression {
         mNodeType  = NodeType::ArrayVariableExpression;
     }
     Value evaluate(Environment& env) override;
-    Value* evaluatePtr(Environment& env) override;
+    bool evaluateAssign(Environment& env, const Value& newValue) override;
+
+    // // // Value* evaluatePtr(Environment& env) override;
 
     /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
@@ -333,6 +346,7 @@ struct ArrayVariableExpression : public Expression {
 struct ObjectFieldExpression : public Expression {
     std::unique_ptr<Expression> mVarExpr; //left variable expression
 
+    // bye bye speed ... REMOVE ME !!!
     Value* mCachedFieldValue = nullptr;
     ValueObject* mCachedObject = nullptr;
 
@@ -343,7 +357,9 @@ struct ObjectFieldExpression : public Expression {
         mNodeType  = NodeType::ObjectFieldExpression;
     }
     Value evaluate(Environment& env) override;
-    Value* evaluatePtr(Environment& env) override;
+    bool evaluateAssign(Environment& env, const Value& newValue) override;
+
+    // // // Value* evaluatePtr(Environment& env) override;
 
     /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
@@ -430,7 +446,9 @@ struct MethodExpression : public Expression {
     }
 
     Value evaluate(Environment& env) override;
-    Value* evaluatePtr(Environment& env) override;
+    bool evaluateAssign(Environment& env, const Value& newValue) override;
+
+    // // // Value* evaluatePtr(Environment& env) override;
 
     /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;

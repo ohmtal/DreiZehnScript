@@ -38,9 +38,9 @@
 
 namespace DreiZehn {
 
-    #ifdef DREIZEHN_NATIV_FIELD_TYPES
-    struct FieldWriteBackPool;
-    #endif
+    // // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+    // // // struct FieldWriteBackPool;
+    // // // #endif
 
 class Environment {
 private:
@@ -68,9 +68,9 @@ private:
 
 public:
     // ----
-    #ifdef DREIZEHN_NATIV_FIELD_TYPES
-    FieldWriteBackPool* mFieldWriteBackPool;
-    #endif
+    // // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+    // // // FieldWriteBackPool* mFieldWriteBackPool;
+    // // // #endif
     // ----
     bool HaltOnError = false; // set this if you want to halt on error
 

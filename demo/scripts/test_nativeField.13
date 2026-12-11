@@ -1,0 +1,48 @@
+print "Dynamic Struct Benchmark-Test for DreiZehn Script (0.8)"
+import Core
+import Math
+
+define JLOOPS 25
+define ILOOPS 1000000
+define HLOOPS ILOOPS / 2
+
+obj = Test::new()
+obj.prop = 0
+
+forRange j JLOOPS
+    forRange i ILOOPS
+        obj.prop++
+    end
+    print  "SUM (++) IS: " obj.prop
+
+    forRange i ILOOPS
+        obj.prop--
+    end
+    print  "SUM (--) IS: " obj.prop
+
+    obj.prop = 66
+    print  "set Sum to 66 == " (obj.prop * 1)
+
+    forRange i ILOOPS
+        obj.prop *=  (i + 1)
+        obj.prop /=  (i + 1)
+    end
+    print  "SUM (*/ %i+1) IS: " obj.prop
+
+
+    ran = 0.0
+    forRange i HLOOPS
+        ran = math::randomf * i
+        obj.prop += ran
+        obj.prop -= ran
+    end
+    print  "last ran" ran
+    print  "SUM (rand +-) IS: " obj.prop
+end
+
+obj.prop = obj.prop - 33
+print "---------------------"
+print "---------------------"
+print  "Final sum should be 33 == " obj.prop
+print "---------------------"
+print "---------------------"

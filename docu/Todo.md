@@ -20,15 +20,40 @@
     - scripts/StarField2.13 bench: 6.213u 0.205s 0:06.65 96.3% 
     
 - [ ] replace evaluatePtr
-    - [ ] use in
-        - BinaryInlineExpression::evaluate
-        - AssignStatement::evaluate
-        - AssignOPStatement::evaluate
-        - BitAssignOPStatement::evaluate
-        - StringConcatAssignExpression::evaluate
-        - TupleAssignStatement::evaluate
+    - [X] add evaluateAssign
+        - [X] LocalVariableExpression
+        - [X] GlobalVariableExpression
+        - [X] ArrayVariableExpression
+        - [X] ObjectFieldExpression
+        - [X] MethodExpression
+        
+    - [X] replace evaluatePtr with evaluateAssign 
+        - [X] BinaryInlineExpression::evaluate
+        - [X] AssignStatement::evaluate
+        - [X] AssignOPStatement::evaluate
+        - [X] BitAssignOPStatement::evaluate
+        - [X] StringConcatAssignExpression::evaluate
+        - [X] TupleAssignStatement::evaluate << heavy stuff!!
+        
+    - [X] remove evaluatePtr 
+    - [X] move shadow write back to obsolete 
+        
+    - [X] run test script (without redirect output)
+        - scripts/tuple.13: OK
+        - scripts/test_method.13:   12.657u 0.003s 0:12.69 99.6% 
+        - scripts/test_global.13:   2.057u 0.009s 0:02.07 99.0%
+        - scripts/test_var.13:      2.066u 0.006s 0:02.07 99.5%
+        - scripts/test_field.13:    8.843u 0.019s 0:08.89 99.5% 😞
+        - scripts/test_struct.13:   9.898u 0.013s 0:09.93 99.6%
+        - scripts/test_nativeField.13: 8.130u 0.006s 0:08.14 99.8%
+        - scripts/test_fibonacci.13: 0.802u 0.003s 0:00.80 100.0%
+        - scripts/StarField2.13 bench: 6.883u 0.175s 0:07.29 96.7%
 
+- [ ] Validation for evaluatePtr agaist NaNValue is NOT possible for assign 
+        - do i need to rewrite evalute??? 
+    
 - [ ] ValueObject replace all pointer stuff:
+    - **WAIT** check what still can be used! GC!!
     - onGetFieldPtr
     - getDynamicFieldPtr
     - getDynamicFieldPtrByIndex

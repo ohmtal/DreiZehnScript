@@ -18,9 +18,9 @@
 #include "core/VectorFunctions.h"
 #include "core/ValueMathFunc.h"
 
-#ifdef DREIZEHN_NATIV_FIELD_TYPES
-#include "core/FieldWriteBackPool.h"
-#endif
+// // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+// // // #include "core/FieldWriteBackPool.h"
+// // // #endif
 
 namespace DreiZehn {
 
@@ -169,9 +169,14 @@ namespace DreiZehn {
         return env.getLocal(mVariableRegister);
     }
 
-    Value* LocalVariableExpression::evaluatePtr(Environment& env) {
-        return &env.getLocal(mVariableRegister);
+    bool LocalVariableExpression::evaluateAssign(Environment& env, const Value& newValue) {
+        env.saveLocal( mVariableRegister,newValue );
+        return true;
     }
+
+    // // // Value* LocalVariableExpression::evaluatePtr(Environment& env) {
+    // // //     return &env.getLocal(mVariableRegister);
+    // // // }
     /* FIXME
     bool LocalVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         U32 localSlot = scope.insert(mVariableRegister);
@@ -211,10 +216,14 @@ namespace DreiZehn {
         return env.getGlobal(mVariableRegister);
     }
 
-
-    Value* GlobalVariableExpression::evaluatePtr(Environment& env) {
-        return &env.getGlobal(mVariableRegister);
+    bool GlobalVariableExpression::evaluateAssign(Environment& env, const Value& newValue) {
+        env.saveGlobal( mVariableRegister,newValue );
+        return true;
     }
+
+    // // // Value* GlobalVariableExpression::evaluatePtr(Environment& env) {
+    // // //     return &env.getGlobal(mVariableRegister);
+    // // // }
     /* FIXME
     bool GlobalVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
@@ -273,7 +282,7 @@ namespace DreiZehn {
 
             // only works on objects which support onGetArrayIndexPtr
             if (!varValue.isObjectPointer() ) [[unlikely]] {
-                return NumberNullValue;
+                return NaNValue;
             }
             Value* valPtr = varValue.asPointerObject()->onGetArrayIndexPtr(index);
             if (valPtr) return Value(*valPtr);
@@ -283,29 +292,54 @@ namespace DreiZehn {
             if (valPtr) return Value(*valPtr);
         }
 
-        return NumberNullValue;
+        return NaNValue;
     }
     // ----------------
-    Value* ArrayVariableExpression::evaluatePtr(Environment& env) {
+    bool ArrayVariableExpression::evaluateAssign(Environment& env, const Value& newValue) {
         if (!mVarExpr || !mIndexExpr ) {
             PrintAstRuntimeError( env, this,"Array Field invalid Variable or index");
-            return nullptr;
+            return false;
         }
         Value varValue = mVarExpr->evaluate(env);
         if (!varValue.isObjectPointer() ) {
-            return nullptr;
+            return false;
         }
 
         Value indexValue = mIndexExpr->evaluate(env);
+        Value* valPtr = nullptr;
         if (indexValue.isNumber()) {
-            return varValue.asPointerObject()->onGetArrayIndexPtr((size_t)indexValue.getUInt());
+            valPtr = varValue.asPointerObject()->onGetArrayIndexPtr((size_t)indexValue.getUInt());
         } else if (indexValue.isString()) {
-            //FIXME SymbolTable
-            return varValue.asPointerObject()->onGetArrayByStringSymId(SymbolTable::insert(indexValue.getStringRef()));
+            valPtr = varValue.asPointerObject()->onGetArrayByStringSymId(SymbolTable::insert(indexValue.getStringRef()));
+        }
+        if (valPtr) {
+            *valPtr = newValue;
+            return true;
         }
         // only works on objects which support onGetArrayIndexPtr
-        return nullptr;
+        return false;
     }
+    // ----------------
+    // // // Value* ArrayVariableExpression::evaluatePtr(Environment& env) {
+    // // //     if (!mVarExpr || !mIndexExpr ) {
+    // // //         PrintAstRuntimeError( env, this,"Array Field invalid Variable or index");
+    // // //         return nullptr;
+    // // //     }
+    // // //     Value varValue = mVarExpr->evaluate(env);
+    // // //     if (!varValue.isObjectPointer() ) {
+    // // //         return nullptr;
+    // // //     }
+    // // //
+    // // //     Value indexValue = mIndexExpr->evaluate(env);
+    // // //     if (indexValue.isNumber()) {
+    // // //         return varValue.asPointerObject()->onGetArrayIndexPtr((size_t)indexValue.getUInt());
+    // // //     } else if (indexValue.isString()) {
+    // // //         //FIXME SymbolTable
+    // // //         return varValue.asPointerObject()->onGetArrayByStringSymId(SymbolTable::insert(indexValue.getStringRef()));
+    // // //     }
+    // // //     // only works on objects which support onGetArrayIndexPtr
+    // // //     return nullptr;
+    // // // }
     // ----------------
     /* FIXME
     bool ArrayVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
@@ -395,21 +429,12 @@ namespace DreiZehn {
              return returnValue;
 
         }
-
         Value varValue = mVarExpr->evaluate(env);
 
 
-        #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON LOAD !
-        #endif
+        if (varValue.isAnyNativeStruct()) return NativeStructField_get(varValue,mFieldSymbolId);
 
         if (!varValue.isObjectPointer()) {
-#ifdef DREIZEHN_NATIV_FIELD_TYPES
-            // NOTE: Native Struct
-            if (varValue.isAnyNativeStruct()) {
-                return NativeStructField_get(varValue,mFieldSymbolId);
-            }
-#endif
             PrintAstRuntimeError( env, this,"RunTime Error: Object %s not found.",varValue.toString());
             return returnValue;
         }
@@ -423,85 +448,107 @@ namespace DreiZehn {
         return returnValue;
     }
     // -------
-    #ifdef DREIZEHN_NATIV_FIELD_TYPES
-    Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
+    bool ObjectFieldExpression::evaluateAssign(Environment& env, const Value& newValue) {
         if (!mVarExpr ) {
             PrintAstRuntimeError( env, this, "Field without an variable\n");
-            return nullptr;
+            return false;
         }
         Value varValue = mVarExpr->evaluate(env);
 
+        if (varValue.isAnyNativeStruct()) {
+            return NativeStructField_set(varValue,mFieldSymbolId,newValue);
+        }
+
         if (!varValue.isObjectPointer()) {
-#ifdef DREIZEHN_NATIV_FIELD_TYPES
-            if (varValue.isAnyNativeStruct()) {
-                // NOTE: Native Struct
-                env.mFieldWriteBackPool->flush();
-                Value nativValue = NativeStructField_get(varValue,mFieldSymbolId);
-                return env.mFieldWriteBackPool->allocateNativeStructField(varValue,mFieldSymbolId,nativValue);
-            }
-#endif
             PrintAstRuntimeError( env, this, "Object not found:",varValue.toString());
-            return nullptr;
+            return false;
         }
 
         ValueObject* obj = varValue.asPointerObject();
 
-        // cool speedup
-        if (mCachedFieldValue && mCachedObject == obj) {
-            return mCachedFieldValue;
-        }
+        return obj->onSetField(mFieldSymbolId,newValue);
 
-        mCachedFieldValue = nullptr;
-        mCachedObject = nullptr;
-
-        Value* valPtr= obj->onGetFieldPtr(mFieldSymbolId);
-        if (!valPtr) {
-             env.mFieldWriteBackPool->flush(); //NOTE FLUSH BEFORE READ
-            Value currentVal;
-            if (obj->onGetField(mFieldSymbolId, currentVal)) {
-                return env.mFieldWriteBackPool->allocate(obj, mFieldSymbolId, currentVal);
-            }
-            PrintAstRuntimeError( env, this, "Field not found! Object/Field:", varValue.toString(),SymbolTable::getName(mFieldSymbolId));
-        }
-        else {
-            mCachedFieldValue = valPtr;
-            mCachedObject = obj;
-        }
-        return valPtr;
     }
-    #else // !DREIZEHN_NATIV_FIELD_TYPES
-    Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
-        if (!mVarExpr ) {
-            PrintAstRuntimeError( env, this, "Field without an variable");
-            return nullptr;
-        }
-        Value varValue = mVarExpr->evaluate(env);
-        if (!varValue.isObjectPointer()) {
-            PrintAstRuntimeError( env, this, "Object not found:",varValue.toString());
-            return nullptr;
-        }
-
-        ValueObject* obj = varValue.asPointerObject();
-
-        // cool speedup
-        if (mCachedFieldValue && mCachedObject == obj) {
-            return mCachedFieldValue;
-        }
-
-        mCachedFieldValue = nullptr;
-        mCachedObject = nullptr;
-
-        Value* valPtr= obj->onGetFieldPtr(mFieldSymbolId);
-        if (!valPtr) {
-            PrintAstRuntimeError( env, this, "Field not found! Object/Field:", varValue.toString(),SymbolTable::getName(mFieldSymbolId));
-        }
-        else {
-            mCachedFieldValue = valPtr;
-            mCachedObject = obj;
-        }
-        return valPtr;
-    }
-    #endif // DREIZEHN_NATIV_FIELD_TYPES
+    // -------
+// // //     #ifdef DREIZEHN_NATIV_FIELD_TYPES
+// // //     Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
+// // //         if (!mVarExpr ) {
+// // //             PrintAstRuntimeError( env, this, "Field without an variable\n");
+// // //             return nullptr;
+// // //         }
+// // //         Value varValue = mVarExpr->evaluate(env);
+// // //
+// // //         if (!varValue.isObjectPointer()) {
+// // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+// // //             if (varValue.isAnyNativeStruct()) {
+// // //                 // NOTE: Native Struct
+// // //                 env.mFieldWriteBackPool->flush();
+// // //                 Value nativValue = NativeStructField_get(varValue,mFieldSymbolId);
+// // //                 return env.mFieldWriteBackPool->allocateNativeStructField(varValue,mFieldSymbolId,nativValue);
+// // //             }
+// // // #endif
+// // //             PrintAstRuntimeError( env, this, "Object not found:",varValue.toString());
+// // //             return nullptr;
+// // //         }
+// // //
+// // //         ValueObject* obj = varValue.asPointerObject();
+// // //
+// // //         // cool speedup
+// // //         if (mCachedFieldValue && mCachedObject == obj) {
+// // //             return mCachedFieldValue;
+// // //         }
+// // //
+// // //         mCachedFieldValue = nullptr;
+// // //         mCachedObject = nullptr;
+// // //
+// // //         Value* valPtr= obj->onGetFieldPtr(mFieldSymbolId);
+// // //         if (!valPtr) {
+// // //              env.mFieldWriteBackPool->flush(); //NOTE FLUSH BEFORE READ
+// // //             Value currentVal;
+// // //             if (obj->onGetField(mFieldSymbolId, currentVal)) {
+// // //                 return env.mFieldWriteBackPool->allocate(obj, mFieldSymbolId, currentVal);
+// // //             }
+// // //             PrintAstRuntimeError( env, this, "Field not found! Object/Field:", varValue.toString(),SymbolTable::getName(mFieldSymbolId));
+// // //         }
+// // //         else {
+// // //             mCachedFieldValue = valPtr;
+// // //             mCachedObject = obj;
+// // //         }
+// // //         return valPtr;
+// // //     }
+// // //     #else // !DREIZEHN_NATIV_FIELD_TYPES
+// // //     Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
+// // //         if (!mVarExpr ) {
+// // //             PrintAstRuntimeError( env, this, "Field without an variable");
+// // //             return nullptr;
+// // //         }
+// // //         Value varValue = mVarExpr->evaluate(env);
+// // //         if (!varValue.isObjectPointer()) {
+// // //             PrintAstRuntimeError( env, this, "Object not found:",varValue.toString());
+// // //             return nullptr;
+// // //         }
+// // //
+// // //         ValueObject* obj = varValue.asPointerObject();
+// // //
+// // //         // cool speedup
+// // //         if (mCachedFieldValue && mCachedObject == obj) {
+// // //             return mCachedFieldValue;
+// // //         }
+// // //
+// // //         mCachedFieldValue = nullptr;
+// // //         mCachedObject = nullptr;
+// // //
+// // //         Value* valPtr= obj->onGetFieldPtr(mFieldSymbolId);
+// // //         if (!valPtr) {
+// // //             PrintAstRuntimeError( env, this, "Field not found! Object/Field:", varValue.toString(),SymbolTable::getName(mFieldSymbolId));
+// // //         }
+// // //         else {
+// // //             mCachedFieldValue = valPtr;
+// // //             mCachedObject = obj;
+// // //         }
+// // //         return valPtr;
+// // //     }
+// // //     #endif // DREIZEHN_NATIV_FIELD_TYPES
     // -----------------------
     /* FIXME
     bool ObjectFieldExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
@@ -582,53 +629,77 @@ namespace DreiZehn {
 
         if (!mVarExpr) {
             PrintAstRuntimeError( env, this, "Variable Expression is invalid");
-            return NumberNullValue;
+            return NaNValue;
 
         }
-        #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
-        #endif
+        // // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        // // // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
+        // // // #endif
 
         Value objectPointer = mVarExpr->evaluate(env);
         if (!objectPointer.isObjectPointer()) {
             PrintAstRuntimeError( env, this, "Object not found:", objectPointer.toString());
-            return NumberNullValue;
+            return NaNValue;
         }
         ValueObject* obj = objectPointer.asPointerObject();
         if (!obj) {
             PrintAstRuntimeError( env, this, "Invalid Object:", objectPointer.toString());
-            return NumberNullValue;
+            return NaNValue;
         }
         ValueVector evaluatedArgs;
         for (auto& argExpr : mArguments) {
             if (argExpr) evaluatedArgs.push_back(argExpr->evaluate(env));
         }
 
-        Value returnValue = NumberNullValue;
+        Value returnValue = NaNValue;
 
         obj->onMethodCall(env, mMethodNameSymbolId, evaluatedArgs, returnValue);
         return returnValue;
 
     }
     // ---------------------
-    Value* MethodExpression::evaluatePtr(Environment& env) {
+    bool MethodExpression::evaluateAssign(Environment& env, const Value& newValue) {
         Value objectPointer = mVarExpr->evaluate(env);
         if (!objectPointer.isObjectPointer()) {
-           PrintAstRuntimeError( env, this, "Object not found:", objectPointer.toString());
-            return nullptr;
+            PrintAstRuntimeError( env, this, "Object not found:", objectPointer.toString());
+            return false;
         }
         ValueObject* obj = objectPointer.asPointerObject();
         if (!obj) {
             PrintAstRuntimeError( env, this, "Object not invalid:", objectPointer.toString());
-            return nullptr;
+            return false;
         }
         ValueVector evaluatedArgs;
         for (auto& argExpr : mArguments) {
             if (argExpr) evaluatedArgs.push_back(argExpr->evaluate(env));
         }
 
-        return obj->onMethodCallGetAssignPtr(mMethodNameSymbolId, evaluatedArgs);
+        Value* valPtr = obj->onMethodCallGetAssignPtr(mMethodNameSymbolId, evaluatedArgs);
+        if (valPtr) {
+            *valPtr = newValue;
+            return true;
+        }
+        return false;
     }
+    // ---------------------
+    // // // Value* MethodExpression::evaluatePtr(Environment& env) {
+    // // //     Value objectPointer = mVarExpr->evaluate(env);
+    // // //     if (!objectPointer.isObjectPointer()) {
+    // // //        PrintAstRuntimeError( env, this, "Object not found:", objectPointer.toString());
+    // // //         return nullptr;
+    // // //     }
+    // // //     ValueObject* obj = objectPointer.asPointerObject();
+    // // //     if (!obj) {
+    // // //         PrintAstRuntimeError( env, this, "Object not invalid:", objectPointer.toString());
+    // // //         return nullptr;
+    // // //     }
+    // // //     ValueVector evaluatedArgs;
+    // // //     for (auto& argExpr : mArguments) {
+    // // //         if (argExpr) evaluatedArgs.push_back(argExpr->evaluate(env));
+    // // //     }
+    // // //
+    // // //     return obj->onMethodCallGetAssignPtr(mMethodNameSymbolId, evaluatedArgs);
+    // // // }
     // ---------------------
     /* FIXME
     bool MethodExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
@@ -761,9 +832,9 @@ namespace DreiZehn {
     Value CallFunc(Environment& env, const FunctionMap::CallBack* cb
     , std::vector<std::unique_ptr<Expression>>& arguments, uint32_t symid) {
 
-        #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON USE !
-        #endif
+        // // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        // // // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON USE !
+        // // // #endif
 
         const size_t numArgs = arguments.size();
 
@@ -790,7 +861,7 @@ namespace DreiZehn {
                 if (argExpr) evaluatedArgs.push_back(argExpr->evaluate(env));
             }
 
-            Value returnValue = NumberNullValue;
+            Value returnValue = NaNValue;
             bool success = (*cb)(evaluatedArgs, returnValue); // bzw. std::span(evaluatedArgs)
 
             if (!success) [[unlikely]] {
@@ -829,7 +900,7 @@ namespace DreiZehn {
         }
 
 
-        Value functionResult = NumberNullValue;
+        Value functionResult = NaNValue;
         for (auto& statement : func.body) {
             FlowStatus status = env.execute(statement.get(), env);
 
@@ -935,7 +1006,7 @@ namespace DreiZehn {
     Value BinaryOpExpression::evaluate(Environment& env) {
         if (!mLeft || !mRight) [[unlikely]] {
             PrintAstRuntimeError( env, this, "left or right is missing.");
-            return Value();
+            return NaNValue;
         }
 
         Value a = evaluateFastPath(mLeft.get(),env);
@@ -949,7 +1020,7 @@ namespace DreiZehn {
             case TokenType::Mul: return doFloatMath<TokenType::Mul>(a,b);
             case TokenType::Div: return doFloatMath<TokenType::Div>(a,b);
             default:
-                return Value();
+                return NaNValue;
         }
     }
     // --------
@@ -983,44 +1054,80 @@ namespace DreiZehn {
     }
     */
     // -------------------------------------------------------------------------
-    // ++ --
+    // BinaryInlineExpression ++ --
+    // -------------------------------------------------------------------------
     Value BinaryInlineExpression::evaluate(Environment& env) {
-        Value* valPtr = mExpr->evaluatePtr(env);
+        const Value prevVal = mExpr->evaluate(env);
 
-        if (!valPtr) [[unlikely]] {
-            PrintAstRuntimeError( env, this,"variable is missing or invalid");
-            return Value();
-        }
+        // // if (prevVal == NaNValue) [[unlikely]] {
+        // //     PrintAstRuntimeError( env, this,"variable is missing or invalid");
+        // //     return NaNValue;
+        // // }
 
-        if (valPtr->isInt()) [[likely]] {
-            Value prevVal = *valPtr;
+        if (prevVal.isInt()) [[likely]] {
             S32 val = prevVal.asFastInt();
             if (mOp == TokenType::PlusPlus) {
                 val++;
             } else if (mOp == TokenType::MinusMinus) {
                 val--;
             }
-            *valPtr = Value(val);
-            if (mIsUnary) return *valPtr;
+            mExpr->evaluateAssign(env,Value(val));
+            if (mIsUnary) return Value(val);
             else return prevVal;
         }
 
-        if (valPtr->isDouble()) {
-            Value prevVal = *valPtr;
+        if (prevVal.isDouble()) {
             double val = prevVal.asFastDouble();
             if (mOp == TokenType::PlusPlus) {
                 val += 1.0;
             } else if (mOp == TokenType::MinusMinus) {
                 val -= 1.0;
             }
-            *valPtr = Value(val);
-            if (mIsUnary) return *valPtr;
+            mExpr->evaluateAssign(env,Value(val));
+            if (mIsUnary) return Value(val);
             else return prevVal;
         }
 
         PrintAstRuntimeError( env, this,"Invalid type for increment/decrement operator!");
-        return Value();
+        return NaNValue;
     }
+    // // // Value BinaryInlineExpression::evaluate(Environment& env) {
+    // // //     Value* valPtr = mExpr->evaluatePtr(env);
+    // // //
+    // // //     if (!valPtr) [[unlikely]] {
+    // // //         PrintAstRuntimeError( env, this,"variable is missing or invalid");
+    // // //         return NaNValue;
+    // // //     }
+    // // //
+    // // //     if (valPtr->isInt()) [[likely]] {
+    // // //         Value prevVal = *valPtr;
+    // // //         S32 val = prevVal.asFastInt();
+    // // //         if (mOp == TokenType::PlusPlus) {
+    // // //             val++;
+    // // //         } else if (mOp == TokenType::MinusMinus) {
+    // // //             val--;
+    // // //         }
+    // // //         *valPtr = Value(val);
+    // // //         if (mIsUnary) return *valPtr;
+    // // //         else return prevVal;
+    // // //     }
+    // // //
+    // // //     if (valPtr->isDouble()) {
+    // // //         Value prevVal = *valPtr;
+    // // //         double val = prevVal.asFastDouble();
+    // // //         if (mOp == TokenType::PlusPlus) {
+    // // //             val += 1.0;
+    // // //         } else if (mOp == TokenType::MinusMinus) {
+    // // //             val -= 1.0;
+    // // //         }
+    // // //         *valPtr = Value(val);
+    // // //         if (mIsUnary) return *valPtr;
+    // // //         else return prevVal;
+    // // //     }
+    // // //
+    // // //     PrintAstRuntimeError( env, this,"Invalid type for increment/decrement operator!");
+    // // //     return NaNValue;
+    // // // }
 
     // ---------------------
     /* FIXME
@@ -1083,14 +1190,14 @@ namespace DreiZehn {
     Value BinaryAndOrExpression::evaluate(Environment& env)  {
         if (!mLeft.get() || !mRight.get()) {
             PrintAstRuntimeError( env, this,"(&& ||) left or right is missing");
-            return Value();
+            return NaNValue;
         }
 
         Value a = mLeft->evaluate(env);
         bool l = a.getBool();
         switch (mOp) {
             case TokenType::And: {
-                if (!l) return Value(0);
+                if (!l) return NaNValue;
                 Value b = mRight->evaluate(env);
                 return Value( l && b.getBool());
             }
@@ -1102,7 +1209,7 @@ namespace DreiZehn {
             default: {}
         }
 
-        return NumberNullValue;
+        return NaNValue;
 
     }
     // -------------------------------
@@ -1186,7 +1293,7 @@ namespace DreiZehn {
     Value BinaryExpression::evaluate(Environment& env)  {
         if (!mLeft.get() || !mRight.get()) {
             PrintAstRuntimeError( env, this,"left or right is missing");
-            return Value();
+            return NaNValue;
         }
 
         Value a = evaluateFastPath( mLeft.get(),env);
@@ -1234,33 +1341,51 @@ namespace DreiZehn {
             }
             default: break;
         }
-        return NumberNullValue;
+        return NaNValue;
     }
     // -------------------------------------------------------------------------
-    // STATEMENTS execute
+    // AssignStatement
     // -------------------------------------------------------------------------
     Value AssignStatement::evaluate(Environment& env) {
 
-        Value * valPtr = mVarExpr->evaluatePtr(env);
+        const Value pre = mVarExpr->evaluate(env);
 
-        if ( !valPtr  ) {
-            PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
-            return NumberNullValue;
-        }
+        // NOT!
+        // if ( pre == NaNValue  ) {
+        //     PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
+        //     return NaNValue;
+        // }
 
-        // since i set it with pointer i need to check assignment here !!!!!!
-        Value& pre = *valPtr;
         Value post = this->mRhs->evaluate(env);
-        // if (pre.isObjectPointer())  pre.asPointerObject()->setAssigned(false);
-        pre.Release();
-        // if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
-        post.Assign();
+        pre.Release(); post.Assign();
 
-        *valPtr = post;
+        mVarExpr->evaluateAssign(env,post);
 
-        return *valPtr;
+        return post;
 
     }
+    // // // Value AssignStatement::evaluate(Environment& env) {
+    // // //
+    // // //     Value * valPtr = mVarExpr->evaluatePtr(env);
+    // // //
+    // // //     if ( !valPtr  ) {
+    // // //         PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
+    // // //         return NaNValue;
+    // // //     }
+    // // //
+    // // //     // since i set it with pointer i need to check assignment here !!!!!!
+    // // //     Value& pre = *valPtr;
+    // // //     Value post = this->mRhs->evaluate(env);
+    // // //     // if (pre.isObjectPointer())  pre.asPointerObject()->setAssigned(false);
+    // // //     pre.Release();
+    // // //     // if (post.isObjectPointer()) post.asPointerObject()->setAssigned(true);
+    // // //     post.Assign();
+    // // //
+    // // //     *valPtr = post;
+    // // //
+    // // //     return *valPtr;
+    // // //
+    // // // }
     /* FIXME
     bool AssignStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
 
@@ -1279,27 +1404,57 @@ namespace DreiZehn {
     Value AssignOPStatement::evaluate(Environment& env) {
         if (!mVarExpr) [[unlikely]] {
             PrintAstRuntimeError( env, this,"AssignOP: variable is missing or invalid");
-            return NumberNullValue;
+            return NaNValue;
         }
-        Value* valuePtr = mVarExpr->evaluatePtr(env);
+        const Value curValue = mVarExpr->evaluate(env);
 
-        if (!valuePtr || !mRhs) [[unlikely]] {
-            PrintAstRuntimeError( env, this,"AssignOP: variable or right is missing or invalid");
-            return NumberNullValue;
-        }
+        // // if (curValue == NaNValue || !mRhs) [[unlikely]] {
+        // //     PrintAstRuntimeError( env, this,"AssignOP: variable or right is missing or invalid");
+        // //     return NaNValue;
+        // // }
 
         Value rightHand = mRhs->evaluate(env);
+        Value newValue = NaNValue;
 
         switch (mOp) {
-            case TokenType::AssignPlus:     return (*valuePtr = doFloatMath<TokenType::Plus>(*valuePtr,rightHand));
-            case TokenType::AssignMinus:    return (*valuePtr = doFloatMath<TokenType::Minus>(*valuePtr,rightHand));
-            case TokenType::AssignMul:      return (*valuePtr = doFloatMath<TokenType::Mul>(*valuePtr,rightHand));
-            case TokenType::AssignDiv:      return (*valuePtr = doFloatMath<TokenType::Div>(*valuePtr,rightHand));
+            case TokenType::AssignPlus:  newValue = doFloatMath<TokenType::Plus>(curValue, rightHand); break;
+            case TokenType::AssignMinus: newValue = doFloatMath<TokenType::Minus>(curValue, rightHand); break;
+            case TokenType::AssignMul:   newValue = doFloatMath<TokenType::Mul>(curValue, rightHand); break;
+            case TokenType::AssignDiv:   newValue = doFloatMath<TokenType::Div>(curValue, rightHand); break;
             default:
                 return NaNValue;
         }
+        if (mVarExpr->evaluateAssign(env,newValue))
+            return newValue;
+        else
+            return NaNValue;
 
     }
+
+    // // // Value AssignOPStatement::evaluate(Environment& env) {
+    // // //     if (!mVarExpr) [[unlikely]] {
+    // // //         PrintAstRuntimeError( env, this,"AssignOP: variable is missing or invalid");
+    // // //         return NaNValue;
+    // // //     }
+    // // //     Value* valuePtr = mVarExpr->evaluatePtr(env);
+    // // //
+    // // //     if (!valuePtr || !mRhs) [[unlikely]] {
+    // // //         PrintAstRuntimeError( env, this,"AssignOP: variable or right is missing or invalid");
+    // // //         return NaNValue;
+    // // //     }
+    // // //
+    // // //     Value rightHand = mRhs->evaluate(env);
+    // // //
+    // // //     switch (mOp) {
+    // // //         case TokenType::AssignPlus:     return (*valuePtr = doFloatMath<TokenType::Plus>(*valuePtr,rightHand));
+    // // //         case TokenType::AssignMinus:    return (*valuePtr = doFloatMath<TokenType::Minus>(*valuePtr,rightHand));
+    // // //         case TokenType::AssignMul:      return (*valuePtr = doFloatMath<TokenType::Mul>(*valuePtr,rightHand));
+    // // //         case TokenType::AssignDiv:      return (*valuePtr = doFloatMath<TokenType::Div>(*valuePtr,rightHand));
+    // // //         default:
+    // // //             return NaNValue;
+    // // //     }
+    // // //
+    // // // }
 
     // ---------------------
     /* FIXME
@@ -1371,32 +1526,68 @@ namespace DreiZehn {
     }
     */
     // -------------------------------------------------------------------------
+    // BitAssignOPStatement
+    // -------------------------------------------------------------------------
     Value BitAssignOPStatement::evaluate(Environment& env) {
         if (!mVarExpr) [[unlikely]] {
-            PrintAstRuntimeError( env, this,"AssignOP: variable is missing or invalid");
-            return NumberNullValue;
+            PrintAstRuntimeError( env, this,"BitAssignOP: variable is missing or invalid");
+            return NaNValue;
         }
-        Value* valuePtr = mVarExpr->evaluatePtr(env);
 
-        if (!valuePtr || !mRhs) [[unlikely]] {
-            PrintAstRuntimeError( env, this,"AssignOP: variable or right is missing or invalid");
-            return NumberNullValue;
-        }
+        const Value curValue = mVarExpr->evaluate(env);
+
+        // // if (curValue == NaNValue || !mRhs) [[unlikely]] {
+        // //     PrintAstRuntimeError( env, this,"BitAssignOP: variable or right is missing or invalid");
+        // //     return NaNValue;
+        // // }
 
         Value rightHand = mRhs->evaluate(env);
+        Value newValue = NaNValue;
 
         switch (mOp) {
-            case TokenType::AssignBitOr:   return (*valuePtr = doBitwiseOp<TokenType::BitOr>(*valuePtr,rightHand));
-            case TokenType::AssignBitAnd:  return (*valuePtr = doBitwiseOp<TokenType::BitAnd>(*valuePtr,rightHand));
-            case TokenType::AssignBitXOr:  return (*valuePtr = doBitwiseOp<TokenType::BitXOr>(*valuePtr,rightHand));
-            case TokenType::AssignSHL:     return (*valuePtr = doBitwiseOp<TokenType::SHL>(*valuePtr,rightHand));
-            case TokenType::AssignSHR:     return (*valuePtr = doBitwiseOp<TokenType::SHR>(*valuePtr,rightHand));
-            case TokenType::AssignModulo:  return (*valuePtr = doModulo(*valuePtr,rightHand));
+            case TokenType::AssignBitOr:   newValue  = doBitwiseOp<TokenType::BitOr>(curValue,rightHand); break;
+            case TokenType::AssignBitAnd:  newValue  = doBitwiseOp<TokenType::BitAnd>(curValue,rightHand); break;
+            case TokenType::AssignBitXOr:  newValue  = doBitwiseOp<TokenType::BitXOr>(curValue,rightHand); break;
+            case TokenType::AssignSHL:     newValue  = doBitwiseOp<TokenType::SHL>(curValue,rightHand); break;
+            case TokenType::AssignSHR:     newValue  = doBitwiseOp<TokenType::SHR>(curValue,rightHand); break;
+            case TokenType::AssignModulo:  newValue  = doModulo(curValue,rightHand); break;
             default:
                 return NaNValue;
         }
 
+        if (mVarExpr->evaluateAssign(env,newValue))
+            return newValue;
+        else
+            return NaNValue;
     }
+
+// // //     Value BitAssignOPStatement::evaluate(Environment& env) {
+// // //         if (!mVarExpr) [[unlikely]] {
+// // //             PrintAstRuntimeError( env, this,"AssignOP: variable is missing or invalid");
+// // //             return NaNValue;
+// // //         }
+// // //
+// // //         Value* valuePtr = mVarExpr->evaluatePtr(env);
+// // //
+// // //         if (!valuePtr || !mRhs) [[unlikely]] {
+// // //             PrintAstRuntimeError( env, this,"AssignOP: variable or right is missing or invalid");
+// // //             return NaNValue;
+// // //         }
+// // //
+// // //         Value rightHand = mRhs->evaluate(env);
+// // //
+// // //         switch (mOp) {
+// // //             case TokenType::AssignBitOr:   return (*valuePtr = doBitwiseOp<TokenType::BitOr>(*valuePtr,rightHand));
+// // //             case TokenType::AssignBitAnd:  return (*valuePtr = doBitwiseOp<TokenType::BitAnd>(*valuePtr,rightHand));
+// // //             case TokenType::AssignBitXOr:  return (*valuePtr = doBitwiseOp<TokenType::BitXOr>(*valuePtr,rightHand));
+// // //             case TokenType::AssignSHL:     return (*valuePtr = doBitwiseOp<TokenType::SHL>(*valuePtr,rightHand));
+// // //             case TokenType::AssignSHR:     return (*valuePtr = doBitwiseOp<TokenType::SHR>(*valuePtr,rightHand));
+// // //             case TokenType::AssignModulo:  return (*valuePtr = doModulo(*valuePtr,rightHand));
+// // //             default:
+// // //                 return NaNValue;
+// // //         }
+// // //
+// // //     }
     // ---------------------
     /* FIXME
     bool BitAssignOPStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
@@ -1514,7 +1705,7 @@ namespace DreiZehn {
             if (!this->mExpression->compile(env, chunk, scope, ValueType::ANY)) return false;
         } else {
             chunk.emitOP(OP_PUSH_VALUE);
-            chunk.emitValue(NumberNullValue);
+            chunk.emitValue(NaNValue);
         }
 
         chunk.emitOP(OP_RETURN);
@@ -1901,11 +2092,11 @@ namespace DreiZehn {
                 FlowStatus status = env.execute(statement.get(), env);
 
                 if (status.signal == FlowSignal::Break) {
-                    if (iterValPtr) *iterValPtr = NumberNullValue;
+                    if (iterValPtr) *iterValPtr = NaNValue;
                     return FlowStatus (FlowSignal::None);
                 }
                 if (status.signal == FlowSignal::Return) {
-                    if (iterValPtr) *iterValPtr = NumberNullValue;
+                    if (iterValPtr) *iterValPtr = NaNValue;
                     return status;
                 }
                 if (status.signal == FlowSignal::Continue) break;
@@ -1913,7 +2104,7 @@ namespace DreiZehn {
             }
         }
         // cleanup
-        if (iterValPtr) *iterValPtr = NumberNullValue;
+        if (iterValPtr) *iterValPtr = NaNValue;
 
         return  FlowStatus (FlowSignal::None)  ;
     }
@@ -1991,12 +2182,12 @@ namespace DreiZehn {
     Value KeyValueExpression::evaluate(Environment& env) {
         if (!mKeyExpr || !mValueExpr) {
             PrintAstRuntimeError( env, this,"KeyValueExpression error key or value missing");
-            return NumberNullValue;
+            return NaNValue;
         }
         Value keyVal = mKeyExpr->evaluate(env);
         if (!keyVal.isString())  {
             PrintAstRuntimeError( env, this,"KeyValueExpression value must be a string,.");
-            return NumberNullValue;
+            return NaNValue;
         }
         auto obj = new KeyValueObject(keyVal.getStringRef(), mValueExpr->evaluate(env));
         return Value(obj);
@@ -2101,7 +2292,7 @@ namespace DreiZehn {
     Value StringConcatExpression::evaluate(Environment& env) {
         if (!mLeft || !mRight) [[unlikely]] {
             PrintAstRuntimeError( env, this,"String Concat (Dot Dot ) but left or right is missing");
-            return NumberNullValue;
+            return NaNValue;
         }
         Value left = mLeft->evaluate(env);
         Value right = mRight->evaluate(env);
@@ -2135,20 +2326,38 @@ namespace DreiZehn {
     Value StringConcatAssignExpression::evaluate(Environment& env) {
         if (!mLeft) [[unlikely]] {
             PrintAstRuntimeError( env, this,"String Concat  but variable is missing");
-            return NumberNullValue;
+            return NaNValue;
         }
-        Value* valuePtr = mLeft->evaluatePtr(env);
+        const Value curValue = mLeft->evaluate(env);
 
-        if (!valuePtr || !mRight) [[unlikely]] {
-            PrintAstRuntimeError( env, this,"String Concat (Dot Dot ) but left or right is missing");
-            return NumberNullValue;
-        }
+        // // if (curValue == NaNValue || !mRight) [[unlikely]] {
+        // //     PrintAstRuntimeError( env, this,"String Concat (Dot Dot ) but left or right is missing");
+        // //     return NaNValue;
+        // // }
         Value right = mRight->evaluate(env);
 
-        *valuePtr =Value::handleStringAdd(*valuePtr,right);
-        return *valuePtr;
+        Value newValue =Value::handleStringAdd(curValue,right);
+        if (mLeft->evaluateAssign(env,newValue)) [[likely]] return newValue;
+        return NaNValue;
 
     }
+    // // // Value StringConcatAssignExpression::evaluate(Environment& env) {
+    // // //     if (!mLeft) [[unlikely]] {
+    // // //         PrintAstRuntimeError( env, this,"String Concat  but variable is missing");
+    // // //         return NaNValue;
+    // // //     }
+    // // //     Value* valuePtr = mLeft->evaluatePtr(env);
+    // // //
+    // // //     if (!valuePtr || !mRight) [[unlikely]] {
+    // // //         PrintAstRuntimeError( env, this,"String Concat (Dot Dot ) but left or right is missing");
+    // // //         return NaNValue;
+    // // //     }
+    // // //     Value right = mRight->evaluate(env);
+    // // //
+    // // //     *valuePtr =Value::handleStringAdd(*valuePtr,right);
+    // // //     return *valuePtr;
+    // // //
+    // // // }
     // ------------------------------
     /* FIXME
     bool StringConcatAssignExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
@@ -2345,54 +2554,113 @@ namespace DreiZehn {
         VectorValueObject*  resultObject = new VectorValueObject();
         resultObject->reserveElements(count);
 
-        std::vector<Value*> leftVariablePointers;
-        leftVariablePointers.reserve(count);
-
         for (size_t i = 0; i < count; i++)
         {
-            if (!mVarExprList[i].get()) {
-                PrintAstRuntimeError(env,this,"Invalid Assign Variable!");
-                return NumberNullValue;
-            }
-            Value* valPtr =  mVarExprList[i].get()->evaluatePtr(env);
-            if ( !valPtr  ) {
-                PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
-                return NumberNullValue;
-            }
-            leftVariablePointers.push_back(valPtr);
-        }
+            Value curVal = mVarExprList[i].get()->evaluate(env);
 
-        for (size_t i = 0; i < count; i++)
-        {
-            Value& val = *leftVariablePointers[i];
             // when it's not a object it a single value!
             if (!isObject) {
                 if (i == 0) {
-                    // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
-                    val.Release();
-                    val = assignValue;
+                    curVal.Release();
+                    curVal = assignValue;
+                    mVarExprList[i].get()->evaluateAssign(env,curVal);
                 } else {
                     PrintAstRuntimeWarning(env,this,"Tuple variable has no assigned value - set to NaN. at index:", std::to_string(i));
-                    // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
-                    val.Release();
-                    val = NaNValue;
+                    curVal.Release();
+                    curVal = NaNValue;
+                    mVarExprList[i].get()->evaluateAssign(env,curVal);
                 }
             } else {
-                    const Value& rVal= rValueShadowList[i];
-                    if (rVal != val) { // no need to change anything.
-                        // if (rVal.isObjectPointer())  rVal.asPointerObject()->setAssigned(true);
-                        rVal.Assign();
-                        // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
-                        val.Release();
-                        val = rVal;
-                    }
+                const Value& rVal= rValueShadowList[i];
+                if (rVal != curVal) { // no need to change anything.
+                    rVal.Assign();
+                    curVal.Release();
+                    curVal = rVal;
+                    mVarExprList[i].get()->evaluateAssign(env,curVal);
+                }
             }
-            resultObject->addElement(val);
+            resultObject->addElement(curVal);
         }
 
         return Value(resultObject);
 
     }
+
+    // // // Value TupleAssignStatement::evaluate(Environment& env) {
+    // // //     if (!mRhs.get()) {
+    // // //         PrintAstRuntimeError(env,this,"Tuple Assign - Invalid Right Side!");
+    // // //         return NaNValue;
+    // // //     }
+    // // //
+    // // //     const size_t count = mVarExprList.size();
+    // // //     Value assignValue = this->mRhs->evaluate(env);
+    // // //     const bool isObject = assignValue.isObjectPointer();
+    // // //     ValueVector rValueShadowList;
+    // // //     if (isObject) {
+    // // //         rValueShadowList.reserve(count);
+    // // //         for (size_t i = 0; i < count; i++) {
+    // // //             Value* r = assignValue.asPointerObject()->onGetArrayIndexPtr(i);
+    // // //             if (!r) {
+    // // //                 PrintAstRuntimeWarning(env,this,"Tuple variable has no assigned value - set to NaN. at index:", std::to_string(i));
+    // // //                 rValueShadowList.push_back(NaNValue);
+    // // //             } else {
+    // // //                 rValueShadowList.push_back(*r);
+    // // //             }
+    // // //         }
+    // // //     }
+    // // //
+    // // //
+    // // //     VectorValueObject*  resultObject = new VectorValueObject();
+    // // //     resultObject->reserveElements(count);
+    // // //
+    // // //     std::vector<Value*> leftVariablePointers;
+    // // //     leftVariablePointers.reserve(count);
+    // // //
+    // // //     for (size_t i = 0; i < count; i++)
+    // // //     {
+    // // //         if (!mVarExprList[i].get()) {
+    // // //             PrintAstRuntimeError(env,this,"Invalid Assign Variable!");
+    // // //             return NaNValue;
+    // // //         }
+    // // //         Value* valPtr =  mVarExprList[i].get()->evaluatePtr(env);
+    // // //         if ( !valPtr  ) {
+    // // //             PrintAstRuntimeError( env, this,"Assign variable is missing or invalid");
+    // // //             return NaNValue;
+    // // //         }
+    // // //         leftVariablePointers.push_back(valPtr);
+    // // //     }
+    // // //
+    // // //     for (size_t i = 0; i < count; i++)
+    // // //     {
+    // // //         Value& val = *leftVariablePointers[i];
+    // // //         // when it's not a object it a single value!
+    // // //         if (!isObject) {
+    // // //             if (i == 0) {
+    // // //                 // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+    // // //                 val.Release();
+    // // //                 val = assignValue;
+    // // //             } else {
+    // // //                 PrintAstRuntimeWarning(env,this,"Tuple variable has no assigned value - set to NaN. at index:", std::to_string(i));
+    // // //                 // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+    // // //                 val.Release();
+    // // //                 val = NaNValue;
+    // // //             }
+    // // //         } else {
+    // // //                 const Value& rVal= rValueShadowList[i];
+    // // //                 if (rVal != val) { // no need to change anything.
+    // // //                     // if (rVal.isObjectPointer())  rVal.asPointerObject()->setAssigned(true);
+    // // //                     rVal.Assign();
+    // // //                     // if (val.isObjectPointer())  val.asPointerObject()->setAssigned(false);
+    // // //                     val.Release();
+    // // //                     val = rVal;
+    // // //                 }
+    // // //         }
+    // // //         resultObject->addElement(val);
+    // // //     }
+    // // //
+    // // //     return Value(resultObject);
+    // // //
+    // // // }
     // -------------------------
     /* FIXME
     bool TupleAssignStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {

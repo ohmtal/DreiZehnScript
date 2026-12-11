@@ -31,9 +31,7 @@ struct TestObject: public ValueObject {
   //NOTE unordered_map would be faster .. but for test lazy push_back and iterate also works.
   static inline std::vector<ValueObjectProperty> methods;
 
-#ifdef DREIZEHN_NATIV_FIELD_TYPES
   F32 mProperty;
-#endif
   TestObject(): ValueObject(TypeTestObject) {}
 
   // bool onMethodCall(Environment& env,uint32_t methodId, std::span<Value> args, Value& ret) override {
@@ -59,16 +57,12 @@ struct TestObject: public ValueObject {
   void Dump() override {
     ValueObject::Dump();
     Tools::printSeparator(40);
-    #ifdef DREIZEHN_NATIV_FIELD_TYPES
     Tools::printf("prop is: %f\n", mProperty);
-    #endif
     Tools::printSeparator(40);
   }
 
   static void RegisterSymbols() {
-#ifdef DREIZEHN_NATIV_FIELD_TYPES
     RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Property");
-#endif
     // TODO : RegisterAutoProperty(TypeTestObject, "prop", &TestObject::mGetter, "the Test Property");
     RegisterAutoMethod(TypeTestObject, "run", &TestObject::run,{}, "run!");
     RegisterAutoMethod(TypeTestObject, "time", &TestObject::time,{}, "time!");

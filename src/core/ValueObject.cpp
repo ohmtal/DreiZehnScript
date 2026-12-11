@@ -442,6 +442,12 @@ namespace DreiZehn {
             ret = *valPtr;
             return true;
         }
+        else if (mAutoCreateDynamicFields ) {
+            insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
+            ret = NumberNullValue;
+            return  true;
+        }
+
 
         // Tools::errorf("Runtime Error GetField: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
         return false;

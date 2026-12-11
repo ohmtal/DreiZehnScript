@@ -61,7 +61,7 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
     RegisterConstants("type::float",    (int32_t)ValueType::Double);
     RegisterConstants("type::integer",  (int32_t)ValueType::Int);
     RegisterConstants("type::object",  (int32_t)ValueType::ObjectPointer);
-    RegisterConstants("type::pointer",  (int32_t)ValueType::ValuePointer);
+    RegisterConstants("type::struct",  (int32_t)ValueType::NativeStruct);
     RegisterConstants("type::string",  (int32_t)ValueType::StringId);
 
     RegisterFunction("getType", [&env](ValueSpan args, Value& ret ) -> bool {

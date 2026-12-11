@@ -24,7 +24,7 @@ std::string Value::toStringSlowPath() const {
     constexpr uint32_t ID_NAN = 0;
     constexpr uint32_t ID_INT = 1;
     constexpr uint32_t ID_PTR = 2;
-    constexpr uint32_t ID_VALUE_PTR = 3;
+    constexpr uint32_t ID_DUMMY_3 = 3;
     constexpr uint32_t ID_NATIVE_STRUCT = 5;
     constexpr uint32_t ID_SF_ID = 6;
     constexpr uint32_t ID_DUMMY_7 = 7;
@@ -50,11 +50,6 @@ std::string Value::toStringSlowPath() const {
             return "nullptr";
         }
 
-        case ID_VALUE_PTR: {
-            char buffer[32];
-            snprintf(buffer, sizeof(buffer), "[%p]", asValuePointer());
-            return std::string(buffer);
-        }
         case ID_NATIVE_STRUCT: {
             return NativeStructField_toString(*this);
         }
@@ -75,49 +70,6 @@ std::string Value::toStringSlowPath() const {
 }
 // -----------------------------------------------------------------------------
 Value Value::handleGenericAdd(const DreiZehn::Value& a, const DreiZehn::Value& b) {
-        // const bool a_is_double = a.isDouble();
-        // const bool b_is_double = b.isDouble();
-        // const bool a_is_int    = a.isInt();
-        // const bool b_is_int    = b.isInt();
-        // const bool a_is_string = a.isString();
-        // const bool b_is_string = b.isString();
-
-        // // if ((a_is_int && b_is_double) || (a_is_double && b_is_int)) {
-        // //     return Value(a.getDouble() + b.getDouble());
-        // // }
-        // if (a_is_int && b_is_double) {
-        //     return Value(static_cast<double>(a.asFastInt()) + b.asFastDouble());
-        // }
-        // if (a_is_double && b_is_int) {
-        //     return Value(a.asFastDouble() + static_cast<double>(b.asFastInt()));
-        // }
-        // // if (a_is_int && b_is_double) {
-        // //     double result = static_cast<double>(a.asFastInt()) + b.asFastDouble();
-        // //     return Value(Unsafe{}, std::bit_cast<uint64_t>(result));
-        // // }
-        // // if (a_is_double && b_is_int) {
-        // //     double result = a.asFastDouble() + static_cast<double>(b.asFastInt());
-        // //     return Value(Unsafe{}, std::bit_cast<uint64_t>(result));
-        // // }
-
-
-        // replaced with '..'
-        // // if (a_is_string || b_is_string) [[unlikely]] {
-        // //     std::string result_str;
-        // //
-        // //     if (a_is_string)      result_str = a.getStringRef();
-        // //     else if (a_is_int)    result_str = std::to_string(a.asFastInt());
-        // //     else if (a_is_double) result_str = std::to_string(a.getDouble());
-        // //     else                  result_str = "Value";
-        // //
-        // //     if (b_is_string)      result_str += b.getStringRef();
-        // //     else if (b_is_int)    result_str += std::to_string(b.asFastInt());
-        // //     else if (b_is_double) result_str += std::to_string(b.getDouble());
-        // //     else                  result_str += "Value";
-        // //
-        // //     return Value(result_str);
-        // // }
-
         double target_a = a.isInt() ? static_cast<double>(a.asFastInt()) : a.asFastDouble();
         double target_b = a.isInt() ? b.asFastDouble() : static_cast<double>(b.asFastInt());
 
@@ -154,7 +106,6 @@ const std::string Value::getTypeName(){
        else if (isDouble()) return "double";
        else if (isString()) return "string";
        else if (isObjectPointer()) return GetObjectTypeName(asPointerObject());
-       else if(isValuePointer()) return "ValuePointer";
        else return "unknown";
    }
 
@@ -165,9 +116,6 @@ const void Value::print(bool appendLineFeed){
        else if (isObjectPointer()) {
            ValueObject* obj = asPointerObject();
            Tools::printf("%s",  obj->toString().c_str());
-       }
-       else if(isValuePointer()) {
-           Tools::printf("ValuePtr [%p]",  asValuePointer());
        }
        if (appendLineFeed) Tools::printf("\n");
    }

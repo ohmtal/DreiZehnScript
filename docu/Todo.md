@@ -1391,6 +1391,8 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
     - BC: `Final sum should be 33 ==  7.995880126953125` 
 
     
+- git commit -a -m "0.93 saved"; git push; git tag -a 0.93 -m "version 0.93"; git push --tags
+    
 ## REBOOT!    
     
     

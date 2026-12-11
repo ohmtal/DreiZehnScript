@@ -502,7 +502,7 @@ namespace DreiZehn {
 
 
         #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON LOAD !
+        // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON LOAD !
         #endif
 
         if (!varValue.isObjectPointer()) {
@@ -526,7 +526,7 @@ namespace DreiZehn {
     #ifdef DREIZEHN_NATIV_FIELD_TYPES
     Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
         if (!mVarExpr ) {
-            PrintAstRuntimeError( env, this, "Field without an variable");
+            PrintAstRuntimeError( env, this, "Field without an variable\n");
             return nullptr;
         }
         Value varValue = mVarExpr->evaluate(env);
@@ -681,9 +681,9 @@ namespace DreiZehn {
             return NumberNullValue;
 
         }
-        // #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
-        // #endif
+        #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
+        #endif
 
         Value objectPointer = mVarExpr->evaluate(env);
         if (!objectPointer.isObjectPointer()) {
@@ -853,9 +853,9 @@ namespace DreiZehn {
     Value CallFunc(Environment& env, const FunctionMap::CallBack* cb
     , std::vector<std::unique_ptr<Expression>>& arguments, uint32_t symid) {
 
-        // #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON USE !
-        // #endif
+        #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON USE !
+        #endif
 
         const size_t numArgs = arguments.size();
 

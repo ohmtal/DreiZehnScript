@@ -138,7 +138,7 @@ class StructRegistrar {
 public:
     explicit StructRegistrar(const char* name) {
         uint16_t typeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
-        DreiZehn::NativeStructRegistry::registerTypeName(typeId, name);
+        DreiZehn::NativeStructRegistry::setTypeName(typeId, name);
     }
     template<typename MemberT>
     StructRegistrar& addField(const char* fieldName, MemberT StructT::* member) {

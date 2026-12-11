@@ -1370,16 +1370,32 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
         - Added methods Assign and Release to Value Class
         
         
-- [ ] Native Structs :: The Tricky part
+- [X] Native Structs :: The Tricky part
     - [X] Add fields to AST Interpreter
         - [X] evaluate
         - [X] compilePtr:  using Shadow only with `DREIZEHN_NATIV_FIELD_TYPES` on! 
-    - [ ] Add fields to ByteCode
+    - [X] Add fields to ByteCode
         - [X] OP_LOAD_OBJECT_FIELD
         - [X] OP_SAVE_OBJECT_FIELD
         - [X] OP_PUSHPTR_OBJECT_FIELD
         - [X] check flushes=> `p = CoolPoint::new(); p.x++; print p.x` print 0
 
+        
+- [~] speedup too many hash tables so it's too slow 12sec (DSL test_struct takes under 5sec) for test_var!
+    - [X] storages and infos 
+    - not only slow (still 9sec) it does not work in Interpreter: `Final sum should be 33 ==  67.568962097167`
+        - `f = CoolPoint::new; f.x = f.x +1;print f.x;`
+        - => it get the pointer for f.x assignemnt then calulate f.x+1 and the 
+        there is a flush so the assignemnt goes to nothing. I knew this FieldWriteBackPool
+        is not the best idea ^^ 
+    - BC: `Final sum should be 33 ==  7.995880126953125` 
+
+    
+    
+- [ ] Native structs as "field" sucks here! Back to the getter setter idea!!!!!!!!!!!!!
+    - i added all pointer assignemnt for speed but this does not work with nativ
+        fields. I desined it with "all fields are Value" concept. But binding 
+        normal structs is not possible here. 
     
     
 - [ ] FieldWriteBackPool: the flush is a real handbreak and not very consistent !!! 

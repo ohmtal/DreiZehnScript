@@ -11,7 +11,6 @@
 #include <vector>
 #include <cstring>
 #include "src/core/FunctionMap.h"
-#include "src/core/VariableFrame.h"
 #include "src/Globals.h"
 
 //need to compile miniaudio.c but it's faster compile time

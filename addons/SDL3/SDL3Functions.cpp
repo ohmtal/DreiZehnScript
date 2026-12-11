@@ -11,7 +11,6 @@
 
 #include "src/core/FunctionMap.h"
 #include "src/core/ValueObject.h"
-#include "src/core/VariableFrame.h"
 
 namespace DreiZehn {
 

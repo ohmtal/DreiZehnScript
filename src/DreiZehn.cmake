@@ -44,6 +44,10 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/core/FunctionMap.cpp
     ${CMAKE_CURRENT_LIST_DIR}/core/GarbageCollection.h
     ${CMAKE_CURRENT_LIST_DIR}/core/GarbageCollection.cpp
+
+    ${CMAKE_CURRENT_LIST_DIR}/core/NativeStructRegistry.h
+    ${CMAKE_CURRENT_LIST_DIR}/core/NativeStructRegistry.cpp
+
     ${CMAKE_CURRENT_LIST_DIR}/core/ValueMathFunc.h
     ${CMAKE_CURRENT_LIST_DIR}/core/ValueMathFunc.cpp
 
@@ -51,7 +55,6 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/core/Value.cpp
     ${CMAKE_CURRENT_LIST_DIR}/core/ValueObject.h
     ${CMAKE_CURRENT_LIST_DIR}/core/ValueObject.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/core/VariableFrame.h
 
     ${CMAKE_CURRENT_LIST_DIR}/core/VectorFunctions.h
     ${CMAKE_CURRENT_LIST_DIR}/core/VectorFunctions.cpp
@@ -98,6 +101,14 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/bytecode/VMStructure.h
     ${CMAKE_CURRENT_LIST_DIR}/bytecode/VMStructure.cpp
     ${CMAKE_CURRENT_LIST_DIR}/bytecode/Compiler.cpp
+
+
+    # Templates
+    ${CMAKE_CURRENT_LIST_DIR}/templates/BaseTypeTraits.h
+    ${CMAKE_CURRENT_LIST_DIR}/templates/FunctionTraits.h
+    ${CMAKE_CURRENT_LIST_DIR}/templates/NativeStructs.h
+    ${CMAKE_CURRENT_LIST_DIR}/templates/Trampolin.h
+    ${CMAKE_CURRENT_LIST_DIR}/templates/ValueTypeTraits.h
 
 
     ${CMAKE_CURRENT_LIST_DIR}/Globals.h

@@ -15,6 +15,7 @@
 #include "templates/Trampolin.h"
 
 
+
 extern BaseFlux::Main app;
 extern SDL_Point gMousePos;
 using namespace DreiZehn;
@@ -30,6 +31,7 @@ typedef SDL_Color Color;
 */
 // -----------------------------------------------------------------------------
 #include "templates/NativeStructs.h"
+#include "core/NativeStructRegistry.h"
 // FIXME ID
 
 static bool testInitDone = false;

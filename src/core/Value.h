@@ -12,12 +12,11 @@
 #include <cassert>
 
 #include "ValueObject.h"
-// #include "templates/NativeStructs.h"
+#include "core/NativeStructRegistry.h"
 #include "Globals.h"
 #include <cmath>
 
 namespace DreiZehn{
-
 
 
 enum class ValueType : uint8_t {
@@ -366,10 +365,9 @@ public:
             if (auto* obj = asPointerObject()) obj->setAssigned(true);
             return;
         }
-        // TODO include loop
-        // else if (isAnyNativeStruct()) {
-        //     NativeStructRegistry::retainValue(getNativeStruct());
-        // }
+        else if (isAnyNativeStruct()) {
+            NativeStructRegistry::retainValue(getNativeStruct());
+        }
     }
 
     inline void Release() const {
@@ -377,10 +375,9 @@ public:
             if (auto* obj = asPointerObject()) obj->setAssigned(false);
             return;
         }
-        // TODO include loop
-        // else if (isAnyNativeStruct()) {
-        //     NativeStructRegistry::releaseValue(getNativeStruct());
-        // }
+        else if (isAnyNativeStruct()) {
+            NativeStructRegistry::releaseValue(getNativeStruct());
+        }
     }
 
 

@@ -4,9 +4,9 @@
 #include <vector>
 
 #include "core/FunctionMap.h"
-#include "core/VariableFrame.h"
 #include "Globals.h"
 #include "templates/Trampolin.h"
+#include "templates/NativeStructs.h"
 
 using namespace DreiZehn;
 
@@ -16,9 +16,7 @@ struct FooVec {
   float x,y;
 };
 
-// FIXME ID !!!
-static const U16 TypeFooVec = 4711;
-IMPLEMENT_STRUCT(::FooVec,TypeFooVec);
+IMPLEMENT_STRUCT(::FooVec);
 
 
 struct TestObject: public ValueObject {

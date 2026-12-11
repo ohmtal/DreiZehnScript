@@ -11,6 +11,7 @@
 #include "GarbageCollection.h"
 #include "Value.h"
 #include "ValueObject.h"
+#include "NativeStructRegistry.h"
 
 #ifndef DREIZEHN_GARBAGE_AGE_MSSEC_BORDER
 #define DREIZEHN_GARBAGE_AGE_MSSEC_BORDER 50

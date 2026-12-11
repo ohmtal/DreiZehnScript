@@ -15,7 +15,6 @@
 #include <cstdint>
 
 #include "core/FunctionMap.h"
-#include "core/VariableFrame.h"
 #include "Globals.h"
 
 #include "toolbox/PixelBuffer.h"

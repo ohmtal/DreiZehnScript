@@ -2,7 +2,7 @@
 
 A modular, MIT-licenced, scripting language built from scratch in C++. 
 
-Last fast Version 0.93. I added full nativ field and struct support and had
+Last fast Version is 0.93. I added full nativ field and struct support and had
 to rewrite the AST Interpreter. The ByteCode is currently disabled. Field 
 access is much slower than before, because on Assign I have to load the 
 current Value to check Garbage Collection assignment and set the new Value. 

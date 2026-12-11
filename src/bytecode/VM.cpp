@@ -37,6 +37,12 @@
 #include "core/NativeStructHandler.h"
 
 namespace DreiZehn {
+
+    Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offset) {
+        Tools::errorf("VM is disabled at the moment");
+        return NaNValue;
+    }
+/*
     //-----------------------------------------------------------------------------
     void PrintVMError(const U32 ip, const U32 opcode,  const std::string& p1,
                        const std::string& p2 = "", const std::string& p3 = ""){
@@ -253,7 +259,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     #endif
     // -----------------------
     std::vector<CallFrame> callFrame;
-    callFrame.push_back({ip, 0, numLocals/*, 0*/});
+    callFrame.push_back({ip, 0, numLocals});
     CallFrame* curFrame = &callFrame.back();
 
     // ValueVectorlocals;
@@ -1852,6 +1858,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     return NaNValue;
 } // run
 
+*/
 
 // =============================================================================
 void VM::dumpTape(size_t start, size_t end) {
@@ -1867,6 +1874,5 @@ void VM::dumpTape(size_t start, size_t end) {
     size_t codeSize = end - start;
     disassembleCode(code, codeSize, start);
 }
-
 
 } //namespace

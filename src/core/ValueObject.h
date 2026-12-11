@@ -67,21 +67,6 @@ struct ValueObject {
 
     std::string mClassName = "";
 
-    // TODO can be removed on cleanup
-    // static inline uint32_t sSetClassNameMethodId = SymbolTable::insert("setClassName");
-    // static inline uint32_t sGetClassNameMethodId = SymbolTable::insert("getClassName");
-    // static inline uint32_t sDumpMethodId = SymbolTable::insert("dump");
-    // static inline uint32_t sToStringMethodId = SymbolTable::insert("toString");
-    // static inline uint32_t sIsMethodId = SymbolTable::insert("isScriptMethod");
-    // static inline uint32_t sGetTypeId = SymbolTable::insert("getType");
-    // static inline uint32_t sIsFieldId = SymbolTable::insert("isField");
-    // static inline uint32_t sSetFieldId = SymbolTable::insert("setField");
-    // static inline uint32_t sGetFieldId = SymbolTable::insert("getField");
-    // static inline uint32_t sGetFieldNameId = SymbolTable::insert("getFieldName");
-    // static inline uint32_t sGetFieldCountId = SymbolTable::insert("getFieldCount");
-    // static inline uint32_t sGetAssignedId = SymbolTable::insert("getAssigned");
-    // static inline uint32_t sClone = SymbolTable::insert("clone");
-
     // cache the type name for user methods
     std::string mObjectTypeName = "";
 

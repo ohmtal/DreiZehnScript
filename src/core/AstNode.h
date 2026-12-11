@@ -193,10 +193,10 @@ struct Expression : public ASTNode {
     }
 
     // push a pointer to the stack!
+/* FIXME
     virtual bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType);
-
     virtual bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType);
-
+*/
 };
 
 
@@ -218,7 +218,9 @@ struct BlockStatement : public FlowBaseStatement {
     }
     FlowStatus execute(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 
     #ifdef DREIZEHN_DEBUG
     inline void print(const std::string& prefix = "", bool isLast = true) const override {
@@ -256,7 +258,9 @@ struct LiteralExpression : public Expression {
 
     Value evaluate(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 
 // Values directly pushed in (ConstantsMap)-------------------------------------------------------------------
@@ -270,34 +274,13 @@ struct ValueExpression : public Expression {
     inline Value evaluate(Environment& env) override {
         return mValue;
     }
+
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 
 // Variables -------------------------------------------------------------------
-
-// // struct VariableExpression : public Expression {
-// //
-// //     // uint32_t mVariableNameSymbolId = 0;
-// //
-// //     size_t mVariableRegister = 0;
-// //     bool mGlobalVariable = false;
-// //
-// //     uint32_t mCacheFrameID = 0;
-// //     Value* mCacheValue = nullptr;
-// //
-// //     VariableExpression(size_t varRegister , bool isGlobal) : mVariableRegister(varRegister),mGlobalVariable(isGlobal)  {
-// //         mNodeType  = NodeType::VariableExpression;
-// //     }
-// //     Value evaluate(Environment& env) override;
-// //     Value* evaluatePtr(Environment& env) override;
-// //
-// //     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-// //     bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-// //     bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-// //
-// //
-// // };
-
 struct LocalVariableExpression : public Expression {
     size_t mVariableRegister = 0;
 
@@ -307,9 +290,11 @@ struct LocalVariableExpression : public Expression {
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
 
+/* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+*/
 };
 
 struct GlobalVariableExpression : public Expression {
@@ -321,9 +306,11 @@ struct GlobalVariableExpression : public Expression {
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 
 
@@ -338,10 +325,11 @@ struct ReferenceExpression : public Expression {
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // PointerExpression  (*fooptr)----------------------------------------------------------
@@ -356,10 +344,12 @@ struct PointerExpression : public Expression {
     }
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
+
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // ArrayVariableExpression --------------------------------------------------------------
@@ -374,10 +364,11 @@ struct ArrayVariableExpression : public Expression {
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // ObjectFieldExpression --------------------------------------------------------------
@@ -396,10 +387,11 @@ struct ObjectFieldExpression : public Expression {
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // function calls --------------------------------------------------------------
 struct CallExpression : public Expression {
@@ -418,8 +410,9 @@ struct CallExpression : public Expression {
 
     Value evaluate(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // function calls --------------------------------------------------------------
 struct LambdaCallExpression : public Expression {
@@ -437,8 +430,10 @@ struct LambdaCallExpression : public Expression {
     }
 
     Value evaluate(Environment& env) override;
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
+    /*
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 // method/field on Pointer  calls --------------------------------------------------------------
 struct TupleAssignStatement : public Expression {
@@ -455,8 +450,9 @@ struct TupleAssignStatement : public Expression {
     }
 
     Value evaluate(Environment& env) override;
+    /*
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 
@@ -478,10 +474,11 @@ struct MethodExpression : public Expression {
     Value evaluate(Environment& env) override;
     Value* evaluatePtr(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
     bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // Assingment ------------------------------------------------------------------
@@ -498,8 +495,9 @@ struct AssignStatement : public Expression {
 
     Value evaluate(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 
 };
 // Binary ----------------------------------------------------------------------
@@ -516,8 +514,9 @@ struct BinaryExpression : public Expression {
 
     Value evaluate(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 struct BinaryAndOrExpression : public Expression {
 
@@ -531,25 +530,11 @@ struct BinaryAndOrExpression : public Expression {
     }
 
     Value evaluate(Environment& env) override;
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
+    /* FIXME
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
-// BinarySingleRightOpExpression  ----------------------------------------------
-// used for Not
-// struct BinarySingleRightOpExpression : public Expression {
-//
-//     TokenType mOp;
-//     std::unique_ptr<Expression> mRight;
-//
-//     BinarySingleRightOpExpression( TokenType o, std::unique_ptr<Expression> r)
-//     :  mOp(o), mRight(std::move(r)) {
-//         mNodeType  = NodeType::BinaryExpression;
-//     }
-//
-//     Value evaluate(Environment& env) override;
-//     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-//
-// };
 // BinaryOP --------------------------------------------------------------------
 struct BinaryOpExpression : public Expression {
     std::unique_ptr<Expression> mLeft;
@@ -562,8 +547,9 @@ struct BinaryOpExpression : public Expression {
     }
 
     Value evaluate(Environment& env) override;
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // BinaryInline ----------------------------------------------------------------------
 struct BinaryInlineExpression : public Expression {
@@ -576,8 +562,9 @@ struct BinaryInlineExpression : public Expression {
         mNodeType  = NodeType::BinaryInlineExpression;
     }
     Value evaluate(Environment& env) override;
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // AssingmentOP ------------------------------------------------------------------
@@ -593,8 +580,9 @@ struct AssignOPStatement : public Expression {
     }
 
      Value evaluate(Environment& env) override;
+     /* FIXME
      bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // BitAssignOPStatement ------------------------------------------------------------------
 // also modulo inside - i added this here because for these type i did not want the stuff
@@ -611,8 +599,9 @@ struct BitAssignOPStatement : public Expression {
     }
 
     Value evaluate(Environment& env) override;
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // short if => ? : ---------------------------------------------------------------
 struct TernaryExpression : public Expression {
@@ -640,9 +629,9 @@ struct TernaryExpression : public Expression {
             return mFalseBranch->evaluate(env);
         }
     }
-
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // UnaryExpression -----------------------------------------------------------
 struct UnaryExpression : public Expression {
@@ -653,8 +642,9 @@ struct UnaryExpression : public Expression {
 
     Value evaluate(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // If -------------------------------------------------------------------------
@@ -670,8 +660,9 @@ struct IfStatement : public BlockStatement {
 
     FlowStatus execute(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 
 };
 struct ElseMarkerNode: public ASTNode {
@@ -692,7 +683,9 @@ struct FunctionDefineStartNode : public BlockStatement {
         mNodeType  = NodeType::FunctionDefineStartNode;
     }
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 // fn --------------------------------------------------------------------------
 struct FnLambdaDefineStartNode : public BlockStatement {
@@ -712,7 +705,9 @@ struct FnLambdaExpression : public Expression {
         mNodeType  = NodeType::FnLambdaExpression;
     }
     Value evaluate(Environment& env) override;
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 
 // end -------------------------------------------------------------------------
@@ -744,8 +739,9 @@ struct ForStatement : public BlockStatement {
 
     FlowStatus execute(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // forRange -------------------------------------------------------------------------
 struct ForRangeStatement : public BlockStatement {
@@ -760,8 +756,9 @@ struct ForRangeStatement : public BlockStatement {
 
     FlowStatus execute(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // forEach -------------------------------------------------------------------------
@@ -777,8 +774,9 @@ struct ForEachStatement : public BlockStatement {
 
     FlowStatus execute(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // break -------------------------------------------------------------------------
@@ -789,8 +787,11 @@ struct BreakStatement : public FlowBaseStatement {
     inline FlowStatus execute(Environment& env) override {
         return FlowStatus (FlowSignal::Break);
     };
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
+
+    /* FIXME
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 // continue  -------------------------------------------------------------------------
 struct ContinueStatement : public FlowBaseStatement {
@@ -800,8 +801,9 @@ struct ContinueStatement : public FlowBaseStatement {
     inline FlowStatus execute(Environment& env) override {
         return FlowStatus (FlowSignal::Continue);
     };
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // return -------------------------------------------------------------------------
 struct ReturnStatement : public FlowBaseStatement {
@@ -810,8 +812,10 @@ struct ReturnStatement : public FlowBaseStatement {
         mNodeType  = NodeType::ReturnStatement;
     }
     FlowStatus execute(Environment& env) override;
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
+    /* FIXME
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 // While -------------------------------------------------------------------------
 struct WhileStatement : public BlockStatement {
@@ -820,8 +824,10 @@ struct WhileStatement : public BlockStatement {
         mNodeType  = NodeType::WhileStatement;
     }
     FlowStatus execute(Environment& env) override;
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
+    /* FIXME
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 
 // Include -------------------------------------------------------------------------
@@ -836,9 +842,9 @@ struct IncludeStatement : public FlowBaseStatement {
     }
 
     FlowStatus execute(Environment& env) override;
-
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 // lists {} --------------------------------------------------------------
 struct ListExpression : public Expression {
@@ -852,8 +858,9 @@ struct ListExpression : public Expression {
 
     Value evaluate(Environment& env) override;
 
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
-
+    */
 };
 
 // KeyValueExpression ----------------------------------------------------------------------
@@ -866,8 +873,10 @@ struct KeyValueExpression : public Expression {
         mNodeType  = NodeType::KeyValueExpression;
     }
     Value evaluate(Environment& env) override;
-    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
 
+    /* FIXME
+    bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 
 };
 // StringConcatExpression ----------------------------------------------------------------------
@@ -880,7 +889,10 @@ struct StringConcatExpression : public Expression {
         mNodeType  = NodeType::StringConcatExpression;
     }
     Value evaluate(Environment& env) override;
+
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 
 struct StringConcatAssignExpression : public Expression {
@@ -892,7 +904,10 @@ struct StringConcatAssignExpression : public Expression {
         mNodeType  = NodeType::StringConcatAssignExpression;
     }
     Value evaluate(Environment& env) override;
+
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 // SequenceExpression  ----------------------------------------------------------------------
 struct SequenceExpression : public Expression {
@@ -904,7 +919,10 @@ struct SequenceExpression : public Expression {
         mNodeType  = NodeType::SequenceExpression;
     }
     Value evaluate(Environment& env) override;
+
+    /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    */
 };
 
 // -----------------------------------------------------------------------------------------------------
@@ -927,16 +945,5 @@ inline Value evaluateFastPath(Expression* node, Environment& env) {
     // // return NumberNullValue;
 }
 
-// inline Value* evaluatePtrFastPath(Expression* node, Environment& env) {
-//     if (!node) [[unlikely]] return nullptr;
-//     switch (node->mNodeType) {
-//         case NodeType::VariableExpression: return static_cast<VariableExpression*>(node)->evaluatePtr(env);
-//         case NodeType::ObjectFieldExpression: return static_cast<ObjectFieldExpression*>(node)->evaluatePtr(env);
-//         case NodeType::ArrayVariableExpression: return static_cast<ArrayVariableExpression*>(node)->evaluatePtr(env);
-//         case NodeType::MethodExpression: return static_cast<MethodExpression*>(node)->evaluatePtr(env);
-//         default: return node->evaluatePtr(env);
-//     }
-//     return nullptr;
-// }
 
 } //namespace

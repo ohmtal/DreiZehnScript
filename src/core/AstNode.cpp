@@ -69,6 +69,7 @@ namespace DreiZehn {
     }
 
     // -------------------------------------------------------------------------
+    /* FIXME
     bool Expression::compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         PrintASTCompileError( env, this,"Expression can not compile a Reference.");
         return false;
@@ -77,6 +78,7 @@ namespace DreiZehn {
         PrintASTCompileError( env, this,"Expression has no assign handler.");
         return false;
     }
+    */
 
     // -------------------------------------------------------------------------
 
@@ -124,6 +126,7 @@ namespace DreiZehn {
         return mEvaluatedValue;
     }
 
+    /* FIXME
     bool LiteralExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (requestType == ValueType::NONE) {
             PrintASTCompileError( env, this,"LiteralExpression without a request!");
@@ -138,9 +141,11 @@ namespace DreiZehn {
         chunk.emit(constIdx);
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // ValueExpression
     // -------------------------------------------------------------------------
+    /* FIXME
     bool ValueExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (requestType == ValueType::NONE) {
             PrintASTCompileError( env, this,"ValueExpression without a request!");
@@ -156,6 +161,7 @@ namespace DreiZehn {
         chunk.emit(constIdx);
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // LocalVariableExpression
     // -------------------------------------------------------------------------
@@ -166,6 +172,7 @@ namespace DreiZehn {
     Value* LocalVariableExpression::evaluatePtr(Environment& env) {
         return &env.getLocal(mVariableRegister);
     }
+    /* FIXME
     bool LocalVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         U32 localSlot = scope.insert(mVariableRegister);
         chunk.emitOP(OP_GET_LOCAL);
@@ -196,7 +203,7 @@ namespace DreiZehn {
         }
         return true;
     }
-
+    */
     // -------------------------------------------------------------------------
     // GlobalVariableExpression
     // -------------------------------------------------------------------------
@@ -204,11 +211,11 @@ namespace DreiZehn {
         return env.getGlobal(mVariableRegister);
     }
 
-        //FIXME what is if the variable does not exists?!
+
     Value* GlobalVariableExpression::evaluatePtr(Environment& env) {
         return &env.getGlobal(mVariableRegister);
     }
-
+    /* FIXME
     bool GlobalVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
         chunk.emitOP(OP_LOAD_VAR);
@@ -241,7 +248,7 @@ namespace DreiZehn {
         return true;
 
     }
-
+    */
     // -------------------------------------------------------------------------
     // VariableReferenceExpression
     // -------------------------------------------------------------------------
@@ -257,6 +264,7 @@ namespace DreiZehn {
     }
 
     // -------------------------
+    /* FIXME
     bool ReferenceExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr) {
             PrintASTCompileError( env, this, "bytecode compile missing Variable");
@@ -283,7 +291,7 @@ namespace DreiZehn {
         }
         return mVarExpr->compilePtr(env,chunk,scope,requestType);
     }
-
+    */
     // -------------------------------------------------------------------------
     // VariablePointerExpression
     // -------------------------------------------------------------------------
@@ -309,6 +317,7 @@ namespace DreiZehn {
         return nullptr;
     }
     // -------------------------
+    /* FIXME
     bool PointerExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (requestType == ValueType::NONE) {
             PrintASTCompileError( env, this,"need a request!");
@@ -352,6 +361,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // ArrayVariableExpression
     // -------------------------------------------------------------------------
@@ -410,6 +420,7 @@ namespace DreiZehn {
         return nullptr;
     }
     // ----------------
+    /* FIXME
     bool ArrayVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr || !mIndexExpr ) {
             PrintASTCompileError( env, this,"Array Field invalid Variable or index");
@@ -484,7 +495,7 @@ namespace DreiZehn {
         if (requestType == ValueType::NONE) chunk.emitOP(OP_POP_STACK);
         return true;
     }
-
+    */
     // -------------------------------------------------------------------------
     // ObjectFieldExpression
     // -------------------------------------------------------------------------
@@ -605,6 +616,7 @@ namespace DreiZehn {
     }
     #endif // DREIZEHN_NATIV_FIELD_TYPES
     // -----------------------
+    /* FIXME
     bool ObjectFieldExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr ) {
             PrintASTCompileError( env, this, "Field without an variable");
@@ -675,6 +687,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // MethodExpression
     // -------------------------------------------------------------------------
@@ -730,6 +743,7 @@ namespace DreiZehn {
         return obj->onMethodCallGetAssignPtr(mMethodNameSymbolId, evaluatedArgs);
     }
     // ---------------------
+    /* FIXME
     bool MethodExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
         if (!mVarExpr) {
@@ -798,6 +812,7 @@ namespace DreiZehn {
         if (requestType == ValueType::NONE) chunk.emitOP(OP_POP_STACK);
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // ListExpression
     // -------------------------------------------------------------------------
@@ -829,6 +844,7 @@ namespace DreiZehn {
 
     }
     // --------------------
+    /* FIXME
     bool ListExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (requestType == ValueType::NONE) {
             PrintASTCompileError( env, this,"list need a request!");
@@ -850,6 +866,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // CallExpression
     // -------------------------------------------------------------------------
@@ -964,7 +981,7 @@ namespace DreiZehn {
         return NaNValue;
 
     }
-
+    /* FIXME
     bool CallExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
 
         FunctionMap::CallBack* cb = FunctionMap::GetCFunction(mFuncSymbolId);
@@ -1024,7 +1041,7 @@ namespace DreiZehn {
         PrintASTCompileError( env, this, "Unknown command:", SymbolTable::getName(mFuncSymbolId));
         return false;
     }
-
+    */
     // -------------------------------------------------------------------------
     // BinaryOpExpression
     // -------------------------------------------------------------------------
@@ -1049,6 +1066,7 @@ namespace DreiZehn {
         }
     }
     // --------
+    /* FIXME
     bool BinaryOpExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (requestType == ValueType::NONE) {
                 PrintASTCompileError( env, this, "Invalid calculation request set.");
@@ -1076,6 +1094,7 @@ namespace DreiZehn {
         }
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // ++ --
     Value BinaryInlineExpression::evaluate(Environment& env) {
@@ -1117,6 +1136,7 @@ namespace DreiZehn {
     }
 
     // ---------------------
+    /* FIXME
     bool BinaryInlineExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (!mExpr) return false;
 
@@ -1169,6 +1189,7 @@ namespace DreiZehn {
             return true;
         }
     }
+    */
     // -------------------------------------------------------------------------
     // And Or
     // -------------------------------------------------------------------------
@@ -1198,6 +1219,7 @@ namespace DreiZehn {
 
     }
     // -------------------------------
+    /* FIXME
     bool BinaryAndOrExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
         if (!mLeft.get() || !mRight.get()) {
@@ -1232,7 +1254,9 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
+    /* FIXME
     bool BinaryExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mLeft.get() || !mRight.get()) {
             PrintASTCompileError( env, this,"left or right is missing");
@@ -1268,6 +1292,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // BinaryExpression::evaluate
     // -------------------------------------------------------------------------
@@ -1349,6 +1374,7 @@ namespace DreiZehn {
         return *valPtr;
 
     }
+    /* FIXME
     bool AssignStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
 
          if (!mVarExpr || !mRhs) [[unlikely]] {
@@ -1360,6 +1386,7 @@ namespace DreiZehn {
         return mVarExpr->compileAssignment(env, chunk, scope, requestType);
 
     }
+    */
 
     // -------------------------------------------------------------------------
     Value AssignOPStatement::evaluate(Environment& env) {
@@ -1388,6 +1415,7 @@ namespace DreiZehn {
     }
 
     // ---------------------
+    /* FIXME
     bool AssignOPStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
         if (!mVarExpr || !mRhs) [[unlikely]] {
@@ -1454,6 +1482,7 @@ namespace DreiZehn {
             return true;
         }
     }
+    */
     // -------------------------------------------------------------------------
     Value BitAssignOPStatement::evaluate(Environment& env) {
         if (!mVarExpr) [[unlikely]] {
@@ -1482,6 +1511,7 @@ namespace DreiZehn {
 
     }
     // ---------------------
+    /* FIXME
     bool BitAssignOPStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr || !mRhs) [[unlikely]] {
             PrintASTCompileError( env, this,"AssignOP: variable or right is missing or invalid");
@@ -1503,9 +1533,10 @@ namespace DreiZehn {
         if (!mVarExpr->compileAssignment(env,chunk,scope, requestType)) return false;
         return true;
     }
-
+    */
 
     // -------------------------------------------------------------------------
+    /* FIXME
     bool TernaryExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (!mCondition || !mTrueBranch || ! mFalseBranch) {
             PrintASTCompileError( env, this,"TernaryExpression missing condition or true or false branch!");
@@ -1530,6 +1561,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // UnaryExpression
     // -------------------------------------------------------------------------
@@ -1544,6 +1576,8 @@ namespace DreiZehn {
             default: return NaNValue;
         }
     }
+    // -------------
+    /* FIXME
     bool UnaryExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (requestType == ValueType::NONE) {
             PrintASTCompileError( env, this,"UnaryExpression Expression without a request!");
@@ -1574,6 +1608,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // FLOW STATEMENTS execute
     // -------------------------------------------------------------------------
@@ -1585,6 +1620,7 @@ namespace DreiZehn {
         return flowResult;
     };
 
+    /* FIXME
     bool ReturnStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
         if (this->mExpression) {
@@ -1599,6 +1635,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     FlowStatus IfStatement::execute(Environment& env){
         Value condVal = this->mCondition->evaluate(env);
@@ -1624,6 +1661,7 @@ namespace DreiZehn {
         return  FlowStatus (FlowSignal::None);
     }
     // ----------------
+    /* FIXME
     bool IfStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (!mCondition.get() ) {
             PrintASTCompileError( env, this,"If expression is missing condition or then-branch");
@@ -1655,7 +1693,7 @@ namespace DreiZehn {
 
         return true;
     }
-
+    */
     // -------------------------------------------------------------------------
     // For Range
     // -------------------------------------------------------------------------
@@ -1693,6 +1731,7 @@ namespace DreiZehn {
         return  FlowStatus (FlowSignal::None);
     }
     // ------
+    /* FIXME
     bool ForRangeStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!this->mCountExpr ) {
             PrintASTCompileError( env, this,"forRange need a count border");
@@ -1739,6 +1778,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     FlowStatus ForStatement::execute(Environment& env){
         if (!this->mStartExpr || !this->mEndExpr ) {
@@ -1802,6 +1842,7 @@ namespace DreiZehn {
         return FlowStatus (FlowSignal::None)  ;
     }
     // ---------------------
+    /* FIXME
     bool ForStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mStartExpr || !mEndExpr ) {
             PrintASTCompileError( env, this,"For-Loop is missing Start, End or Step expression:");
@@ -1864,6 +1905,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     FlowStatus WhileStatement::execute(Environment& env){
         // Environment loopEnv(&env);
@@ -1890,6 +1932,7 @@ namespace DreiZehn {
         return FlowStatus (FlowSignal::None)  ;
     }
 
+    /* FIXME
     bool WhileStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (!mCondition.get()) {
             PrintASTCompileError( env, this,"While loop is missing condition:");
@@ -1929,6 +1972,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
 
 
     // -------------------------------------------------------------------------
@@ -1987,6 +2031,7 @@ namespace DreiZehn {
         return  FlowStatus (FlowSignal::None)  ;
     }
     // ---------------------
+    /* FIXME
     bool ForEachStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!this->mVarExpr ) {
             PrintASTCompileError( env, this,"forEach need a list expression!");
@@ -2034,6 +2079,7 @@ namespace DreiZehn {
 
 
     }
+    */
     // -------------------------------------------------------------------------
     FlowStatus BlockStatement::execute(Environment& env){
         for (auto& statement : this->mBody) {
@@ -2043,7 +2089,8 @@ namespace DreiZehn {
         }
         return FlowStatus (FlowSignal::None) ;
     }
-
+    // ----------------
+    /* FIXME
     bool BlockStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         // we fetch the last RESULT
         for (auto& statement : mBody) {
@@ -2052,6 +2099,7 @@ namespace DreiZehn {
         }
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     Value KeyValueExpression::evaluate(Environment& env) {
         if (!mKeyExpr || !mValueExpr) {
@@ -2067,6 +2115,7 @@ namespace DreiZehn {
         return Value(obj);
     }
     // --------------------
+    /* FIXME
     bool KeyValueExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mKeyExpr || !mValueExpr) {
             PrintASTCompileError( env, this,"Compile: KeyValueExpression error key or value missing");
@@ -2082,6 +2131,7 @@ namespace DreiZehn {
         }
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // Include
     // -------------------------------------------------------------------------
@@ -2097,16 +2147,8 @@ namespace DreiZehn {
         return mBody->execute(env);
     }
 
-    // TEST WITH NO JUMPS AT ALL!
-    // bool IncludeStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
-    //     if (!mBody) {
-    //         return true; //empty file ?!
-    //     }
-    //
-    //     if (!mBody->compile(env, chunk, scope, requestType)) return false;
-    //     return true;
-    // }
 
+    /* FIXME
     bool IncludeStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (!mBody) {
             return true;
@@ -2130,30 +2172,12 @@ namespace DreiZehn {
         chunk.patch(jmpOverMarker, chunk.tell());
         return true;
     }
+    */
 
-    // // // bool IncludeStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
-    // // //     if (!mNoExecCondition || !mBody) {
-    // // //         // nothing to do here default is true!
-    // // //         return true;
-    // // //     }
-    // // //     // compile condition
-    // // //     if (!mNoExecCondition->compile(env,chunk,scope,ValueType::Int)) return false;
-    // // //     // jump if true
-    // // //     chunk.emitOP(OP_JUMP_IF_TRUE);
-    // // //     U32 jmpOverMarker = chunk.tell();
-    // // //     chunk.emit(0);
-    // // //     // the body
-    // // //     if (!mBody->compile(env,chunk,scope,requestType)) return false;
-    // // //     // path the jump
-    // // //     chunk.patch(jmpOverMarker, chunk.tell());
-    // // //
-    // // //     // if (requestType == ValueType::NONE) chunk.emitOP(OP_POP_STACK);
-    // // //
-    // // //     return true;
-    // // // }
     // -------------------------------------------------------------------------
     // Break
     // -------------------------------------------------------------------------
+    /* FIXME
     bool BreakStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (scope.mLoopStack.empty()) {
             PrintASTCompileError( env, this,"Error: 'break' outside of loop context!");
@@ -2183,6 +2207,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // StringConcatExpression
     // -------------------------------------------------------------------------
@@ -2198,6 +2223,7 @@ namespace DreiZehn {
 
     }
     // ------------------------
+    /* FIXME
     bool StringConcatExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (requestType == ValueType::NONE) {
             PrintASTCompileError( env, this,"Concat but no request for it.");
@@ -2215,6 +2241,7 @@ namespace DreiZehn {
         chunk.emitOP(OP_STR_CONCAT);
         return true;
     }
+    */
     // -------------------------------------------------------------------------
     // StringConcatAssignExpression
     // -------------------------------------------------------------------------
@@ -2236,6 +2263,7 @@ namespace DreiZehn {
 
     }
     // ------------------------------
+    /* FIXME
     bool StringConcatAssignExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mLeft) [[unlikely]] {
             PrintASTCompileError( env, this,"String Concat  but variable is missing");
@@ -2270,6 +2298,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
 
     // --------------------------------------------------------------------------------------------------
     // SequenceExpression
@@ -2287,6 +2316,7 @@ namespace DreiZehn {
 
         return result;
     }
+    /* FIXME
     bool SequenceExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (requestType == ValueType::NONE) {
             PrintASTCompileError( env, this,"Sequence but no request for it.");
@@ -2304,6 +2334,7 @@ namespace DreiZehn {
 
         return true;
     }
+    */
     // --------------------------------------------------------------------------------------------------
     // FnLambdaExpression
     // --------------------------------------------------------------------------------------------------
@@ -2311,6 +2342,7 @@ namespace DreiZehn {
         Value result = Value(mFnNameSymbolId, TAG_SF_ID);
         return result;
     };
+    /* FIXME
 
     bool FnLambdaExpression::compile(Environment& env, BytecodeChunk& chunk
         , CompilerScope& scope, ValueType requestType)
@@ -2339,6 +2371,7 @@ namespace DreiZehn {
         return false;
 
     };
+    */
     // --------------------------------------------------------------------------------------------------
     // LambdaCallExpression
     // --------------------------------------------------------------------------------------------------
@@ -2364,6 +2397,7 @@ namespace DreiZehn {
 
     };
     // ------------------------
+    /* FIXME
     bool LambdaCallExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType)  {
 
         if (!mCallerExpression) {
@@ -2393,6 +2427,7 @@ namespace DreiZehn {
         }
         return true;
     };
+    */
     // --------------------------------------------------------------------------------------------------
     // TupleAssignStatement
     // --------------------------------------------------------------------------------------------------
@@ -2472,6 +2507,7 @@ namespace DreiZehn {
 
     }
     // -------------------------
+    /* FIXME
     bool TupleAssignStatement::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
         if (!mRhs.get()) {
             PrintASTCompileError(env,this,"Tuple Assign - Invalid Right Side!");
@@ -2510,6 +2546,6 @@ namespace DreiZehn {
         return true;
 
     }
-
+    */
 
 }

@@ -282,6 +282,7 @@ void destroyHandleWrapper(PtrT& ptr) {
 // -----------------------------------------------------------------------------
 
 #define REGISTER_STRUCT(type) DreiZehn::StructRegistrar<type>(#type)
+#define REGISTER_STRUCT_NAMED(type,name) DreiZehn::StructRegistrar<type>(#name)
 
 // PoD like SDL_FPoint
 #define IMPLEMENT_STRUCT(type) \

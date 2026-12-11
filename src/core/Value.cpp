@@ -1,7 +1,12 @@
+//-----------------------------------------------------------------------------
+// Copyright (c) 2026 Thomas Hühn (XXTH)
+// SPDX-License-Identifier: MIT
+//-----------------------------------------------------------------------------
 #include <charconv>
 #include <array>
 #include <string>
 #include "Value.h"
+#include "NativeStructHandler.h"
 
 namespace DreiZehn {
 
@@ -51,7 +56,7 @@ std::string Value::toStringSlowPath() const {
             return std::string(buffer);
         }
         case ID_NATIVE_STRUCT: {
-            return "FIXME NATIVE STRUCT"; //FIXME
+            return NativeStructField_toString(*this);
         }
         // case ID_RAW_PTR: {
         //     char buffer[32];

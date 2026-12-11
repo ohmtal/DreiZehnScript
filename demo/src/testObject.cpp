@@ -12,11 +12,14 @@ using namespace DreiZehn;
 
 const int TypeTestObject = RegisterUserObjectType("TestObject");
 
-struct FooVec {
+struct FooPoint {
   float x,y;
 };
+IMPLEMENT_STRUCT(::FooPoint);
 
-IMPLEMENT_STRUCT(::FooVec);
+DEFINE_NS_FUNCTION(CoolPoint,new,FooPoint,(float x, float y),(0.f,0.f),"Construct a FooVec"){
+  return FooPoint(x,y);
+}
 
 
 struct TestObject: public ValueObject {
@@ -26,7 +29,6 @@ struct TestObject: public ValueObject {
 
 #ifdef DREIZEHN_NATIV_FIELD_TYPES
   F32 mProperty;
-  FooVec fooVec;
 #endif
   TestObject(): ValueObject(TypeTestObject) {}
 
@@ -62,7 +64,6 @@ struct TestObject: public ValueObject {
   static void RegisterSymbols() {
 #ifdef DREIZEHN_NATIV_FIELD_TYPES
     RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Property");
-    RegisterAutoField(TypeTestObject, "fooVec", &TestObject::fooVec,false, "a foo vec");
 #endif
     // TODO : RegisterAutoProperty(TypeTestObject, "prop", &TestObject::mGetter, "the Test Property");
     RegisterAutoMethod(TypeTestObject, "run", &TestObject::run,{}, "run!");
@@ -79,6 +80,12 @@ TestObject* Test_new(){ return new TestObject(); }
 
 void RegisterTest() {
   static bool registered = false; if (registered) return; registered = true;
+
+  REGISTER_STRUCT_NAMED(FooPoint,CoolPoint)
+      .addField("x", &::FooPoint::x)
+      .addField("y", &::FooPoint::y);
+
+
   TestObject::RegisterSymbols();
   RegisterAutoFunction("Test::new",&Test_new,{},"create and return a TestObject");
 

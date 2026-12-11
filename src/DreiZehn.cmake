@@ -45,8 +45,11 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/core/GarbageCollection.h
     ${CMAKE_CURRENT_LIST_DIR}/core/GarbageCollection.cpp
 
+    ${CMAKE_CURRENT_LIST_DIR}/core/NativeStructHandler.h
+    ${CMAKE_CURRENT_LIST_DIR}/core/NativeStructHandler.cpp
     ${CMAKE_CURRENT_LIST_DIR}/core/NativeStructRegistry.h
     ${CMAKE_CURRENT_LIST_DIR}/core/NativeStructRegistry.cpp
+
 
     ${CMAKE_CURRENT_LIST_DIR}/core/ValueMathFunc.h
     ${CMAKE_CURRENT_LIST_DIR}/core/ValueMathFunc.cpp

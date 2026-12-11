@@ -397,7 +397,7 @@ namespace DreiZehn {
 
     }
     // ----------------------------------------------------------------------------
-    //  --- parsePrimary ---
+    //  --- parseFn / Lambda ---
     // ----------------------------------------------------------------------------
     std::unique_ptr< DreiZehn::Expression > Parser::parseFn() {
         advance(); //eat fn

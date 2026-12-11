@@ -1369,9 +1369,36 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
     - [X] GC need a better ->setAssigned only once!! - if possible
         - Added methods Assign and Release to Value Class
         
+        
 - [ ] Native Structs :: The Tricky part
-    - [ ] Add fields to AST Interpreter
+    - [X] Add fields to AST Interpreter
+        - [X] evaluate
+        - [X] compilePtr:  using Shadow only with `DREIZEHN_NATIV_FIELD_TYPES` on! 
     - [ ] Add fields to ByteCode
+        - [X] OP_LOAD_OBJECT_FIELD
+        - [X] OP_SAVE_OBJECT_FIELD
+        - [X] OP_PUSHPTR_OBJECT_FIELD
+        - [X] check flushes=> `p = CoolPoint::new(); p.x++; print p.x` print 0
+
+    
+    
+- [ ] FieldWriteBackPool: the flush is a real handbreak and not very consistent !!! 
+    - need better performance - the call per pointer itself is not the best idea.
+    - lost 100FPS on starfield :( accept or what - no idea - 
+    - cant push it as static this kill the mutlithreading - which i did not test so far
+    - also the if is field ... is bad 
+
+- [ ] Value: print a native struct
+    - [X] print the name is enough? .. guess not :P
+        
+- [ ] parser / lexer: $a becommes symid of "a" for usage as parameter
+        Obj::get(o, $a) => get field "a" from object `:a` would be nicer but 
+        breaks the TernaryExpression `t?a:b` for example
+        OR i only allow ":a" when arguments are parsed als unaray ":"
+        would need a low precedence like ','
+        
+- [ ] GC: list native structs 
+        
 
 ### <<<<< 0.92d ----- 0.93b >>>>>>>  
 - [ ] add help strings for classes

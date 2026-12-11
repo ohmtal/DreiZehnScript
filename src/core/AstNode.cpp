@@ -12,6 +12,7 @@
 #include "core/FunctionMap.h"
 #include <string.h>
 #include "core/BaseObjects.h"
+#include "core/NativeStructHandler.h"
 
 #include "core/Token.h"
 #include "core/VectorFunctions.h"
@@ -162,7 +163,6 @@ namespace DreiZehn {
         return env.getLocal(mVariableRegister);
     }
 
-    //FIXME what is if the variable does not exists?!
     Value* LocalVariableExpression::evaluatePtr(Environment& env) {
         return &env.getLocal(mVariableRegister);
     }
@@ -418,7 +418,7 @@ namespace DreiZehn {
         if (!mVarExpr->compile(env,chunk,scope,ValueType::ANY)) return false;
 
         if (mIndexExpr->mNodeType == NodeType::LiteralExpression) {
-            Value val = mIndexExpr->evaluate(env); //NOTE good idea?
+            Value val = mIndexExpr->evaluate(env); //good idea? YES it's literal!
             if (val.isNumber()) {
                 chunk.emitOP(OP_LOAD_ARRAY_INDEX);
                 chunk.emit(val.getUInt());
@@ -490,7 +490,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     Value ObjectFieldExpression::evaluate(Environment& env) {
 
-        Value returnValue = NumberNullValue;
+        Value returnValue = NaNValue;
 
         if (!mVarExpr) {
              PrintAstRuntimeError( env, this,"RunTime Error expression is invalid");
@@ -499,14 +499,21 @@ namespace DreiZehn {
         }
 
         Value varValue = mVarExpr->evaluate(env);
-        if (!varValue.isObjectPointer()) {
-            PrintAstRuntimeError( env, this,"RunTime Error: Object %s not found.",varValue.toString());
-            return returnValue;
-        }
+
 
         #ifdef DREIZEHN_NATIV_FIELD_TYPES
         env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON LOAD !
         #endif
+
+        if (!varValue.isObjectPointer()) {
+            // NOTE: Native Struct
+            if (varValue.isAnyNativeStruct()) {
+                return NativeStructField_get(varValue,mFieldSymbolId);
+            }
+            PrintAstRuntimeError( env, this,"RunTime Error: Object %s not found.",varValue.toString());
+            return returnValue;
+        }
+
 
         ValueObject* obj = varValue.asPointerObject();
         if (obj->onGetField(mFieldSymbolId, returnValue)) {
@@ -523,7 +530,14 @@ namespace DreiZehn {
             return nullptr;
         }
         Value varValue = mVarExpr->evaluate(env);
+
         if (!varValue.isObjectPointer()) {
+            if (varValue.isAnyNativeStruct()) {
+                // NOTE: Native Struct
+                env.mFieldWriteBackPool->flush();
+                Value nativValue = NativeStructField_get(varValue,mFieldSymbolId);
+                return env.mFieldWriteBackPool->allocateNativeStructField(varValue,mFieldSymbolId,nativValue);
+            }
             PrintAstRuntimeError( env, this, "Object not found:",varValue.toString());
             return nullptr;
         }
@@ -667,9 +681,9 @@ namespace DreiZehn {
             return NumberNullValue;
 
         }
-        #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
-        #endif
+        // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
+        // #endif
 
         Value objectPointer = mVarExpr->evaluate(env);
         if (!objectPointer.isObjectPointer()) {
@@ -838,6 +852,10 @@ namespace DreiZehn {
 
     Value CallFunc(Environment& env, const FunctionMap::CallBack* cb
     , std::vector<std::unique_ptr<Expression>>& arguments, uint32_t symid) {
+
+        // #ifdef DREIZEHN_NATIV_FIELD_TYPES
+        // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON USE !
+        // #endif
 
         const size_t numArgs = arguments.size();
 

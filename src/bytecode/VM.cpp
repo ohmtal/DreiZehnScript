@@ -34,6 +34,7 @@
 #ifdef DREIZEHN_NATIV_FIELD_TYPES
 #include "core/FieldWriteBackPool.h"
 #endif
+#include "core/NativeStructHandler.h"
 
 namespace DreiZehn {
     //-----------------------------------------------------------------------------
@@ -466,13 +467,23 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         bool doCache = true;
 
 
-        Value objectValue = POP_STACK();
-        if (!objectValue.isObjectPointer()) [[unlikely]] {
-            THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD,"Object not found:",objectValue.toString());
-            PUSH_STACK(NaNValue);
+        Value& stackValue = PEEK_STACK(0);
+        if (!stackValue.isObjectPointer()) [[unlikely]] {
+            #ifdef DREIZEHN_NATIV_FIELD_TYPES
+            env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
+            #endif
+            // NOTE NATIVE FIELD REWRITE!!
+            if (stackValue.isAnyNativeStruct()) {
+                ip = saveObjPtrPos - 2;
+                code[ip] = OP_LOAD_OBJECT_FIELD_GENERIC;
+                DISPATCH();
+            }
+
+            THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD,"Object not found:",stackValue.toString());
+            stackValue = NaNValue;
             DISPATCH();
         }
-        ValueObject* obj = objectValue.asPointerObject();
+        ValueObject* obj = stackValue.asPointerObject();
         Value* fieldValuePtr = nullptr;
         if ( rawObjectPtr == (void*) obj ) [[likely]] {
             fieldValuePtr = static_cast<Value*>(rawFieldValuePtr);
@@ -487,9 +498,9 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             }
             if (!fieldValuePtr) [[unlikely]] {
                 THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD, "Object have no field named:",
-                             objectValue.toString(),
+                             stackValue.toString(),
                              SymbolTable::getName(fieldSymId));
-                PUSH_STACK(NaNValue);
+                stackValue = NaNValue;
                 DISPATCH();
             }
             #ifdef DREIZEHN_NATIV_FIELD_TYPES
@@ -500,7 +511,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                 patch_ptr(code, saveFieldPtrPos, fieldValuePtr);
             }
         }
-        PUSH_STACK(*fieldValuePtr);
+        stackValue = *fieldValuePtr;
 
         DISPATCH();
     }
@@ -511,13 +522,20 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         SKIP_PTR();
         SKIP_PTR();
 
-        Value objectValue = POP_STACK();
-        if (!objectValue.isObjectPointer()) [[unlikely]] {
-            THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD_GENERIC,"RunTime Error: Object not found:",objectValue.toString());
-            PUSH_STACK(NaNValue);
+        Value& stackValue = PEEK_STACK(0);
+
+
+        if (!stackValue.isObjectPointer()) [[unlikely]] {
+            // NOTE NativeStruct
+            if (stackValue.isAnyNativeStruct()) {
+                stackValue = NativeStructField_get(stackValue,fieldSymId);
+                DISPATCH();
+            }
+            THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD_GENERIC,"RunTime Error: Object not found:",stackValue.toString());
+            stackValue = NaNValue;
             DISPATCH();
         }
-        ValueObject* obj = objectValue.asPointerObject();
+        ValueObject* obj = stackValue.asPointerObject();
 
         Value* fieldValuePtr = nullptr;
         #ifdef DREIZEHN_NATIV_FIELD_TYPES
@@ -528,12 +546,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         #endif
         if (!fieldValuePtr) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD_GENERIC, "Object have no field named:",
-                         objectValue.toString(),
+                         stackValue.toString(),
                          SymbolTable::getName(fieldSymId));
-            PUSH_STACK(NaNValue);
+            stackValue = NaNValue;
             DISPATCH();
         }
-        PUSH_STACK(*fieldValuePtr);
+        stackValue =  *fieldValuePtr;
 
         DISPATCH();
     }
@@ -547,17 +565,27 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         void* rawFieldValuePtr =  advance_ptr(code,ip);
         bool doCache = true;
 
-        Value objectValue = POP_STACK();
-        if (!objectValue.isObjectPointer()) [[unlikely]] {
-            THROW_VM_ERROR(ip, OP_PUSHPTR_OBJECT_FIELD, "Object not found:",objectValue.toString());
+        Value& stackValue = PEEK_STACK(0);
+
+        if (!stackValue.isObjectPointer()) [[unlikely]] {
+            if (!stackValue.isObjectPointer()) [[unlikely]] {
+                // NOTE NATIVE FIELD REWRITE!!
+                if (stackValue.isAnyNativeStruct()) {
+                    ip = saveObjPtrPos - 2;
+                    code[ip] = OP_PUSHPTR_OBJECT_FIELD_GENERIC;
+                    DISPATCH();
+                }
+            }
+
+            THROW_VM_ERROR(ip, OP_PUSHPTR_OBJECT_FIELD, "Object not found:",stackValue.toString());
             DISPATCH();
         }
 
-        ValueObject* obj = objectValue.asPointerObject();
+        ValueObject* obj = stackValue.asPointerObject();
         Value* fieldValuePtr = nullptr;
         if ( rawObjectPtr == (void*) obj ) [[likely]]{
             fieldValuePtr = static_cast<Value*>(rawFieldValuePtr);
-            PUSH_STACK(fieldValuePtr);
+            stackValue = fieldValuePtr;
             DISPATCH();
         } else {
             #ifdef DREIZEHN_NATIV_FIELD_TYPES
@@ -570,9 +598,9 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             }
             if (!fieldValuePtr) [[unlikely]] {
                 THROW_VM_ERROR(ip, OP_PUSHPTR_OBJECT_FIELD, "Object have no field named:",
-                             objectValue.toString(),
+                             stackValue.toString(),
                              SymbolTable::getName(fieldSymId));
-                PUSH_STACK(NaNValue);
+                stackValue = NaNValue;
                 DISPATCH();
             }
             #ifdef DREIZEHN_NATIV_FIELD_TYPES
@@ -583,7 +611,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
                 patch_ptr(code,saveFieldPtrPos, fieldValuePtr);
             }
 
-            PUSH_STACK(fieldValuePtr);
+            stackValue = fieldValuePtr;
         }
 
         DISPATCH();
@@ -595,13 +623,23 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         SKIP_PTR();
         SKIP_PTR();
 
-        Value objectValue = POP_STACK();
-        if (!objectValue.isObjectPointer()) [[unlikely]] {
-            THROW_VM_ERROR(ip, OP_PUSHPTR_OBJECT_FIELD_GENERIC, "Object not found:",objectValue.toString());
+        Value& stackValue = PEEK_STACK(0);
+
+
+        if (!stackValue.isObjectPointer()) [[unlikely]] {
+            #ifdef DREIZEHN_NATIV_FIELD_TYPES
+            if (stackValue.isAnyNativeStruct()) {
+                env.mFieldWriteBackPool->flush();
+                Value nativValue = NativeStructField_get(stackValue,fieldSymId);
+                stackValue =  env.mFieldWriteBackPool->allocateNativeStructField(stackValue,fieldSymId,nativValue);
+                DISPATCH();
+            }
+            #endif
+            THROW_VM_ERROR(ip, OP_PUSHPTR_OBJECT_FIELD_GENERIC, "Object not found:",stackValue.toString());
             DISPATCH();
         }
 
-        ValueObject* obj = objectValue.asPointerObject();
+        ValueObject* obj = stackValue.asPointerObject();
         Value* fieldValuePtr = nullptr;
         #ifdef DREIZEHN_NATIV_FIELD_TYPES
         bool doCache = false;
@@ -611,12 +649,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         #endif
         if (!fieldValuePtr) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD_GENERIC, "Object have no field named:",
-                         objectValue.toString(),
+                         stackValue.toString(),
                          SymbolTable::getName(fieldSymId));
             DISPATCH();
         }
 
-        PUSH_STACK(fieldValuePtr);
+        stackValue = fieldValuePtr;
 
         DISPATCH();
     }
@@ -630,8 +668,20 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         void* rawFieldValuePtr =  advance_ptr(code,ip);
         bool doCache = true;
 
-        Value objectValue = POP_STACK();
+        const Value objectValue = POP_STACK();
         if (!objectValue.isObjectPointer()) [[unlikely]] {
+
+            if (!objectValue.isObjectPointer()) [[unlikely]] {
+                // NOTE NATIVE FIELD REWRITE!!
+                if (objectValue.isAnyNativeStruct()) {
+                    ip = saveObjPtrPos - 2;
+                    code[ip] = OP_SAVE_OBJECT_FIELD_GENERIC;
+                    // need to push again :/
+                    PUSH_STACK(objectValue);
+                    DISPATCH();
+                }
+            }
+
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD, "Object not found:",objectValue.toString());
             DISPATCH();
         }
@@ -676,8 +726,17 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         SKIP_PTR();
         SKIP_PTR();
 
-        Value objectValue = POP_STACK();
+        const Value objectValue = POP_STACK();
+        Value& stackValue = PEEK_STACK(0);
+
+
+
         if (!objectValue.isObjectPointer()) [[unlikely]] {
+            // NOTE NativeStruct
+            if (objectValue.isAnyNativeStruct()) {
+                stackValue = NativeStructField_set(objectValue,fieldSymId,stackValue);
+                DISPATCH();
+            }
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD_GENERIC, "Object not found:",objectValue.toString());
             DISPATCH();
         }
@@ -697,7 +756,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             DISPATCH();
         }
 
-        _set_var_pointer_value(fieldValuePtr, PEEK_STACK(0));
+        _set_var_pointer_value(fieldValuePtr,stackValue);
 
         DISPATCH();
     }
@@ -1066,6 +1125,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
     // -------------------------------
     handle_OP_CALL_C_FUNC_VOID: {
+
         // pull function name id
         U32 symID = ADVANCE_U32();
         U32 ptrPOS = ip;

@@ -1391,6 +1391,8 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
     - BC: `Final sum should be 33 ==  7.995880126953125` 
 
     
+## REBOOT!    
+    
     
 - [ ] Native structs as "field" sucks here! Back to the getter setter idea!!!!!!!!!!!!!
     - i added all pointer assignemnt for speed but this does not work with nativ

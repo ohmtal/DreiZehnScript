@@ -506,10 +506,12 @@ namespace DreiZehn {
         #endif
 
         if (!varValue.isObjectPointer()) {
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
             // NOTE: Native Struct
             if (varValue.isAnyNativeStruct()) {
                 return NativeStructField_get(varValue,mFieldSymbolId);
             }
+#endif
             PrintAstRuntimeError( env, this,"RunTime Error: Object %s not found.",varValue.toString());
             return returnValue;
         }
@@ -532,12 +534,14 @@ namespace DreiZehn {
         Value varValue = mVarExpr->evaluate(env);
 
         if (!varValue.isObjectPointer()) {
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
             if (varValue.isAnyNativeStruct()) {
                 // NOTE: Native Struct
                 env.mFieldWriteBackPool->flush();
                 Value nativValue = NativeStructField_get(varValue,mFieldSymbolId);
                 return env.mFieldWriteBackPool->allocateNativeStructField(varValue,mFieldSymbolId,nativValue);
             }
+#endif
             PrintAstRuntimeError( env, this, "Object not found:",varValue.toString());
             return nullptr;
         }

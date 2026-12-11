@@ -469,15 +469,15 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         Value& stackValue = PEEK_STACK(0);
         if (!stackValue.isObjectPointer()) [[unlikely]] {
-            #ifdef DREIZEHN_NATIV_FIELD_TYPES
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
             env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON METHOD !
-            #endif
             // NOTE NATIVE FIELD REWRITE!!
             if (stackValue.isAnyNativeStruct()) {
                 ip = saveObjPtrPos - 2;
                 code[ip] = OP_LOAD_OBJECT_FIELD_GENERIC;
                 DISPATCH();
             }
+#endif
 
             THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD,"Object not found:",stackValue.toString());
             stackValue = NaNValue;
@@ -526,11 +526,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
 
         if (!stackValue.isObjectPointer()) [[unlikely]] {
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
             // NOTE NativeStruct
             if (stackValue.isAnyNativeStruct()) {
                 stackValue = NativeStructField_get(stackValue,fieldSymId);
                 DISPATCH();
             }
+#endif
             THROW_VM_ERROR(ip, OP_LOAD_OBJECT_FIELD_GENERIC,"RunTime Error: Object not found:",stackValue.toString());
             stackValue = NaNValue;
             DISPATCH();
@@ -568,15 +570,14 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         Value& stackValue = PEEK_STACK(0);
 
         if (!stackValue.isObjectPointer()) [[unlikely]] {
-            if (!stackValue.isObjectPointer()) [[unlikely]] {
-                // NOTE NATIVE FIELD REWRITE!!
-                if (stackValue.isAnyNativeStruct()) {
-                    ip = saveObjPtrPos - 2;
-                    code[ip] = OP_PUSHPTR_OBJECT_FIELD_GENERIC;
-                    DISPATCH();
-                }
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
+            // NOTE NATIVE FIELD REWRITE!!
+            if (stackValue.isAnyNativeStruct()) {
+                ip = saveObjPtrPos - 2;
+                code[ip] = OP_PUSHPTR_OBJECT_FIELD_GENERIC;
+                DISPATCH();
             }
-
+#endif
             THROW_VM_ERROR(ip, OP_PUSHPTR_OBJECT_FIELD, "Object not found:",stackValue.toString());
             DISPATCH();
         }
@@ -627,14 +628,14 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
 
         if (!stackValue.isObjectPointer()) [[unlikely]] {
-            #ifdef DREIZEHN_NATIV_FIELD_TYPES
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
             if (stackValue.isAnyNativeStruct()) {
                 env.mFieldWriteBackPool->flush();
                 Value nativValue = NativeStructField_get(stackValue,fieldSymId);
                 stackValue =  env.mFieldWriteBackPool->allocateNativeStructField(stackValue,fieldSymId,nativValue);
                 DISPATCH();
             }
-            #endif
+#endif
             THROW_VM_ERROR(ip, OP_PUSHPTR_OBJECT_FIELD_GENERIC, "Object not found:",stackValue.toString());
             DISPATCH();
         }
@@ -670,17 +671,16 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
         const Value objectValue = POP_STACK();
         if (!objectValue.isObjectPointer()) [[unlikely]] {
-
-            if (!objectValue.isObjectPointer()) [[unlikely]] {
-                // NOTE NATIVE FIELD REWRITE!!
-                if (objectValue.isAnyNativeStruct()) {
-                    ip = saveObjPtrPos - 2;
-                    code[ip] = OP_SAVE_OBJECT_FIELD_GENERIC;
-                    // need to push again :/
-                    PUSH_STACK(objectValue);
-                    DISPATCH();
-                }
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
+            // NOTE NATIVE FIELD REWRITE!!
+            if (objectValue.isAnyNativeStruct()) {
+                ip = saveObjPtrPos - 2;
+                code[ip] = OP_SAVE_OBJECT_FIELD_GENERIC;
+                // need to push again :/
+                PUSH_STACK(objectValue);
+                DISPATCH();
             }
+#endif
 
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD, "Object not found:",objectValue.toString());
             DISPATCH();
@@ -732,11 +732,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
 
         if (!objectValue.isObjectPointer()) [[unlikely]] {
+#ifdef DREIZEHN_NATIV_FIELD_TYPES
             // NOTE NativeStruct
             if (objectValue.isAnyNativeStruct()) {
                 stackValue = NativeStructField_set(objectValue,fieldSymId,stackValue);
                 DISPATCH();
             }
+#endif
             THROW_VM_ERROR(ip, OP_SAVE_OBJECT_FIELD_GENERIC, "Object not found:",objectValue.toString());
             DISPATCH();
         }

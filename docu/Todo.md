@@ -1,6 +1,6 @@
 # Todo for Version 1.0 (why not ;)) 
 
-## Prepare 
+## Let's make it slow:
 
 - [X] Disable bytecode - i will rewrite it after AST is running *byebye*
     - [X] VM: disable run
@@ -19,7 +19,7 @@
     - scripts/test_fibonacci.13: 0.696u 0.003s 0:00.70 98.5%
     - scripts/StarField2.13 bench: 6.213u 0.205s 0:06.65 96.3% 
     
-- [ ] replace evaluatePtr
+- [X] replace evaluatePtr
     - [X] add evaluateAssign
         - [X] LocalVariableExpression
         - [X] GlobalVariableExpression
@@ -49,10 +49,12 @@
         - scripts/test_fibonacci.13: 0.802u 0.003s 0:00.80 100.0%
         - scripts/StarField2.13 bench: 6.883u 0.175s 0:07.29 96.7%
 
-- [ ] Validation for evaluatePtr agaist NaNValue is NOT possible for assign 
+        
+- [X] Validation for evaluatePtr agaist NaNValue is NOT possible for assign 
         - do i need to rewrite evalute??? 
-    
-- [ ] ValueObject replace all pointer stuff:
+        - no only evaluateAssign must must be checked!
+        
+- NOT! ValueObject replace all pointer stuff:
     - **WAIT** check what still can be used! GC!!
     - onGetFieldPtr
     - getDynamicFieldPtr
@@ -60,6 +62,14 @@
     - onMethodCallGetAssignPtr
     - onGetArrayIndexPtr
     - onGetArrayByStringSymId
+
+- Should i think about bytecode registers now ? since i disabled all i can 
+redesign it. But this in only fast for local variables not for fields or 
+methods -- or i need a sync again -- 
+
+    - pro: less bytecodes
+    - pro: fast math
+    - contra: sync madness: methods/fields/array
 
     
 - [ ] Syntax: 

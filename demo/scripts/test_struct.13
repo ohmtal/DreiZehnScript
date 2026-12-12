@@ -1,4 +1,4 @@
-print "Dynamic Struct Benchmark-Test for DreiZehn Script (0.8)"
+print "Struct Benchmark-Test for DreiZehn Script (1.0)"
 import Core
 import Math
 

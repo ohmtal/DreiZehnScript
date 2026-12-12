@@ -1,6 +1,17 @@
-# Todo for Version 1.0 (why not ;)) 
+# Todo and Roadmap for Version 1.0
 
-## Let's make it slow:
+Pre 1.0 was designed using Value's only and work a lot with pointers to fast
+assign new values. Assign did fetch a pointer, cache it if possible, update
+gc on old value, update gc for new value and finally write directly to the pointer. 
+So fields for example was sooo fast. But with Version 1 i want to link native data types. 
+Experimenting with write back cache was bad, as expected, so i changed the 
+design to: load value, update gc on old and new then write the new value back.
+So it need to fetch a field by symid twice and the native fields pointer can't
+be cached so field and writable methods access is much slower. I disabled 
+Bytecode complety to go ahead with Interpreter first. When this is done i can
+start implementing the bytecode again. 
+
+## Let's make it slow but supporting native types:
 
 - [X] Disable bytecode - i will rewrite it after AST is running *byebye*
     - [X] VM: disable run
@@ -53,7 +64,7 @@
 - [X] Validation for evaluatePtr agaist NaNValue is NOT possible for assign 
         - do i need to rewrite evalute??? 
         - no only evaluateAssign must must be checked!
-        
+                
 - NOT! ValueObject replace all pointer stuff:
     - **WAIT** check what still can be used! GC!!
     - onGetFieldPtr
@@ -62,7 +73,52 @@
     - onMethodCallGetAssignPtr
     - onGetArrayIndexPtr
     - onGetArrayByStringSymId
+    
+## Make it Faster again 
 
+- Fields and Methods:
+    - The old onGet/SetField vitual methods should be removed since it's a call 
+    which can NOT be cached any more. The problem are the optional or flexible 
+    parameters. 
+    - Methods can be cached when i remove the vitual calls and replace it with 
+    registered methods. 
+    - Struct fields index can be cached - need to replace the maps with lookup/index
+    - Dynamic fields index can be cached 
+    - Static fields index can be cached 
+    
+- [ ] inline std::unordered_map <int,UserObjectDefintion> gUserObjectTypes;
+    - used by `const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId)`
+    - this was designed to lookup the help and not the field and function calls
+    so it need a redesign first!
+    
+- [ ] onGetField
+    - [ ] functions/PointVectorObjectFunctions.h
+    - [ ] functions/PixelBufferFunctions.h
+    - [ ] core/BaseObjects.h
+
+    - [ ] SDL3/SDL3Functions.cpp
+    - [ ] Raylib/RaylibFunctions.cpp
+
+
+- onMethod
+    - [ ] functions/FileFunctions.h
+    - [ ] functions/PointVectorObjectFunctions.h
+    - [ ] functions/PixelBufferFunctions.h
+    - [ ] core/BaseObjects.h
+    - [ ] core/BaseObjects.cpp
+    - [ ] core/VectorFunctions.cpp
+    - [ ] core/VectorFunctions.h
+    
+    - [ ] Miniaudio/MiniAudioFunctions.cpp
+    - [ ] minifb/MinifbFunctions.cpp
+    - [ ] Fenster/FensterFunctions.cpp
+    - [ ] Fenster/FensterAudioFunctions.cpp
+
+- [ ] remove the virtuals 
+    - [ ] core/ValueObject.cpp
+    - [ ] core/ValueObject.h
+
+    
 - Should i think about bytecode registers now ? since i disabled all i can 
 redesign it. But this in only fast for local variables not for fields or 
 methods -- or i need a sync again -- 
@@ -71,8 +127,21 @@ methods -- or i need a sync again --
     - pro: fast math
     - contra: sync madness: methods/fields/array
 
+## Upgrade Syntax - ideas:
+
+To do or not to do: Multi line statements without '\' require a statement 
+separator like ';'. It would be also better to encapsulate everything so a 
+look ahead parser can be much more flexible.
     
 - [ ] Syntax: 
     - [ ] Function and Method Calls require Paren '(,)'
     - [ ] Method also triggered by `.` + Paren and `->` removed
-- ?? do i remove the block parsing ??
+- ?? do i remove the block parsing ?? - but the missed "end" view is so nice ;)
+
+
+## Port SDL3
+
+When i get the field access fast"er" again it's time to use it ;)
+With native types and trampoline in place it should be much easier to "auto" link SDL3. 
+There are some functions expecting a pointer list - this will be tricky but the 
+basics should be easy. 

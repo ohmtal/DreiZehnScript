@@ -9,8 +9,10 @@ I used my Benchmark Script from ElfScript:
 - 👾 DreiZehn(0.9d): 1.252u 0.006s 0:01.26 99.2%     0+0k 0+0io 0pf+0w
 - Elfscript 0.7c: 1.354u 0.002s 0:01.36 99.2%     0+0k 0+0io 0pf+0w
 - 👾 DreiZehn(0.9a): 1.410u 0.005s 0:01.42 99.2%     0+0k 0+0io 0pf+0w 
+- 🐏 DLS 0.71: 1.456u 0.003s 0:01.46 99.3%
 - 🐢 DreiZehn(0.91c): 1.746u 0.006s 0:01.75 99.4%
 - 👾 DreiZehn(0.9b ?!): 1.873u 0.004s 0:01.88 99.4%     0+0k 0+0io 0pf+0w
+- 🐞 DreiZehn(1.0a): 2.035u 0.006s 0:02.05 99.0%
 - 🐏 DLS 0.61: 2.054u 0.004s 0:02.07 99.0%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.9e): 2.594u 0.006s 0:02.61 99.2%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.9d): 3.463u 0.004s 0:03.48 99.4%     0+0k 0+0io 0pf+0w
@@ -32,7 +34,9 @@ I used my Benchmark Script from ElfScript:
 - 🐢 DreiZehn 0.1: 26.907u 0.006s 0:27.00 99.6%    0+0k 0+0io 0pf+0w
 - OGE3D (my Torque3D based on 3.10) : 33.268u 0.299s 0:33.61 99.8%  0+0k 0+24io 0pf+0w
 
-🐢 == Interpreter
+🐢 == Interpreter 
+
+🐞 == Interpreter 1.0
 
 👾 == bytecode 
 
@@ -51,8 +55,10 @@ it can happen, that when i restart the prog that it's only peek 310 not 340
 - 👾 DreiZehn(0.91c): 5.063u 0.184s 0:05.45 96.1% 
 - 👾 DreiZehn(0.9e): 5.391u 0.200s 0:05.82 96.0% (peek: 600FPS, low: 500FPS)
 - 🐏 DLS 0.61: 5.934u 0.222s 0:06.35 96.8%     0+0k 0+0io 0pf+0w
+- 🐏 DLS 0.71: 6.040u 0.168s 0:06.39 97.0%
 - 🐢 DreiZehn(0.91c): 6.213u 0.196s 0:06.65 96.2%
 - 🐏 DLS 0.6: 6.391u 0.212s 0:06.83 96.6%     0+0k 0+0io 0pf+0w
+- 🐞 DreiZehn(1.0a): 6.708u 0.235s 0:07.15 96.9%
 - 🐢 DreiZehn(0.9f): 7.477u 0.230s 0:07.91 97.3% (peek: 440FPS, low: 425FPS)
 - 🐢 DreiZehn(0.9e): 8.672u 0.218s 0:09.16 96.9%(peek: 350 FPS, low: 325 FPS)
 - 🐏 DLS 0.5: 8.866u 0.224s 0:09.31 97.5%  (peek: 350 DPS, low: 320 FPS ) 
@@ -129,6 +135,7 @@ Note on 0.5c: Added inline OP and OP assign :) Nearly as fast as global var
 - 🐢 DreiZehn(0.8a): 5.529u 0.003s 0:05.55 99.4%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.7c): 7.448u 0.005s 0:07.47 99.5%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.7f): 7.817u 0.003s 0:07.85 99.4%     0+0k 0+0io 0pf+0w
+- 🐞 DreiZehn(1.0a): 8.640u 0.006s 0:08.65 99.8%
 - 🐢 DreiZehn 0.6b: 8.945u 0.003s 0:08.98 99.5%     0+0k 8+0io 0pf+0w
 - 🐢 DreiZehn 0.6a: 11.743u 0.004s 0:11.78 99.6%    0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn 0.5c: 13.057u 0.004s 0:13.09 99.6%    0+0k 0+0io 0pf+0w
@@ -152,9 +159,11 @@ print "Fib recursiv" num "=" (fib num)
 - 👾 DreiZehn(0.9e): 0.337u 0.004s 0:00.34 97.0%     0+0k 0+0io 0pf+0w
 - 👾 DreiZehn(0.9f):  0.346u 0.001s 0:00.34 100.0%    0+0k 0+0io 0pf+0w
 - ruby (3.4.10): 0.447u 0.013s 0:00.48 93.7%     0+0k 3392+0io 67pf+0w
+- 🐏 DLS 0.71: 0.619u 0.003s 0:00.62 98.3% ( with new read only locals )
 - 👾 DreiZehn(0.9d): 0.646u 0.004s 0:00.65 98.4%     0+0k 0+0io 0pf+0w
 - Python (3.14.7): 0.649u 0.006s 0:00.65 98.4%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.91c): 0.677u 0.007s 0:00.68 98.5% 
+- 🐞 DreiZehn(1.0a): 0.712u 0.000s 0:00.71 100.0%
 - 🐏 DLS 0.61: 0.796u 0.001s 0:00.80 98.7%   (special globals with stack)
 - 🐏 DLS 0.6: 0.998u 0.002s 0:01.00 99.0%   (special globals with stack)
 - ElfScript 0.8a: 1.199u 0.001s 0:01.20 99.1%     0+0k 0+0io 0pf+0w

@@ -1,5 +1,7 @@
 # DreiZehn-Script Benchmark 
 
+New: 🐞 redesigned 1.0+ Interpreter (2026-12-12)
+
 I used my Benchmark Script from ElfScript:
 
 - 👾 DreiZehn(0.91c): 1.085u 0.003s 0:01.09 99.0%
@@ -131,6 +133,7 @@ Note on 0.5c: Added inline OP and OP assign :) Nearly as fast as global var
 - 🐢 DreiZehn(0.9e): 3.234u 0.003s 0:03.24 99.6%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.9c): 3.709u 0.004s 0:03.72 99.4%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.8e): 3.969u 0.005s 0:03.98 99.4%     0+0k 0+0io 0pf+0w
+- 🐏 DLS 0.71: 4.269u 0.009s 0:04.28 99.5%
 - 🐢 DreiZehn(0.8b): 5.150u 0.003s 0:05.16 99.8%     0+0k 0+0io 0pf+0w 
 - 🐢 DreiZehn(0.8a): 5.529u 0.003s 0:05.55 99.4%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.7c): 7.448u 0.005s 0:07.47 99.5%     0+0k 0+0io 0pf+0w

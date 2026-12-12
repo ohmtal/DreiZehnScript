@@ -6,7 +6,7 @@
 #include <array>
 #include <string>
 #include "Value.h"
-#include "NativeStructHandler.h"
+#include "nativeStruct/NativeStructHandler.h"
 
 namespace DreiZehn {
 

@@ -25,24 +25,6 @@ namespace DreiZehn {
     }
 
 
-//     uint16_t NativeStructRegistry::allocateTypeId(const char* typeName, IElfStorage* storage) {
-//
-//         static uint16_t nextTypeId = 1;
-//         uint16_t id = nextTypeId++;
-//
-//         getStorages()[id] = storage;
-//         registerTypeName(id, typeName);
-//
-//         std::string typeIdent = std::string("Type") + typeName;
-//         FunctionMap::RegisterConstants(typeIdent, id);
-//
-//         return id;
-//     }
-
-    // // void NativeStructRegistry::registerStorage(uint16_t typeId, IElfStorage* storage) {
-    // //     getStorages()[typeId] = storage;
-    // // }
-
     void NativeStructRegistry::registerField(uint16_t typeId, uint32_t symbolId, StructFieldCallbacks&& cb) {
         assert(typeId < getTypeInfos().size() && "TypeInfo overflow!");
         auto& info = getTypeInfos()[typeId];
@@ -60,32 +42,17 @@ namespace DreiZehn {
         assert( typeId == requestedTypeId && "registerTypeName id missmatch");
         getTypeInfos().push_back({typeId,name});
     }
-    // void NativeStructRegistry::registerTypeName(uint16_t typeId, const char* name) {
-    //     auto& info = getTypeInfos()[typeId];
-    //     info.typeId = typeId;
-    //     info.name = name;
-    // }
 
     void NativeStructRegistry::printAllStats() {
         auto& storages = getStorages();
         Tools::printf("=== Native Structs / Handles (%zu Types registered) ===\n", storages.size());
-        U16 typeId;
+        U16 typeId = 0;
         for (const auto& storage : storages) {
             if (storage) {
                 storage->printStats(getTypeName(typeId), typeId);
             }
+            typeId++;
         }
     }
-
-    // void NativeStructRegistry::printAllStats() {
-    //     auto& storages = getStorages();
-    //     Tools::printf("=== Native Structs / Handles (%zu Types registered) ===\n", storages.size());
-    //
-    //     for (const auto& [typeId, storage] : storages) {
-    //         if (storage) {
-    //             storage->printStats(getTypeName(typeId), typeId);
-    //         }
-    //     }
-    // }
 
 }

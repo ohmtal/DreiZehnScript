@@ -6,7 +6,7 @@
 #include "core/FunctionMap.h"
 #include "Globals.h"
 #include "templates/Trampolin.h"
-#include "templates/NativeStructs.h"
+#include "nativeStruct/NativeStructsTemplates.h"
 
 using namespace DreiZehn;
 

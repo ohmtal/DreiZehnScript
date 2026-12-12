@@ -12,7 +12,7 @@
 #include "core/FunctionMap.h"
 #include <string.h>
 #include "core/BaseObjects.h"
-#include "core/NativeStructHandler.h"
+#include "nativeStruct/NativeStructHandler.h"
 
 #include "core/Token.h"
 #include "core/VectorFunctions.h"

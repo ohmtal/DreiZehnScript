@@ -12,7 +12,7 @@
 #include <cassert>
 
 #include "ValueObject.h"
-#include "core/NativeStructRegistry.h"
+#include "nativeStruct/NativeStructRegistry.h"
 #include "Globals.h"
 #include <cmath>
 

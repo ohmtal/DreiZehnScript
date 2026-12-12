@@ -2,11 +2,14 @@
 // Copyright (c) 2026 Thomas Hühn (XXTH)
 // SPDX-License-Identifier: MIT
 //-----------------------------------------------------------------------------
-// ElfStorage :: borrowed from ElfScript bit with reference counter for GC
+// ElfStorage
+// from ElfScript but completly redesigned with vector instead of unordered_map
+// and generations.
 //-----------------------------------------------------------------------------
 #pragma once
 #include <cinttypes>
-#include <unordered_map>
+#include <vector>
+#include <type_traits>
 #include "Tools.h"
 
 namespace DreiZehn {
@@ -26,76 +29,132 @@ namespace DreiZehn {
             T data;
             int32_t refCount = 0;
             uint64_t creationTime = 0;
+            uint16_t generation = 1;
+            bool isActive = false;
         };
 
-        uint32_t mId = 0;
-        std::unordered_map<uint32_t, Entry> mMap;
+        std::vector<Entry> mVec;
+        std::vector<uint32_t> mFreeIndices;
 
-        uint32_t add(const T& item) {
-            uint32_t newId = ++mId;
-            mMap.emplace(newId, Entry{item, 0, Tools::time_since_start_milliseconds()});
-            return newId;
+        static constexpr uint32_t INDEX_BITS = 20;
+        static constexpr uint32_t INDEX_MASK = (1u << INDEX_BITS) - 1;
+        static constexpr uint32_t GEN_MASK   = 0xFFFu; // 12 Bits (max. 4095)
+
+        static uint32_t packId(uint32_t index, uint16_t gen) {
+            return (static_cast<uint32_t>(gen) << INDEX_BITS) | (index & INDEX_MASK);
         }
 
-        T* get(uint32_t id) {
-            auto it = mMap.find(id);
-            return (it != mMap.end()) ? &it->second.data : nullptr;
+        static uint32_t getIndex(uint32_t id) {
+            return id & INDEX_MASK;
+        }
+
+        static uint16_t getGen(uint32_t id) {
+            return static_cast<uint16_t>((id >> INDEX_BITS) & GEN_MASK);
+        }
+
+        uint32_t add(const T& item) {
+            if (mVec.empty()) {
+                mVec.emplace_back();
+            }
+
+            uint32_t index = 0;
+            if (!mFreeIndices.empty()) {
+                index = mFreeIndices.back();
+                mFreeIndices.pop_back();
+            } else {
+                index = static_cast<uint32_t>(mVec.size());
+                mVec.emplace_back();
+            }
+
+            auto& slot = mVec[index];
+            slot.data = item;
+            slot.refCount = 0;
+            slot.creationTime = Tools::time_since_start_milliseconds();
+            slot.isActive = true;
+
+            return packId(index, slot.generation);
+        }
+
+        auto get(uint32_t id) {
+            uint32_t index = getIndex(id);
+            uint16_t gen = getGen(id);
+
+            if (index == 0 || index >= mVec.size() || !mVec[index].isActive || mVec[index].generation != gen) {
+                if constexpr (std::is_pointer_v<T>) return static_cast<T>(nullptr);
+                else return static_cast<T*>(nullptr);
+            }
+
+            if constexpr (std::is_pointer_v<T>) return mVec[index].data;
+            else return &mVec[index].data;
         }
 
         void retain(uint32_t id) override {
-            auto it = mMap.find(id);
-            if (it != mMap.end()) {
-                it->second.refCount++;
-            }
+            uint32_t index = getIndex(id);
+            if (index == 0 || index >= mVec.size() || !mVec[index].isActive || mVec[index].generation != getGen(id)) return;
+            mVec[index].refCount++;
         }
 
         void release(uint32_t id) override {
-            auto it = mMap.find(id);
-            if (it != mMap.end() && it->second.refCount > 0) {
-                it->second.refCount--;
-            }
+            uint32_t index = getIndex(id);
+            if (index == 0 || index >= mVec.size() || !mVec[index].isActive || mVec[index].generation != getGen(id)) return;
+            if (mVec[index].refCount > 0) mVec[index].refCount--;
         }
 
         void sweep(uint64_t curTime, uint64_t maxAgeMs) override {
-            for (auto it = mMap.begin(); it != mMap.end(); ) {
-                if (it->second.refCount < 1 && (curTime - it->second.creationTime) > maxAgeMs) {
+            for (uint32_t index = 1; index < mVec.size(); ++index) {
+                auto& slot = mVec[index];
+                if (slot.isActive && slot.refCount < 1 && (curTime - slot.creationTime) > maxAgeMs) {
                     if constexpr (UnloadFunc != nullptr) {
-                        UnloadFunc(it->second.data);
+                        UnloadFunc(slot.data);
                     }
-                    it = mMap.erase(it);
-                } else {
-                    ++it;
+                    slot.isActive = false;
+                    slot.data = T{};
+
+                    slot.generation = (slot.generation + 1) & GEN_MASK;
+                    if (slot.generation == 0) slot.generation = 1;
+
+                    mFreeIndices.push_back(index);
                 }
             }
         }
 
         void clear() override {
             if constexpr (UnloadFunc != nullptr) {
-                for (auto& [key, entry] : mMap) {
-                    UnloadFunc(entry.data);
+                for (auto& slot : mVec) {
+                    if (slot.isActive) {
+                        UnloadFunc(slot.data);
+                    }
                 }
             }
-            mMap.clear();
-            mId = 0;
+            mVec.clear();
+            mFreeIndices.clear();
         }
 
-        // FIXME CPP!
         void printStats(const char* typeName, uint16_t typeId) const override {
-            if (mMap.empty()) return; // Leere Storages optional überspringen
+            if (mVec.size() <= 1) return;
 
-            Tools::printf("  [StructType: %s | TypeID: %u | Count: %zu]\n", typeName, typeId, mMap.size());
-            for (const auto& [id, entry] : mMap) {
+            size_t activeCount = 0;
+            for (size_t i = 1; i < mVec.size(); ++i) {
+                if (mVec[i].isActive) activeCount++;
+            }
+
+            Tools::printf("  [StructType: %s | TypeID: %u | Active: %zu | Slots: %zu]\n",
+                          typeName, typeId, activeCount, mVec.size() - 1);
+
+            for (uint32_t index = 1; index < mVec.size(); ++index) {
+                const auto& entry = mVec[index];
+                if (!entry.isActive) continue;
+
                 const void* ptr = nullptr;
                 if constexpr (std::is_pointer_v<T>) {
                     ptr = static_cast<const void*>(entry.data);
                 } else {
                     ptr = static_cast<const void*>(&entry.data);
                 }
-                Tools::printf("    -> ID: %u | Ptr: %p | Assigned: %d\n", id, ptr, entry.refCount);
+                uint32_t fullId = packId(index, entry.generation);
+                Tools::printf("    -> Handle: %u (Idx: %u, Gen: %u) | Ptr: %p | Assigned: %d\n",
+                              fullId, index, entry.generation, ptr, entry.refCount);
             }
         }
-
     };
-
-    // -----------------------------------------------------------------------
 }

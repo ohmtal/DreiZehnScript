@@ -77,7 +77,6 @@ function Flux::Init(this)
 end
 -- -----------------------------------------------------------------------------
 function Flux::Update(this, dt)
-
     forEach item this.Rects
         // flux::DrawRect item["point"] item["color"] item["fill"]
         item["point"][0] += item["vec"][0] #* dt

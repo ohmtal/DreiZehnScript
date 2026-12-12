@@ -4,7 +4,7 @@
 //-----------------------------------------------------------------------------
 #include <cinttypes>
 #include "core/Value.h"
-#include "core/NativeStructRegistry.h"
+#include "NativeStructRegistry.h"
 
 namespace DreiZehn {
 

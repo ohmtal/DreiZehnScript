@@ -5,8 +5,8 @@
 // NOTE: this only works if all elements are Literals (no variables inside)
 // -----------------------------------------------------------------------------
 // MiniAudio Test
-define SAMPLE_RATE    =  48000.0
-// define SAMPLE_RATE    =   8000.0
+// define SAMPLE_RATE    =  16000.0
+define SAMPLE_RATE    =   8000.0
 define SOUND_RATE_8K  =   8000.0 / SAMPLE_RATE
 define SOUND_RATE_12K =  12000.0 / SAMPLE_RATE
 define SOUND_RATE_16K =  16000.0 / SAMPLE_RATE

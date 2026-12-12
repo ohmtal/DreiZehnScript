@@ -31,10 +31,7 @@
 #include "core/ValueMathFunc.h"
 #include "core/GarbageCollection.h"
 
-// // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
-// // // #include "core/FieldWriteBackPool.h"
-// // // #endif
-#include "core/NativeStructHandler.h"
+#include "nativeStruct/NativeStructHandler.h"
 
 namespace DreiZehn {
 

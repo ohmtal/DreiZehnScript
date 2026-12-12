@@ -11,12 +11,12 @@
 #include <cinttypes>
 #include <unordered_map>
 #include <functional>
-#include "BaseTypeTraits.h"
-#include "ValueTypeTraits.h"
+#include "templates/BaseTypeTraits.h"
+#include "templates/ValueTypeTraits.h"
 #include "core/Value.h"
 #include "toolbox/ElfStorage.h"
 #include "toolbox/SymbolTable.h"
-#include "core/NativeStructRegistry.h"
+#include "NativeStructRegistry.h"
 
 
 namespace DreiZehn {
@@ -186,7 +186,7 @@ using CleanStructType = std::remove_cvref_t<std::remove_pointer_t<T>>;
 template<typename T>
 struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType<T>>::getTypeID())>> {
     static constexpr bool isDirectHandle = []() {
-        if constexpr (requires { NativeStructTraits<T>::isHandle; }) {
+        if constexpr (requires { { NativeStructTraits<T>::isHandle } -> std::convertible_to<bool>; }) {
             return NativeStructTraits<T>::isHandle;
         }
         return false;
@@ -298,7 +298,9 @@ struct DreiZehn::NativeStructTraits<type> { \
     } \
 };
 
-// Objects like SDL_Window
+// Objects like SDL_Window Example:
+// IMPLEMENT_HANDLE(SDL_Window*, SDL_DestroyWindow)
+// NOTE: with Star!
 #define IMPLEMENT_HANDLE(ptrType, destroyFn) \
 template<> \
 struct DreiZehn::NativeStructTraits<ptrType> { \

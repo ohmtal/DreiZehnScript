@@ -130,13 +130,7 @@ namespace DreiZehn::FunctionMap {
     inline void RegisterConstants(U32 symId, const Value& value) {
 
         Value* curConst = getConstants(symId);
-        // if (curConst && curConst->isObjectPointer()) {
-        //     curConst->asPointerObject()->setAssigned(false);
-        // }
         if (curConst)  curConst->Release();
-        // if (value.isObjectPointer()) {
-        //     value.asPointerObject()->setAssigned(true);
-        // }
         value.Assign();
         RegisteredConstants[symId] = value;
     }

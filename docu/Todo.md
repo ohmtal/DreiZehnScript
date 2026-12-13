@@ -91,8 +91,7 @@ start implementing the bytecode again.
 - [ ] onGetField
     - [X] core/BaseObjects.h
     - [X] functions/PointVectorObjectFunctions.h
-    
-    - [ ] functions/PixelBufferFunctions.h
+    - [X] functions/PixelBufferFunctions.h
 
     - should i kick them - at least SDL3 will be complety redone 
     - [ ] SDL3/SDL3Functions.cpp
@@ -105,7 +104,7 @@ start implementing the bytecode again.
         - [X] StructObject::onMethodCall !! lol 2nd and stuck !! 1-999 parameters! v
         - [X] ArrayObject::onMethodCall
     - [X] functions/PointVectorObjectFunctions.h
-    - [.] functions/PixelBufferFunctions.h ==> **80% fettisch**
+    - [X] functions/PixelBufferFunctions.h 
     
     - [ ] functions/FileFunctions.h
     - [ ] core/VectorFunctions.cpp

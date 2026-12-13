@@ -17,18 +17,8 @@ namespace DreiZehn{
         mLocalsRegister.resize(LOCALS_SIZE);
         pushLocalStack(0);
         mLocalVarCount.reserve(16);
-    // // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
-    // // //     mFieldWriteBackPool = new FieldWriteBackPool();
-    // // // #endif
     }
-    Environment::~Environment() {
-        // // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        // // // if (mFieldWriteBackPool != nullptr) {
-        // // //     delete mFieldWriteBackPool;
-        // // //     mFieldWriteBackPool = nullptr;
-        // // // }
-        // // // #endif
-    }
+    Environment::~Environment() = default;
 
 
 

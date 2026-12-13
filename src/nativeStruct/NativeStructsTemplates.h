@@ -17,6 +17,7 @@
 #include "toolbox/ElfStorage.h"
 #include "toolbox/SymbolTable.h"
 #include "NativeStructRegistry.h"
+#include "core/VectorFunctions.h"
 
 
 namespace DreiZehn {
@@ -214,56 +215,87 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
             // storedPtr ist vom Typ SDL_Window** -> einmal dereferenzieren gibt SDL_Window*
             return storedPtr ? *storedPtr : nullptr;
         } else if constexpr (std::is_pointer_v<T>) {
-            // Für Struct-Pointer wie SDL_FPoint*
+            //  Struct-Pointer like SDL_FPoint*
             return storedPtr;
         } else {
-            // Für Struct-Values wie SDL_FPoint
+            //  Struct-Values like SDL_FPoint
             return storedPtr ? *storedPtr : StorageT{};
+        }
+    }
+
+    static std::string getTypeName() {
+        if constexpr (requires { NativeStructTraits<StorageT>::getTypeName(); }) {
+            return std::string(NativeStructTraits<StorageT>::getTypeName());
+        } else {
+            // int id = NativeStructTraits<StorageT>::getTypeID();
+            // auto it = gUserObjectTypes.find(id);
+            // if (it != gUserObjectTypes.end()) return it->second.mName;
+            return "NativeStruct";
         }
     }
 };
 
-// template<typename T>
-// struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType<T>>::getTypeID())>> {
-//     using BaseT = CleanStructType<T>;
-//
-//     static bool check(const Value& v) {
-//         return v.isNativeStruct(NativeStructTraits<BaseT>::getTypeID());
-//     }
-//
-//     // --- By-Value ---
-//     static Value toValue(const BaseT& obj) {
-//         uint32_t id = NativeStructTraits<BaseT>::getStorage().add(obj);
-//         return Value(NativeStructTraits<BaseT>::getTypeID(), id);
-//     }
-//
-//     // --- By-Pointer ---
-//     static Value toValue(BaseT* ptr) {
-//         if (!ptr) return Value();
-//         uint32_t id = NativeStructTraits<BaseT>::getStorage().add(*ptr);
-//         return Value(NativeStructTraits<BaseT>::getTypeID(), id);
-//     }
-//
-//     // --- from both ----
-//     static T fromValue(const Value& v) {
-//         uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
-//         BaseT* ptr = NativeStructTraits<BaseT>::getStorage().get(id);
-//
-//         if (!ptr) {
-//             Tools::errorf("Error: Attempted to access destroyed native struct '%s'!\n",
-//                           NativeStructRegistry::getTypeName(NativeStructTraits<BaseT>::getTypeID()));
-//             return BaseT{};
+//------------------------------------------------------------------------------
+// feed Vector Elements for pointer count function
+template<typename T>
+struct ValueConverter<std::vector<T>> {
+    static std::string getTypeName() {
+        return getScriptTypeName<T>() + "[]"; // Ergibt z.B. "SDL_FPoint[]" in der Hilfe
+    }
+
+    static bool check(const Value& v) {
+        if (!v.isObjectPointer() || v.asPointerObject()->mType != TypeVectorObject) return false;
+        VectorValueObject* vec = static_cast<VectorValueObject*>(v.asPointerObject());
+        const auto& elements = vec->getElements();
+        for (const auto& elem : elements) {
+            if (!ValueConverter<T>::check(elem)) return false;
+        }
+        return true;
+    }
+
+    static std::vector<T> fromValue(const Value& v) {
+        // checked before
+        VectorValueObject* vec = static_cast<VectorValueObject*>(v.asPointerObject());
+        const auto& elements = vec->getElements();
+        std::vector<T> result;
+        result.reserve(elements.size());
+        for (const auto& elem : elements) {
+            elem.Assign();
+            result.push_back(ValueConverter<T>::fromValue(elem));
+        }
+        return result;
+    }
+
+    static Value toValue(const std::vector<T>& vec) {
+        auto* arrayObj = new VectorValueObject();
+
+        auto& elements = arrayObj->getElements();
+        elements.reserve(vec.size());
+        for (const auto& item : vec) {
+            item.Assign();
+            elements.push_back(ValueConverter<T>::toValue(item));
+        }
+
+        return ValueConverter<VectorValueObject*>::toValue(arrayObj);
+    }
+};
+
+// NOTE Example: SDL_GetRectEnclosingPoints
+// RegisterAutoFunction("SDL_GetRectEnclosingPoints",
+//     [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect>
+// {
+//         SDL_FRect result{};
+//         if (SDL_GetRectEnclosingPointsFloat(points.data(), (int)points.size(), clip, &result)) {
+//             return result;
 //         }
-//         return *ptr;
-//
-//         if constexpr (std::is_pointer_v<T>) {
-//             return ptr;
-//         } else {
-//             //TODO Error-Handling/Assert
-//             return *ptr;
-//         }
-//     }
-// };
+//         return std::nullopt;
+//     },
+//     std::make_tuple(static_cast<const SDL_FRect*>(nullptr))
+// );
+
+
+
+
 
 // -----------------------------------------------------------------------------
 // for types like SDL_Window with unload function

@@ -34,11 +34,6 @@ namespace DreiZehn {
     struct PixelBufferObject: ValueObject {
         pixel_buffer mBuffer;
 
-        // Methods
-        inline static ValueObjectProperty setDataProp;
-        inline static ValueObjectProperty cloneRotate90Prop, cloneRotateFreeProp;
-
-
         PixelBufferObject(int w, int h) : ValueObject(TypePixelBuffer){
             mBuffer.width = w;
             mBuffer.height = h;
@@ -48,8 +43,6 @@ namespace DreiZehn {
 
         static void RegisterSymbols();
         static PixelBufferObject* Construct(uint32_t width, uint32_t heigth);
-
-        bool onMethodCall(Environment& env, uint32_t methodId, ValueSpan args, Value& ret) override;
 
     protected:
         uint32_t setGet(uint32_t index,TypedRangeArray<Value,0,1> args);
@@ -63,6 +56,9 @@ namespace DreiZehn {
         bool pbToBmp(const char* filename);
         bool pbToTga(const char* filename);
         bool pbFromTga(const char* filename);
+        uint32_t pbSetData(TypedRangeSpan<uint32_t, 4,256> args);
+        PixelBufferObject* rot90();
+        PixelBufferObject* rotFree(float angle);
 
     };
     IMPLEMENT_CLASS(PixelBufferObject, TypePixelBuffer);

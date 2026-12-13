@@ -95,6 +95,31 @@ namespace DreiZehn {
         return load_from_tga(filename, mBuffer) ;
     }
 
+
+    uint32_t PixelBufferObject::pbSetData(TypedRangeSpan<uint32_t, 4,256> args) {
+        if (!mBuffer.buffer ) return false;
+        uint32_t buffercount = mBuffer.width * mBuffer.height;
+        uint32_t argscount = args.size();
+        if (argscount > buffercount) argscount = buffercount;
+        for (uint32_t i = 0 ; i < argscount; i++) {
+            mBuffer.buffer[i] = args[i];
+        }
+        return argscount;
+    }
+    PixelBufferObject* PixelBufferObject::rot90() {
+        if (!mBuffer.buffer) return nullptr;
+
+        PixelBufferObject* obj = new PixelBufferObject( mBuffer.width, mBuffer.height);
+        rotate90_clockwise(mBuffer, obj->mBuffer);
+        return obj;
+    }
+    PixelBufferObject* PixelBufferObject::rotFree(float angle){
+        if (!mBuffer.buffer) return nullptr;
+        PixelBufferObject* obj = new PixelBufferObject( mBuffer.width, mBuffer.height);
+        rotate_arbitrary(mBuffer, obj->mBuffer, angle);
+        return obj;
+    }
+
     void PixelBufferObject::RegisterSymbols() {
         static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
 
@@ -113,196 +138,15 @@ namespace DreiZehn {
         RegisterAutoMethod(TypePixelBuffer, "print",&PixelBufferObject::print,{},"print data (handle with care)");
         RegisterAutoMethod(TypePixelBuffer, "save",&PixelBufferObject::pbToTga,{},"save as uncompressed tga file.");
         RegisterAutoMethod(TypePixelBuffer, "load",&PixelBufferObject::pbFromTga,{},"load uncompressed tga file.");
+        RegisterAutoMethod(TypePixelBuffer, "setData",&PixelBufferObject::pbSetData,{},"create a small image with parameter");
+        RegisterAutoMethod(TypePixelBuffer, "cloneRotate90",&PixelBufferObject::rot90,{},"rotate the current image clockwise 90° and return the new image.");
+        RegisterAutoMethod(TypePixelBuffer, "cloneRotateFree",&PixelBufferObject::rotFree,{},"rotate the current image by angle and return the new image.");
 
 
 
         RegisterAutoField(TypePixelBuffer, "width",&PixelBufferObject::mBuffer,&pixel_buffer::width,true);
         RegisterAutoField(TypePixelBuffer, "height",&PixelBufferObject::mBuffer,&pixel_buffer::height,true);
 
-
-        // TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-        setDataProp = ValueObjectProperty("setData", 1,65536
-        , "read number params to set the pixels (max: 65536 == 256*256)", TypePixelBuffer);
-
-        cloneRotate90Prop=ValueObjectProperty("cloneRotate90", 0,0
-        , "clone the current buffer and return it rotated 90 degree blockwise", TypePixelBuffer);
-
-        cloneRotateFreeProp=ValueObjectProperty("cloneRotateFree", 1,1
-        , "clone the current buffer and return it rotated  degree ", TypePixelBuffer);
-
-
-
-    }
-
-    // -------------------------------------------------------------------------
-    inline bool PixelBufferObject::onMethodCall(Environment& env, uint32_t methodId, ValueSpan args, Value& ret) {
-        if (!mBuffer.buffer ) {
-            return true;
-        }
-
-
-        // // ------- setPixel
-        // if (setPixelProp.matchMethod( methodId , args) == 1) {
-        //     int32_t x = args[0].getUInt();
-        //     int32_t y = args[1].getUInt();
-        //
-        //     uint32_t color = args[2].getUInt();
-        //
-        //     mBuffer.set(x,y,color);
-        //     return true;
-        // }
-        // // ------- setPixel
-        // else if (setPixelAtProp.matchMethod( methodId , args) == 1) {
-        //     int32_t index = args[0].getUInt();
-        //     uint32_t color = args[1].getUInt();
-        //     mBuffer.setAt(index,color);
-        //     return true;
-        // }
-        // ------- pixel
-        // else if (pixelProp.matchMethod( methodId , args) == 1) {
-        //     U32 index = args[0].getInt();
-        //     if ( args.size() > 0 ) {
-        //         U32 color = args[1].getUInt();
-        //         if (!mBuffer.setAt(index, color)) return false;
-        //         ret = args[1];
-        //         return true;
-        //     }
-        //     U32 resultColor = 0;
-        //     if (!mBuffer.getAt(index, resultColor)) return false;
-        //     ret = Value(resultColor);
-        //     return true;
-        // }
-        // // ------- clear
-        // else if (clearProp.matchMethod( methodId , args) == 1) {
-        //     if (!mBuffer.buffer  ) {
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //     uint32_t color = 0xFFFFFFFF;
-        //     if (args.size() > 0) {
-        //         color = args[0].getUInt();
-        //     }
-        //     std::fill_n(mBuffer.buffer, mBuffer.width * mBuffer.height, color);
-        //     return true;
-        // }
-        // // ------- line
-        // else if (lineProp.matchMethod( methodId , args) == 1) {
-        //     line(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getInt(), args[3].getInt(),args[4].getUInt());
-        //     return true;
-        // }
-        // // ------- rect
-        // else if (rectProp.matchMethod( methodId , args) == 1) {
-        //     int x = args[0].getInt();
-        //     int y = args[1].getInt();
-        //     int w = args[2].getInt();
-        //     int h = args[3].getInt();
-        //     uint32_t c = args[4].getUInt();
-        //
-        //     rect(&mBuffer, x,y,w,h,c);
-        //     return true;
-        // }
-        // // ------- circle
-        // else if (circleProp.matchMethod( methodId , args) == 1) {
-        //     circle(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getInt(), args[3].getUInt());
-        //     return true;
-        // }
-        // // ------- fill
-        // else if (fillProp.matchMethod( methodId , args) == 1) {
-        //     fill(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getUInt(), args[3].getUInt());
-        //     return true;
-        // }
-        // // ------- text
-        // else if (textProp.matchMethod( methodId , args) == 1) {
-        //     text(&mBuffer,
-        //                             args[0].getInt(), args[1].getInt(),
-        //                             args[2].getStringRef().c_str(),
-        //                             args[3].getInt(), args[4].getUInt());
-        //     return true;
-        // }
-        // // ------- export
-        // else if (exportProp.matchMethod( methodId , args) == 1) {
-        //
-        //     std::string filename = args[0].getStringRef().c_str();
-        //     save_to_bmp(args[0].getStringRef().c_str(), &mBuffer);
-        //     return true;
-        // }
-        // // ------- print
-        // else if (printProp.matchMethod( methodId , args) == 1) {
-        //     if (!mBuffer.buffer) return false;
-        //     uint32_t count = mBuffer.width * mBuffer.height;
-        //     for (uint32_t i = 0 ; i < count; i++) {
-        //         Tools::printf("%#x ",mBuffer.buffer[i]);
-        //     }
-        //     Tools::printf("\n");
-        //     return true;
-        // }
-        // ------- setData
-        else if (setDataProp.matchMethod( methodId , args) == 1) {
-            if (!mBuffer.buffer) return false;
-
-            uint32_t buffercount = mBuffer.width * mBuffer.height;
-            uint32_t argscount = args.size();
-            if (argscount > buffercount) argscount = buffercount;
-            for (uint32_t i = 0 ; i < argscount; i++) {
-                mBuffer.buffer[i] = args[i].getUInt();
-            }
-            ret = Value(argscount);
-            return true;
-        }
-
-        // // ------- save (tga)
-        // else if (saveProp.matchMethod( methodId , args) == 1) {
-        //     if (!mBuffer.buffer) return false;
-        //
-        //     if (!args[0].isString()) {
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //
-        //     ret = Value(save_to_tga(args[0].getStringRef().c_str(), mBuffer));
-        //
-        //     return true;
-        // }
-        // // ------- load (tga)
-        // else if (loadProp.matchMethod( methodId , args) == 1) {
-        //     if (!mBuffer.buffer) return false;
-        //
-        //     if (!args[0].isString()) {
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //
-        //     ret = Value(load_from_tga(args[0].getStringRef().c_str(), mBuffer));
-        //
-        //     return true;
-        // }
-        // ------- clone Rotate
-        else if (cloneRotate90Prop.matchMethod( methodId , args) == 1) {
-            if (!mBuffer.buffer) return false;
-
-            PixelBufferObject* obj = new PixelBufferObject( mBuffer.width, mBuffer.height);
-            rotate90_clockwise(mBuffer, obj->mBuffer);
-            ret = Value(obj);
-
-            return true;
-        }
-
-        else if (cloneRotateFreeProp.matchMethod( methodId , args) == 1) {
-            if (!mBuffer.buffer) return false;
-
-            float angle = args[0].getFloat();
-            PixelBufferObject* obj = new PixelBufferObject( mBuffer.width, mBuffer.height);
-            rotate_arbitrary(mBuffer, obj->mBuffer, angle);
-            ret = Value(obj);
-
-            return true;
-
-
-            return ValueObject::onMethodCall(env,methodId, args, ret);
-        }
-
-
-        return ValueObject::onMethodCall(env,methodId, args, ret);
     }
 
 // -------------------------------------------------------------------------

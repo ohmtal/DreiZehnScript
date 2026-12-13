@@ -848,8 +848,15 @@ namespace DreiZehn {
     // -----
 
     //------------------------------------------------------------------------------
-    // Native Structs:
+    // Constants
     //------------------------------------------------------------------------------
+    template<typename T>
+    inline U32 RegisterAutoConstant(std::string_view name, const T& value) {
+        using CleanType = std::decay_t<T>;
+        std::string nameStr(name);
+        Value scriptVal = ValueConverter<CleanType>::toValue(value);
+        return FunctionMap::RegisterConstants(nameStr, scriptVal);
+    }
 
 
 
@@ -946,6 +953,10 @@ struct _reg_assign_##className##_##methodName { \
 static _reg_assign_##className##_##methodName _inst_assign_##className##_##methodName; \
 static Value* _assign_##className##_##methodName args
 
+//------------------------------------------------------------------------------
+// Constants:
+//------------------------------------------------------------------------------
 
+#define REGISTER_AUTO_CONST(constName) RegisterAutoConstant(#constName, constName)
 
 

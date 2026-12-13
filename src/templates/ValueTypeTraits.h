@@ -7,6 +7,8 @@
 #include <utility>
 #include <type_traits>
 #include <string_view>
+#include <variant>
+#include <optional>
 
 #include "core/Value.h"
 #include "core/ValueObject.h"
@@ -21,6 +23,29 @@ namespace DreiZehn {
         static bool check(const Value&) { return true; }
         static Value fromValue(const Value& v) { return v; }
         static Value toValue(const Value& v) { return v; }
+    };
+
+// ------------- Pointer  ----------------
+    template<typename T>
+    struct ValidPtr {
+        T* ptr = nullptr;
+        ValidPtr(T* p) : ptr(p) {}
+        operator T*() const { return ptr; }
+    };
+
+    template<typename T>
+    struct ValueConverter<ValidPtr<T*>, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
+        static std::string getTypeName() {
+            return ValueConverter<T*>::getTypeName();
+        }
+
+        static bool isValidReturn(const ValidPtr<T*>& val) {
+            return val.ptr != nullptr;
+        }
+
+        static Value toValue(const ValidPtr<T*>& val) {
+            return ValueConverter<T*>::toValue(val.ptr);
+        }
     };
 
 // ------------- FLOAT ----------------
@@ -314,6 +339,33 @@ std::string buildSignatureImpl(std::string_view funcName, std::index_sequence<Is
 //     return buildSignatureImpl<Ret, ArgsTuple, NumDefaults>(funcName, std::make_index_sequence<totalArgs>{});
 // }
 
+// -------------------------------------------------------------------------
+// TypeRange with Variant
+// -------------------------------------------------------------------------
+template<typename... Ts>
+struct ValueConverter<std::variant<Ts...>> {
+    static std::string getTypeName() {
+        std::string res;
+        bool first = true;
+        ((res += (first ? (first = false, "") : " | ") + getScriptTypeName<Ts>()), ...);
+        return res;
+    }
+
+    static bool check(const Value& v) {
+        return (ValueConverter<Ts>::check(v) || ...);
+    }
+
+    static std::variant<Ts...> fromValue(const Value& v) {
+        std::optional<std::variant<Ts...>> result;
+        auto tryType = [&]<typename T>() {
+            if (!result && ValueConverter<T>::check(v)) {
+                result = ValueConverter<T>::fromValue(v);
+            }
+        };
+        (tryType.template operator()<Ts>(), ...);
+        return *result;
+    }
+};
 
 
 // -------------------------------------------------------------------------
@@ -362,6 +414,59 @@ struct ValueConverter<TypedRangeSpan<T, Min, Max>> {
         return res;
     }
 };
+
+
+// -------------------------------------------------------------------------
+template<typename T, size_t Min = 0, size_t Max = 16>
+struct TypedRangeArray {
+    static_assert(Min <= Max, "Min must be less than or equal to Max");
+    static_assert(Max <= 64, "Max too large for stack allocation, use RangeValueSpan or increase limit");
+
+    std::array<T, Max> values{};
+    size_t count = 0;
+
+    size_t size() const noexcept { return count; }
+    bool empty() const noexcept { return count == 0; }
+    const T& operator[](size_t i) const noexcept { return values[i]; }
+    T& operator[](size_t i) noexcept { return values[i]; }
+
+    auto begin() const noexcept { return values.begin(); }
+    auto end() const noexcept { return values.begin() + count; }
+};
+
+template<typename T, size_t Min, size_t Max>
+struct ValueConverter<TypedRangeArray<T, Min, Max>> {
+    static constexpr bool is_variadic = true;
+    static constexpr uint32_t min_variadic = Min;
+    static constexpr uint32_t max_variadic = Max;
+
+    static std::string getTypeName() {
+        return getScriptTypeName<T>() + "...";
+    }
+
+    static bool check(ValueSpan remainingArgs) {
+        if (remainingArgs.size() < Min || remainingArgs.size() > Max) {
+            return false;
+        }
+        for (const auto& v : remainingArgs) {
+            if (!ValueConverter<T>::check(v)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static TypedRangeArray<T, Min, Max> fromValue(ValueSpan remainingArgs) {
+        TypedRangeArray<T, Min, Max> res;
+        res.count = remainingArgs.size();
+        for (size_t i = 0; i < res.count; ++i) {
+            res.values[i] = ValueConverter<T>::fromValue(remainingArgs[i]);
+        }
+        return res;
+    }
+};
+
+
 // -------------------------------------------------------------------------
 // default parameters
 // -------------------------------------------------------------------------

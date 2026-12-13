@@ -41,22 +41,22 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     struct BasePointObject : public ValueObject {
 
-    public:
-        // -------------------------------------------------------------------------
-        inline bool onSetField(uint32_t fieldSymbolId, const Value& value) override{
-            Value* ptr = onGetFieldPtr(fieldSymbolId);
-            if (!ptr) return ValueObject::onSetField(fieldSymbolId, value);
-            *ptr = Value(value.getDouble());
-            return true;
-        }
-        // -------------------------------------------------------------------------
-        inline bool onGetField(uint32_t fieldSymbolId, Value& ret) override{
-            Value* ptr = onGetFieldPtr(fieldSymbolId);
-            if (!ptr) return ValueObject::onGetField(fieldSymbolId, ret);
-            ret = *ptr;
-            return true;
-
-        }
+    // // // public:
+    // // //     // -------------------------------------------------------------------------
+    // // //     inline bool onSetField(uint32_t fieldSymbolId, const Value& value) override{
+    // // //         Value* ptr = onGetFieldPtr(fieldSymbolId);
+    // // //         if (!ptr) return ValueObject::onSetField(fieldSymbolId, value);
+    // // //         *ptr = Value(value.getDouble());
+    // // //         return true;
+    // // //     }
+    // // //     // -------------------------------------------------------------------------
+    // // //     inline bool onGetField(uint32_t fieldSymbolId, Value& ret) override{
+    // // //         Value* ptr = onGetFieldPtr(fieldSymbolId);
+    // // //         if (!ptr) return ValueObject::onGetField(fieldSymbolId, ret);
+    // // //         ret = *ptr;
+    // // //         return true;
+    // // //
+    // // //     }
     protected:
         // -------------------------------------------------------------------------
         BasePointObject(int t) : ValueObject(t) {

@@ -86,22 +86,18 @@ start implementing the bytecode again.
     - Dynamic fields index can be cached 
     - Static fields index can be cached 
     
-- [ ] inline std::unordered_map <int,UserObjectDefintion> gUserObjectTypes;
-    - used by `const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId)`
-    - this was designed to lookup the help and not the field and function calls
-    so it need a redesign first!
-    
 - [ ] onGetField
     - [X] core/BaseObjects.h
     - [ ] functions/PointVectorObjectFunctions.h
     - [ ] functions/PixelBufferFunctions.h
 
+    - should i kick them - at least SDL3 will be complety redone 
     - [ ] SDL3/SDL3Functions.cpp
     - [ ] Raylib/RaylibFunctions.cpp
 
 
 - onMethod
-    - [ ] core/BaseObjects.cpp / core/BaseObjects.h
+    - [X] core/BaseObjects.cpp / core/BaseObjects.h
         - [X] KeyValueObject::onMethodCall + KeyValueObject::onMethodCallGetAssignPtr
         - [X] StructObject::onMethodCall !! lol 2nd and stuck !! 1-999 parameters! v
         - [X] ArrayObject::onMethodCall
@@ -122,13 +118,14 @@ start implementing the bytecode again.
     - [ ] core/ValueObject.h
 
     
-- Should i think about bytecode registers now ? since i disabled all i can 
-redesign it. But this in only fast for local variables not for fields or 
-methods -- or i need a sync again -- 
-
-    - pro: less bytecodes
-    - pro: fast math
-    - contra: sync madness: methods/fields/array
+- [ ] inline std::unordered_map <int,UserObjectDefintion> gUserObjectTypes;
+    - used by `const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId)`
+    - this was designed to lookup the help and not the field and function calls
+    so it need a redesign!
+    
+    
+    
+    
 
 ## Upgrade Syntax - ideas:
 
@@ -148,3 +145,13 @@ When i get the field access fast"er" again it's time to use it ;)
 With native types and trampoline in place it should be much easier to "auto" link SDL3. 
 There are some functions expecting a pointer list - this will be tricky but the 
 basics should be easy. 
+
+## ByteCode
+
+Should i think about bytecode registers now ? since i disabled all i can 
+redesign it. But this in only fast for local variables not for fields or 
+methods -- or i need a sync again -- 
+
+    - pro: less bytecodes
+    - pro: fast math
+    - contra: sync madness: methods/fields/array

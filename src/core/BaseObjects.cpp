@@ -16,7 +16,15 @@
 #include <syntax13/Syntax13.h>
 namespace DreiZehn {
 
+    // ============================ Object ==================================
+    BaseValueObject* BaseValueObject::Construct() {
+        return new BaseValueObject();
+    }
     // ============================ KeyValueObject ==================================
+    KeyValueObject* KeyValueObject::Construct(const std::string& key, const Value& value) {
+            return new KeyValueObject(key,value);
+    }
+
     std::string KeyValueObject::toString() {
         return std::string(SymbolTable::getName( mKeyId)  + " => " + mValue.toString());
     }
@@ -47,6 +55,7 @@ namespace DreiZehn {
 
     void KeyValueObject::RegisterSymbols(){
          static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
+         RegisterAutoFunction("KeyValue::new",&KeyValueObject::Construct,{},"Constructor of KeyValue which can be combined with Struct or Array.");
          RegisterAutoAssignMethod( TypeKeyValueObject, "value", &KeyValueObject::getValuePtr,{},"Get or set the value.");
          RegisterAutoMethod(TypeKeyValueObject, "key", &KeyValueObject::getKey,{},"Get the key name.");
 
@@ -85,8 +94,8 @@ namespace DreiZehn {
         }
     }
 
-    // NOTE: new RangeValueSpan
-    uint32_t StructObject::setValues(RangeValueSpan<1, 999> args) {
+    // NOTE: new RangeValueSpan - see also TypedRangeSpan :) this rocks!!!!!
+    uint32_t StructObject::setValues(RangeValueSpan<1, 255> args) {
         size_t count = std::min(args.size(), mDynamicFieldValues.size());
 
         for(size_t i = 0; i < count; i++) {
@@ -96,7 +105,7 @@ namespace DreiZehn {
     }
 
 
-    StructObject* StructObject::Construct(RangeValueSpan<1, 999> args) {
+    StructObject* StructObject::Construct(RangeValueSpan<1, 255> args) {
         for(size_t i = 0; i < args.size(); i++) {
             if (!args[i].isString() && !(args[i].isObjectPointer() && (args[i].asPointerObject()->mType == TypeKeyValueObject ))) {
                 Tools::errorf("Usage Struct::new [string field || KeyValue] [ string field || KeyValue ] ...\n");
@@ -109,26 +118,9 @@ namespace DreiZehn {
 
     void StructObject::RegisterSymbols(){
         static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
-        // // // mSetProp   = ValueObjectProperty("set", 1,999,  "set struct Values.Usage ->set value ... ", TypeStructObject);
         RegisterAutoMethod(TypeStructObject,"set",&StructObject::setValues,{},"set values for each field.");
         RegisterAutoFunction("Struct::new",&StructObject::Construct,{},"Constructor of Struct. return a Struct, @params [string fieldname] or [KeyValue ] ....");
     }
-
-
-    // // // bool StructObject::onMethodCall(Environment& env, uint32_t methodId, ValueSpan args, Value& ret) {
-    // // //     if (mSetProp.matchMethod(methodId, args) == 1) {
-    // // //         size_t count = std::min(args.size(), mDynamicFieldValues.size());
-    // // //
-    // // //         for(size_t i = 0; i < count; i++) {
-    // // //             mDynamicFieldValues[i] = std::make_unique<Value>(args[i]);
-    // // //         }
-    // // //
-    // // //         ret =  Value((uint32_t)count);
-    // // //         return true;
-    // // //     }
-    // // //
-    // // //     return ValueObject::onMethodCall(env,methodId, args, ret);
-    // // // }
 
     // ============================ ArrayObject ==================================
     ArrayObject::ArrayObject(ValueSpan args)  : ValueObject(TypeArrayObject){
@@ -158,7 +150,16 @@ namespace DreiZehn {
         }
     }
 
-    DreiZehn::ValueObject* ArrayObject::clone(){
+    ArrayObject* ArrayObject::Construct(RangeValueSpan<0, 255> args) {
+        for(size_t i = 0; i < args.size(); i++) {
+            if (!args[i].isString() && !(args[i].isObjectPointer() && (args[i].asPointerObject()->mType == TypeKeyValueObject ))) {
+                Tools::errorf("Usage Array::new [string field || KeyValue] [ string field || KeyValue ] ...\n");
+                return nullptr;
+            }
+        }
+        return new ArrayObject(args);
+    }
+    ValueObject* ArrayObject::clone(){
         ArrayObject* clone = new ArrayObject();
         ValueObject::cloneBase(clone);
         return clone;
@@ -183,45 +184,33 @@ namespace DreiZehn {
         }
     }
 
-    void ArrayObject::RegisterSymbols(){
-        static bool mSymbolsLoaded = false;
-        if (mSymbolsLoaded) return;
-        mCountProp   = ValueObjectProperty("count", 0,0,  "get the count of the array", TypeArrayObject);
-        mSizeProp    = ValueObjectProperty("size", 0,0,  "(alias for count) get the count of the array", TypeArrayObject);
-        mValueProp   = ValueObjectProperty("value", 1,1,  "get the value at index", TypeArrayObject);
-        mKeyProp     = ValueObjectProperty("key", 1,1,  "get the key at index", TypeArrayObject);
-        mTreeProp    = ValueObjectProperty("tree", 0,0,  "print a tree of the array", TypeArrayObject);
-        mSymbolsLoaded = true;
+    U32 ArrayObject::getCount() {
+        return (uint32_t)mDynamicFieldValues.size();
+    }
+    const std::string& ArrayObject::getKey(U32 index) {
+         uint32_t symId = 0;
+         if (SymbolIdByIndex(index,symId) ) {
+            return SymbolTable::getName(symId);
+         } else  {
+            static std::string invalid = "invalid index";
+            return invalid;
+         }
+    }
+    Value* ArrayObject::getValue(U32 index) {
+        return getDynamicFieldPtrByIndex(index);
     }
 
-    bool ArrayObject::onMethodCall(Environment& env, uint32_t methodId, ValueSpan args, Value& ret){
-        if (mCountProp.matchMethod(methodId, args) == 1
-            || mSizeProp.matchMethod(methodId, args) == 1 )
-        {
-            ret =  Value((uint32_t)mDynamicFieldValues.size());
-            return true;
-        } else
-        if (mTreeProp.matchMethod(methodId, args) == 1) {
-            this->PrintTree();
-            ret = Value(1);
-            return true;
-        } else
-        if (mKeyProp.matchMethod(methodId, args)== 1) {
-            uint32_t index = 0;
-            if (SymbolIdByIndex(args[0].getUInt(), index) ) {
-                ret = Value( SymbolTable::getName(index) );
-            } else  {
-                ret =  NumberNullValue;
-            }
-            return true;
-        } else
-        if (mValueProp.matchMethod(methodId, args) == 1) {
-            Value* valPtr = getDynamicFieldPtrByIndex(args[0].getUInt());
-            if (valPtr) ret =  *valPtr;
-            else ret =  NumberNullValue;
-            return true;
-        } else
-        return ValueObject::onMethodCall(env,methodId, args, ret);
+    void ArrayObject::RegisterSymbols(){
+        static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
+        RegisterAutoMethod(TypeArrayObject, "count", &ArrayObject::getCount,{},"get the count of entries");
+        RegisterAutoMethod(TypeArrayObject, "size", &ArrayObject::getCount,{},"get the count of entries alias for count");
+        RegisterAutoMethod(TypeArrayObject, "key", &ArrayObject::getKey,{},"get a key at index");
+        RegisterAutoAssignMethod(TypeArrayObject, "value", &ArrayObject::getValue,{},"get or set a value at index");
+        RegisterAutoMethod(TypeArrayObject, "tree", &ArrayObject::PrintTree,std::make_tuple(0),"print a tree of the array - optional int depth");
+
+        RegisterAutoFunction("Array::new",  &ArrayObject::Construct, {}
+            , "Constructor of Array. return a Array, @params [string fieldname] or [KeyValue ] ....");
+
     }
 
     // ============================ RegisterBaseObject ==================================
@@ -234,65 +223,18 @@ namespace DreiZehn {
         // ---------------------------------------------------------------------
         ValueObject::RegisterSymbols();
         // ---------------------------------------------------------------------
-        // Base Objects
+        // KeyValue Objects
         // ---------------------------------------------------------------------
         KeyValueObject::RegisterSymbols();
-        RegisterFunction("KeyValue::new", [&env](ValueSpan args, Value& ret) -> bool {
-            if(args.size() != 2 || !args[0].isString()) {
-                Tools::errorf("Usage KeyValue::new [string key] Value\n");
-                return true;
-            }
-
-            KeyValueObject* obj = new KeyValueObject(args[0].getStringRef(), args[1]);
-            ret = Value(obj);
-
-            return true;
-        },"Constructor of KeyValue which can be compined with Struct or Array. Usage KeyValue::new [string key] Value");
         // ---------------------------------------------------------------------
         // Base Objects
         // ---------------------------------------------------------------------
-
-        RegisterFunction("Object::new", [](ValueSpan args, Value& ret ) -> bool {
-            BaseValueObject* obj = new BaseValueObject();
-            ret = Value(obj);
-            return true;
-        } ,"Constructor of Object. return Object");
-
+        RegisterAutoFunction("Object::new",&BaseValueObject::Construct,{},"Constructor of Object. return Object");
+        // ---------------------------------------------------------------------
+        // Struct / Array
         // ---------------------------------------------------------------------
         StructObject::RegisterSymbols();
-        // RegisterFunction("Struct::new", [](ValueSpan args, Value& ret) -> bool {
-        //     if(args.size() == 0) {
-        //         Tools::errorf("Usage Struct::new [string field || KeyValue] [ string field || KeyValue ] ...\n");
-        //         return true;
-        //     }
-        //
-        //     for(size_t i = 0; i < args.size(); i++) {
-        //         if (!args[i].isString() && !(args[i].isObjectPointer() && (args[i].asPointerObject()->mType == TypeKeyValueObject ))) {
-        //             Tools::errorf("Usage Struct::new [string field || KeyValue] [ string field || KeyValue ] ...\n");
-        //             return true;
-        //         }
-        //     }
-        //     StructObject* obj = new StructObject(args);
-        //     ret = Value(obj);
-        //
-        //
-        //     return true;
-        // },"Constructor of Struct. return a Struct, @params [string fieldname] or [KeyValue ] ....");
-        // ---------------------------------------------------------------------
         ArrayObject::RegisterSymbols();
-        RegisterFunction("Array::new", [](ValueSpan args, Value& ret) -> bool {
-            for(size_t i = 0; i < args.size(); i++) {
-                if (!args[i].isString() && !(args[i].isObjectPointer() && (args[i].asPointerObject()->mType == TypeKeyValueObject ))) {
-                    Tools::errorf("Usage Array::new [string field || KeyValue] [ string field || KeyValue ] ...\n");
-                    return true;
-                }
-            }
-            ArrayObject* obj = new ArrayObject(args);
-            ret = Value(obj);
-
-
-            return true;
-        },"Constructor of Array. return a Array, @params [string fieldname] or [KeyValue ] ....");
         // ---------------------------------------------------------------------
         // Helper
         // ---------------------------------------------------------------------

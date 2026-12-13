@@ -92,21 +92,19 @@ start implementing the bytecode again.
     so it need a redesign first!
     
 - [ ] onGetField
+    - [X] core/BaseObjects.h
     - [ ] functions/PointVectorObjectFunctions.h
     - [ ] functions/PixelBufferFunctions.h
-    - [ ] core/BaseObjects.h
 
     - [ ] SDL3/SDL3Functions.cpp
     - [ ] Raylib/RaylibFunctions.cpp
 
 
 - onMethod
-    - [ ] core/BaseObjects.h
-    - [ ] core/BaseObjects.cpp
+    - [ ] core/BaseObjects.cpp / core/BaseObjects.h
         - [X] KeyValueObject::onMethodCall + KeyValueObject::onMethodCallGetAssignPtr
-        - StructObject::onMethodCall !! lol 2nd and stuck !! 1-999 parameters! 
-        - ArrayObject::onMethodCall
-        - 
+        - [X] StructObject::onMethodCall !! lol 2nd and stuck !! 1-999 parameters! v
+        - [X] ArrayObject::onMethodCall
     
     - [ ] functions/FileFunctions.h
     - [ ] functions/PointVectorObjectFunctions.h

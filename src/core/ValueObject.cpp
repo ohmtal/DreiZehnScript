@@ -437,7 +437,7 @@ namespace DreiZehn {
 
     // -------------------------------------------------------------------------
     bool ValueObject::onGetField(uint32_t fieldSymbolId, Value& ret) {
-
+         if (mDisableFieldReadWrite) [[unlikely]] return false;
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
             if (!prop->mIsMethod && prop->mGetFieldCallback) {
@@ -463,7 +463,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     //NOTE this was a good idea for speed but bad idea for nativ field types!
     Value* ValueObject::onGetFieldPtr(uint32_t fieldSymbolId ) {
-
+         if (mDisableFieldReadWrite) [[unlikely]] return nullptr;
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
             if (!prop->mIsMethod && prop->mGetFieldCallback) {
@@ -486,7 +486,7 @@ namespace DreiZehn {
     }
     // -------------------------------------------------------------------------
     bool ValueObject::onSetField(uint32_t fieldSymbolId, const Value& value) {
-
+        if (mDisableFieldReadWrite) [[unlikely]] return false;
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
             if (!prop->mIsMethod && prop->mGetFieldCallback) {

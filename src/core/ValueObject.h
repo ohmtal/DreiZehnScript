@@ -65,6 +65,7 @@ struct ValueObject {
 
     bool mSupportClone = false; // you need to add a clone override to your class (see also struct)
     bool mAutoCreateDynamicFields = true; // you can deny autocreate (see also struct)
+    bool mDisableFieldReadWrite = false; // deny field read write - used in ArrayObject
 
     std::string mClassName = "";
 

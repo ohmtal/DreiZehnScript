@@ -33,6 +33,7 @@ namespace DreiZehn {
         std::string  toString() override;
         // -------------------------------------------------------------------------
         static void RegisterSymbols();
+        static KeyValueObject* Construct(const std::string& key, const Value& value);
         // -------------------------------------------------------------------------
         void Dump() override;
     private:
@@ -51,6 +52,7 @@ namespace DreiZehn {
             ValueObject::cloneBase(clone);
             return clone;
         }
+        static BaseValueObject* Construct();
     };
     IMPLEMENT_CLASS(BaseValueObject, TypeBaseObject);
     // -------------------------------------------------------------------------
@@ -86,12 +88,10 @@ namespace DreiZehn {
         // -------------------------------------------------------------------------
 
         static void RegisterSymbols();
-        static StructObject* Construct(RangeValueSpan<1, 999> args);
+        static StructObject* Construct(RangeValueSpan<1, 255> args);
         // -------------------------------------------------------------------------
-        // // // bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
     private:
-        // // // inline static ValueObjectProperty mSetProp;
-        uint32_t setValues(RangeValueSpan<1, 999> args);
+        uint32_t setValues(RangeValueSpan<1, 255> args);
     };
     IMPLEMENT_CLASS(StructObject, TypeStructObject);
     // -------------------------------------------------------------------------
@@ -102,19 +102,12 @@ namespace DreiZehn {
             mSupportClone = true;
             mValidateFieldName = false;
             mAutoCreateDynamicFields = false;
+            mDisableFieldReadWrite = true;
         }
 
         ArrayObject(ValueSpan args);
         // -------------------------------------------------------------------------
          ValueObject* clone() override;
-        // -------------------------------------------------------------------------
-        bool onGetField(uint32_t fieldSymbolId, Value& ret) override{
-            return false;
-        }
-        Value* onGetFieldPtr(uint32_t fieldSymbolId ) override{
-            Tools::warnf("Sorry fields are not supported by Array Object.\n");
-            return nullptr;
-        }
         // -------------------------------------------------------------------------
         // .... array by integer index ....
         inline size_t onGetArraySize() override{
@@ -138,15 +131,14 @@ namespace DreiZehn {
 
        // -------------------------------------------------------------------------
         static void RegisterSymbols();
+        static ArrayObject* Construct(RangeValueSpan<0, 255> args);
         // -------------------------------------------------------------------------
-        bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
+        // // bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
         // -------------------------------------------------------------------------
     private:
-        inline static ValueObjectProperty
-            mCountProp,mSizeProp,
-            mValueProp,
-            mKeyProp,
-            mTreeProp;
+        U32 getCount();
+        const std::string& getKey(U32 index);
+        Value* getValue(U32 index);
     };
     IMPLEMENT_CLASS(ArrayObject, TypeArrayObject);
 // ============================ RegisterBaseObject ==================================

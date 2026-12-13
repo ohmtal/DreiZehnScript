@@ -504,4 +504,4 @@ namespace DreiZehn {
 
 
     }
-} //namespace DreiZehn::Fenster
+} //namespace

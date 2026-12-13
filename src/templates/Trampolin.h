@@ -96,14 +96,33 @@ namespace DreiZehn {
             return std::invoke(func, std::forward<decltype(unpacked)>(unpacked)...);
         };
 
+
         if constexpr (std::is_void_v<Ret>) {
             std::apply(call, unpackedArgs);
             ret = Value();
         } else {
             Ret result = std::apply(call, unpackedArgs);
-            ret = ValueConverter<std::decay_t<Ret>>::toValue(result);
+            using RetConv = ValueConverter<std::decay_t<Ret>>;
+
+            if constexpr (requires { RetConv::isValidReturn(result); }) {
+                if (!RetConv::isValidReturn(result)) {
+                    return false;
+                }
+            }
+
+            ret = RetConv::toValue(result);
         }
         return true;
+
+
+        // // // if constexpr (std::is_void_v<Ret>) {
+        // // //     std::apply(call, unpackedArgs);
+        // // //     ret = Value();
+        // // // } else {
+        // // //     Ret result = std::apply(call, unpackedArgs);
+        // // //     ret = ValueConverter<std::decay_t<Ret>>::toValue(result);
+        // // // }
+        // // // return true;
     }
 
     // -------------------------------------------------------------------------
@@ -181,14 +200,31 @@ namespace DreiZehn {
             return (typedSelf->*method)(std::forward<decltype(unpacked)>(unpacked)...);
         };
 
+        // // // if constexpr (std::is_void_v<Ret>) {
+        // // //     std::apply(call, unpackedArgs);
+        // // //     ret = Value();
+        // // // } else {
+        // // //     Ret result = std::apply(call, unpackedArgs);
+        // // //     ret = ValueConverter<std::decay_t<Ret>>::toValue(result);
+        // // // }
+        // // // return true;
         if constexpr (std::is_void_v<Ret>) {
             std::apply(call, unpackedArgs);
             ret = Value();
         } else {
             Ret result = std::apply(call, unpackedArgs);
-            ret = ValueConverter<std::decay_t<Ret>>::toValue(result);
+            using RetConv = ValueConverter<std::decay_t<Ret>>;
+
+            if constexpr (requires { RetConv::isValidReturn(result); }) {
+                if (!RetConv::isValidReturn(result)) {
+                    return false;
+                }
+            }
+
+            ret = RetConv::toValue(result);
         }
         return true;
+
     }
 
 
@@ -239,31 +275,32 @@ namespace DreiZehn {
         prop.RegisterAtType(typeID);
     }
 
+    //------------------------------------------------------------------------------
+    // Object Method with sub object
+    //------------------------------------------------------------------------------
 
     template<typename Class, typename Ret, typename... Args, typename... Defaults>
     void RegisterAutoMethod(
         int typeID,
         std::string_view methodName,
         Ret(Class::*method)(Args...) const,
-                            std::tuple<Defaults...> defaults = {},
-                            std::string_view help = ""
+        std::tuple<Defaults...> defaults = {},
+        std::string_view help = ""
     ) {
         auto nonConstMethod = reinterpret_cast<Ret(Class::*)(Args...)>(method);
         RegisterAutoMethod(typeID, methodName, nonConstMethod, std::move(defaults), help);
     }
-    //------------------------------------------------------------------------------
-    // Object Method but from Macro:
-    //------------------------------------------------------------------------------
-    template<typename Class, typename Ret, typename... Args, typename... Defaults>
-    void RegisterAutoMethodFromStatic(
+
+
+    template<typename Class, typename SubClass, typename Ret, typename... Args, typename... Defaults>
+    void RegisterAutoMethod(
         int typeID,
         std::string_view methodName,
-        Ret(*func)(Class*, Args...), // <-- get 'Class* self' as first Parameter
-                                      std::tuple<Defaults...> defaults = {},
-                                      std::string_view help = ""
+        SubClass Class::*member,
+        Ret(SubClass::*method)(Args...),
+        std::tuple<Defaults...> defaults = {},
+        std::string_view help = ""
     ) {
-
-        // change for Boundspawn!
         using VInfo = VariadicInfo<Args...>;
         constexpr uint32_t baseParams = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);
         constexpr uint32_t numDefaults = sizeof...(Defaults);
@@ -274,24 +311,104 @@ namespace DreiZehn {
         constexpr uint32_t minParams = (baseParams - numDefaults) + VInfo::min_extra;
         constexpr uint32_t maxParams = baseParams + VInfo::max_extra;
 
+        std::string sig = buildSignature<Ret, std::tuple<Args...>>(methodName, defaults);
+        std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
+        std::string nameStr(methodName);
+
+        MethodCallBack callback = [member, method, defaults, nameStr, fullHelp](ValueObject* self, ValueSpan args, Value& ret) -> bool {
+            if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) {
+                Tools::errorf("Error calling %s: invalid object type\n", nameStr.c_str());
+                return false;
+            }
+
+            SubClass& subObj = static_cast<Class*>(self)->*member;
+
+            auto wrapper = [&subObj, method](Args... callArgs) -> Ret {
+                return (subObj.*method)(std::forward<Args>(callArgs)...);
+            };
+
+            if (!invokeTrampoline(wrapper, args, ret, defaults, std::index_sequence_for<Args...>{})) {
+                Tools::errorf("Error calling %s: %s\n", nameStr.c_str(), fullHelp.c_str());
+                return false;
+            }
+            return true;
+        };
+
+        ValueObjectProperty prop;
+        prop.mIsMethod  = true;
+        prop.mSymbolId  = SymbolTable::insert(nameStr);
+        prop.mName      = std::move(nameStr);
+        prop.mHelp      = std::move(fullHelp);
+        prop.mMinParams = minParams;
+        prop.mMaxParams = maxParams;
+        prop.mCallback  = std::move(callback);
+
+        prop.RegisterAtType(typeID);
+    }
+
+    template<typename Class, typename SubClass, typename Ret, typename... Args, typename... Defaults>
+    void RegisterAutoMethod(
+        int typeID,
+        std::string_view methodName,
+        SubClass Class::*member,
+        Ret(SubClass::*method)(Args...) const,
+        std::tuple<Defaults...> defaults = {},
+        std::string_view help = ""
+    ) {
+        auto nonConstMethod = reinterpret_cast<Ret(SubClass::*)(Args...)>(method);
+        RegisterAutoMethod(typeID, methodName, member, nonConstMethod, std::move(defaults), help);
+    }
+
+
+    //------------------------------------------------------------------------------
+    // Object Method but from Macro:
+    //------------------------------------------------------------------------------
+    template<typename Class, typename Ret, typename... Args, typename... Defaults>
+    void RegisterAutoMethodFromStatic(
+        int typeID,
+        std::string_view methodName,
+        Ret(*func)(Class*, Args...), // <-- 'Class* self' first Parameter
+        std::tuple<Defaults...> defaults = {},
+        std::string_view help = ""
+    ) {
+        using VInfo = VariadicInfo<Args...>;
+        constexpr uint32_t baseParams = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);
+        constexpr uint32_t numDefaults = sizeof...(Defaults);
+
+        static_assert(numDefaults <= baseParams, "too many default arguments");
+        static_assert(!VInfo::has_variadic || numDefaults == 0, "variadic methods cannot have default arguments");
+
+        constexpr uint32_t minParams = (baseParams - numDefaults) + VInfo::min_extra;
+        constexpr uint32_t maxParams = baseParams + VInfo::max_extra;
+        constexpr size_t defaultOffset = baseParams - numDefaults;
+
+        // Signatur automatisch aus Ret und Args... (ohne Class*) generieren
+        std::string sig = buildSignature<Ret, std::tuple<Args...>>(methodName, defaults);
+        std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
         std::string nameStr(methodName);
 
         ValueObjectProperty prop;
         prop.mSymbolId  = SymbolTable::insert(nameStr);
         prop.mIsMethod  = true;
-        prop.mName      = std::move(nameStr);
-        prop.mHelp      = std::string(help);
+        prop.mName      = nameStr;
+        prop.mHelp      = fullHelp;
         prop.mMinParams = minParams;
         prop.mMaxParams = maxParams;
-        prop.mCallback  = [func, defaults, help](ValueObject* rawSelf, ValueSpan args, Value& ret) -> bool {
-            if (!rawSelf || !rawSelf->isA(UserObjectTraits<Class>::getTypeID())) return false;
-            if (args.size() < minParams || args.size() > maxParams) return false;
+
+        prop.mCallback = [func, defaults, nameStr, fullHelp](ValueObject* rawSelf, ValueSpan args, Value& ret) -> bool {
+            auto fail = [&]() -> bool {
+                Tools::errorf("Error calling %s: %s\n", nameStr.c_str(), fullHelp.c_str());
+                return false;
+            };
+
+            if (!rawSelf || !rawSelf->isA(UserObjectTraits<Class>::getTypeID())) return fail();
+            if (args.size() < minParams || args.size() > maxParams) return fail();
 
             std::tuple<std::decay_t<Args>...> unpackedArgs;
             auto unpack = [&]<size_t... Is>(std::index_sequence<Is...>) {
-                return (extractArg<Is, minParams>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
+                return (extractArg<Is, defaultOffset>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
             };
-            if (!unpack(std::index_sequence_for<Args...>{})) return false;
+            if (!unpack(std::index_sequence_for<Args...>{})) return fail();
 
             Class* typedSelf = static_cast<Class*>(rawSelf);
             auto call = [&](auto&&... unpacked) -> decltype(auto) {
@@ -300,16 +417,26 @@ namespace DreiZehn {
 
             if constexpr (std::is_void_v<Ret>) {
                 std::apply(call, unpackedArgs);
-                ret = NaNValue;
+                ret = Value();
             } else {
                 Ret result = std::apply(call, unpackedArgs);
-                ret = ValueConverter<std::decay_t<Ret>>::toValue(result);
+                using RetConv = ValueConverter<std::decay_t<Ret>>;
+
+                if constexpr (requires { RetConv::isValidReturn(result); }) {
+                    if (!RetConv::isValidReturn(result)) {
+                        return fail();
+                    }
+                }
+
+                ret = RetConv::toValue(result);
             }
             return true;
         };
 
         prop.RegisterAtType(typeID);
     }
+
+
 
     //------------------------------------------------------------------------------
     // Object Method Assign: the method can be assigned
@@ -404,82 +531,8 @@ namespace DreiZehn {
     }
 
 
-    // // // using AssignCallBack = std::function<Value*(ValueObject* self, ValueSpan args)>;
-    // // //
-    // // // template<typename Class, typename... Args, typename... Defaults, size_t... Is>
-    // // // Value* invokeAssignTrampoline(
-    // // //     Value*(Class::*method)(Args...),
-    // // //                               ValueObject* self,
-    // // //                               ValueSpan args,
-    // // //                               const std::tuple<Defaults...>& defaults,
-    // // //                               std::index_sequence<Is...>
-    // // // ) {
-    // // //     constexpr size_t totalArgs = sizeof...(Args);
-    // // //     constexpr size_t numDefaults = sizeof...(Defaults);
-    // // //     static_assert(numDefaults <= totalArgs, "too many default arguments!");
-    // // //     constexpr size_t minArgs = totalArgs - numDefaults;
-    // // //
-    // // //     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return nullptr;
-    // // //     if (args.size() < minArgs || args.size() > totalArgs) {
-    // // //         return nullptr;
-    // // //     }
-    // // //
-    // // //     std::tuple<std::decay_t<Args>...> unpackedArgs;
-    // // //     bool ok = (extractArg<Is, minArgs>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
-    // // //     if (!ok) {
-    // // //         return nullptr;
-    // // //     }
-    // // //
-    // // //     Class* typedSelf = static_cast<Class*>(self);
-    // // //     auto call = [&](auto&&... unpacked) -> Value* {
-    // // //         return (typedSelf->*method)(std::forward<decltype(unpacked)>(unpacked)...);
-    // // //     };
-    // // //
-    // // //     return std::apply(call, unpackedArgs);
-    // // // }
-    // // // template<typename Class, typename... Args, typename... Defaults>
-    // // // void RegisterAutoAssignMethod(
-    // // //     int typeID,
-    // // //     std::string_view methodName,
-    // // //     Value*(Class::*method)(Args...),
-    // // //                               std::tuple<Defaults...> defaults = {},
-    // // //                               std::string_view help = ""
-    // // // ) {
-    // // //     constexpr uint32_t maxParams = sizeof...(Args);
-    // // //     constexpr uint32_t minParams = maxParams - sizeof...(Defaults);
-    // // //
-    // // //     AssignCallBack assignCb = [method, defaults, methodName, help](ValueObject* self, ValueSpan args) -> Value* {
-    // // //         Value* ptr = invokeAssignTrampoline(method, self, args, defaults, std::index_sequence_for<Args...>{});
-    // // //         if (!ptr) {
-    // // //             Tools::errorf("Assign-Error calling %.*s: %.*s\n",
-    // // //                           (int)methodName.size(), methodName.data(),
-    // // //                           (int)help.size(), help.data());
-    // // //         }
-    // // //         return ptr;
-    // // //     };
-    // // //
-    // // //     MethodCallBack readCb = [assignCb](ValueObject* self, ValueSpan args, Value& ret) -> bool {
-    // // //         Value* ptr = assignCb(self, args);
-    // // //         if (!ptr) return false;
-    // // //         ret = *ptr;
-    // // //         return true;
-    // // //     };
-    // // //
-    // // //     ValueObjectProperty prop;
-    // // //     std::string nameStr(methodName);
-    // // //     prop.mSymbolId = SymbolTable::insert(nameStr);
-    // // //     prop.mIsMethod       = true;
-    // // //     prop.mName           = std::move(nameStr);
-    // // //     prop.mHelp           = std::string(help);
-    // // //     prop.mMinParams      = minParams;
-    // // //     prop.mMaxParams      = maxParams;
-    // // //     prop.mCallback       = std::move(readCb);
-    // // //     prop.mAssignCallback = std::move(assignCb);
-    // // //
-    // // //     prop.RegisterAtType(typeID);
-    // // // }
 
-    // Example:
+    // NOTE: Example:
     // Value* VectorObject::onMethodCallGetAssignPtr(uint32_t methodNameSymbolId, ValueSpan args) {
     //     if (auto* prop = FindObjectPropertyBySymbol(TypeVectorObject, methodNameSymbolId)) {
     //         if (prop->mAssignCallback) {
@@ -489,20 +542,101 @@ namespace DreiZehn {
     //     return ValueObject::onMethodCallGetAssignPtr(methodNameSymbolId, args);
     // }
     // RegisterAutoAssignMethod(TypeVectorObject, "at", &VectorObject::at, {}, "Access element at index");
+    // ------------------------------------------------------------------------------------------
+    template<typename Class, typename... Args, typename... Defaults>
+    void RegisterAutoAssignMethodFromStatic(
+        int typeID,
+        std::string_view methodName,
+        Value*(*func)(Class*, Args...), // <-- 'Class* self' als erster Parameter, Rückgabe Value*
+                                            std::tuple<Defaults...> defaults = {},
+                                            std::string_view help = ""
+    ) {
+        using VInfo = VariadicInfo<Args...>;
+        constexpr uint32_t baseParams = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);
+        constexpr uint32_t numDefaults = sizeof...(Defaults);
 
+        static_assert(numDefaults <= baseParams, "too many default arguments");
+        static_assert(!VInfo::has_variadic || numDefaults == 0, "variadic methods cannot have default arguments");
+
+        constexpr uint32_t minParams = (baseParams - numDefaults) + VInfo::min_extra;
+        constexpr uint32_t maxParams = baseParams + VInfo::max_extra;
+        constexpr size_t defaultOffset = baseParams - numDefaults;
+
+        // Signatur mit "any" als zuweisbarem Rückgabetyp generieren
+        std::string sig = buildSignature<Value, std::tuple<Args...>>(methodName, defaults);
+        std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
+        std::string nameStr(methodName);
+
+        AssignCallBack assignCb = [func, defaults, nameStr, fullHelp](ValueObject* rawSelf, ValueSpan args) -> Value* {
+            auto fail = [&]() -> Value* {
+                Tools::errorf("Assign-Error calling %s: %s\n", nameStr.c_str(), fullHelp.c_str());
+                return nullptr;
+            };
+
+            if (!rawSelf || !rawSelf->isA(UserObjectTraits<Class>::getTypeID())) return fail();
+            if (args.size() < minParams || args.size() > maxParams) return fail();
+
+            std::tuple<std::decay_t<Args>...> unpackedArgs;
+            auto unpack = [&]<size_t... Is>(std::index_sequence<Is...>) {
+                return (extractArg<Is, defaultOffset>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
+            };
+            if (!unpack(std::index_sequence_for<Args...>{})) return fail();
+
+            Class* typedSelf = static_cast<Class*>(rawSelf);
+            auto call = [&](auto&&... unpacked) -> Value* {
+                return func(typedSelf, std::forward<decltype(unpacked)>(unpacked)...);
+            };
+
+            Value* ptr = std::apply(call, unpackedArgs);
+            if (!ptr) return fail();
+            return ptr;
+        };
+
+        MethodCallBack readCb = [assignCb](ValueObject* self, ValueSpan args, Value& ret) -> bool {
+            Value* ptr = assignCb(self, args);
+            if (!ptr) return false;
+            ret = *ptr;
+            return true;
+        };
+
+        ValueObjectProperty prop;
+        prop.mSymbolId       = SymbolTable::insert(nameStr);
+        prop.mIsMethod       = true;
+        prop.mName           = std::move(nameStr);
+        prop.mHelp           = std::move(fullHelp);
+        prop.mMinParams      = minParams;
+        prop.mMaxParams      = maxParams;
+        prop.mCallback       = std::move(readCb);
+        prop.mAssignCallback = std::move(assignCb);
+
+        prop.RegisterAtType(typeID);
+    }
 
     //------------------------------------------------------------------------------
     // Object Fields:
     //------------------------------------------------------------------------------
-    template<typename Class, typename FieldType>
-    void RegisterAutoField(
+    template<typename Obj, typename FirstMember, typename... RestMembers>
+    decltype(auto) resolveMemberChain(Obj& obj, FirstMember first, RestMembers... rest) {
+        if constexpr (sizeof...(RestMembers) == 0) {
+            return (obj.*first);
+        } else {
+            return resolveMemberChain(obj.*first, rest...);
+        }
+    }
+
+    template<typename Class, typename... Members>
+    using ResolvedFieldType = std::decay_t<decltype(resolveMemberChain(std::declval<Class&>(), std::declval<Members>()...))>;
+
+    template<typename Class, typename... Members>
+    requires (sizeof...(Members) >= 1)
+    void RegisterAutoFieldImpl(
         int typeID,
         std::string_view fieldName,
-        FieldType Class::*member,
-        bool readOnly = false,
-        std::string_view help = ""
+        bool readOnly,
+        std::string_view help,
+        Members... members
     ) {
-        using CleanType = std::decay_t<FieldType>;
+        using CleanType = ResolvedFieldType<Class, Members...>;
 
         std::string nameStr(fieldName);
         std::string sig = buildFieldSignature<CleanType>(fieldName, readOnly);
@@ -515,40 +649,39 @@ namespace DreiZehn {
         prop.mName       = std::move(nameStr);
         prop.mHelp       = std::move(fullHelp);
 
-
         if constexpr (std::is_same_v<CleanType, Value>) {
-            prop.mGetFieldCallback = [member](ValueObject* self, Value& ret) -> bool {
+            prop.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
-                ret = static_cast<Class*>(self)->*member;
+                ret = resolveMemberChain(*static_cast<Class*>(self), members...);
                 return true;
             };
 
             if (!readOnly) {
-                prop.mSetFieldCallback = [member](ValueObject* self, const Value& val) -> bool {
+                prop.mSetFieldCallback = [members...](ValueObject* self, const Value& val) -> bool {
                     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
-                    static_cast<Class*>(self)->*member = val;
+                    resolveMemberChain(*static_cast<Class*>(self), members...) = val;
                     return true;
                 };
 
-                prop.mGetFieldPtrCallback = [member](ValueObject* self) -> Value* {
+                prop.mGetFieldPtrCallback = [members...](ValueObject* self) -> Value* {
                     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return nullptr;
-                    return &(static_cast<Class*>(self)->*member);
+                    return &resolveMemberChain(*static_cast<Class*>(self), members...);
                 };
             } else {
                 prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* { return nullptr; };
             }
         } else {
-            prop.mGetFieldCallback = [member](ValueObject* self, Value& ret) -> bool {
+            prop.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
-                ret = ValueConverter<CleanType>::toValue(static_cast<Class*>(self)->*member);
+                ret = ValueConverter<CleanType>::toValue(resolveMemberChain(*static_cast<Class*>(self), members...));
                 return true;
             };
 
             if (!readOnly) {
-                prop.mSetFieldCallback = [member](ValueObject* self, const Value& val) -> bool {
+                prop.mSetFieldCallback = [members...](ValueObject* self, const Value& val) -> bool {
                     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
                     if (!ValueConverter<CleanType>::check(val)) return false;
-                    static_cast<Class*>(self)->*member = ValueConverter<CleanType>::fromValue(val);
+                    resolveMemberChain(*static_cast<Class*>(self), members...) = ValueConverter<CleanType>::fromValue(val);
                     return true;
                 };
             }
@@ -560,27 +693,61 @@ namespace DreiZehn {
 
         prop.RegisterAtType(typeID);
     }
+    template<typename Class, typename FieldType>
+    void RegisterAutoField(
+        int typeID,
+        std::string_view fieldName,
+        FieldType Class::*member,
+        bool readOnly = false,
+        std::string_view help = ""
+    ) {
+        RegisterAutoFieldImpl<Class>(typeID, fieldName, readOnly, help, member);
+    }
 
+    template<typename Class, typename SubStruct, typename FieldType>
+    void RegisterAutoField(
+        int typeID,
+        std::string_view fieldName,
+        SubStruct Class::*member,
+        FieldType SubStruct::*subMember,
+        bool readOnly = false,
+        std::string_view help = ""
+    ) {
+        RegisterAutoFieldImpl<Class>(typeID, fieldName, readOnly, help, member, subMember);
+    }
+
+
+
+    //------------------------------------------------------------------------------
+    // Object Field as getter/setter property
+    //------------------------------------------------------------------------------
 
     template<typename Class, typename Ret, typename SetterRet, typename SetterArg>
     void RegisterAutoProperty(
         int typeID,
         std::string_view propName,
         Ret(Class::*getter)() const,
-        SetterRet(Class::*setter)(SetterArg),
-        std::string_view help = ""
+                              SetterRet(Class::*setter)(SetterArg),
+                              std::string_view help = ""
     ) {
         static_assert(std::is_void_v<SetterRet> || std::is_same_v<SetterRet, bool>,
                       "only void or bool as setter return type allowed");
 
+        using CleanRet = std::decay_t<Ret>;
+        bool isReadOnly = (setter == nullptr);
+
+        // Automatische Signatur generieren (z.B. "float length [readonly]")
         std::string nameStr(propName);
+        std::string sig = buildFieldSignature<CleanRet>(propName, isReadOnly);
+        std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
 
         ValueObjectProperty prop;
         prop.mSymbolId   = SymbolTable::insert(nameStr);
         prop.mIsMethod   = false;
-        prop.mIsReadOnly = (setter == nullptr);
+        prop.mIsReadOnly = isReadOnly;
         prop.mName       = std::move(nameStr);
-        prop.mHelp       = std::string(help);
+        prop.mHelp       = std::move(fullHelp);
+
 
         // -- Getter --
         prop.mGetFieldCallback = [getter](ValueObject* self, Value& ret) -> bool {
@@ -733,8 +900,8 @@ static retType _impl_##ns##_##name args
 // REGISTER_METHOD(Sprite, getX, (), "Sprite_getX(sprite)");
 
 
-#define REGISTER_METHOD(className, methodName, defaults, usage) \
-RegisterAutoFunction(#className "_" #methodName, &className::methodName, std::make_tuple defaults, usage)
+// // #define REGISTER_METHOD(className, methodName, defaults, usage) \
+// // RegisterAutoFunction(#className "_" #methodName, &className::methodName, std::make_tuple defaults, usage)
 
 #define DEFINE_METHOD(className, methodName, retType, args, defaults, usage) \
 static retType _method_##className##_##methodName args; \
@@ -753,6 +920,21 @@ static _reg_##className##_##methodName _inst_##className##_##methodName; \
 static retType _method_##className##_##methodName args
 
 
+#define DEFINE_ASSIGN_METHOD(className, methodName, args, defaults, usage) \
+static Value* _assign_##className##_##methodName args; \
+struct _reg_assign_##className##_##methodName { \
+    _reg_assign_##className##_##methodName() { \
+        RegisterAutoAssignMethodFromStatic( \
+        UserObjectTraits<className>::getTypeID(), \
+        #methodName, \
+        &_assign_##className##_##methodName, \
+        std::make_tuple defaults, \
+        usage \
+        ); \
+    } \
+}; \
+static _reg_assign_##className##_##methodName _inst_assign_##className##_##methodName; \
+static Value* _assign_##className##_##methodName args
 
 
 

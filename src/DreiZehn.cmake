@@ -74,9 +74,14 @@ set(DREIZEHN_SRC
     # Functions and objects
     ${CMAKE_CURRENT_LIST_DIR}/functions/CoreFunctions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/functions/DebugFunctions.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/functions/FileFunctions.h
+    ${CMAKE_CURRENT_LIST_DIR}/functions/FileFunctions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/functions/MathFunctions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/functions/StringFunctions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/functions/PointVectorObjectFunctions.h
+    ${CMAKE_CURRENT_LIST_DIR}/functions/PointVectorObjectFunctions.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/functions/PixelBufferFunctions.h
+    ${CMAKE_CURRENT_LIST_DIR}/functions/PixelBufferFunctions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/functions/SysFunctions.cpp
 
 

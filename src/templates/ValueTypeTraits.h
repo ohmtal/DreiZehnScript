@@ -432,6 +432,10 @@ struct TypedRangeArray {
 
     auto begin() const noexcept { return values.begin(); }
     auto end() const noexcept { return values.begin() + count; }
+
+    std::span<const T> toSpanConst() const noexcept {
+        return { values.data(), count };
+    }
 };
 
 template<typename T, size_t Min, size_t Max>

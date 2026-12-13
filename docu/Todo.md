@@ -86,9 +86,12 @@ start implementing the bytecode again.
     - Dynamic fields index can be cached 
     - Static fields index can be cached 
     
+- [X] check RegisterAutoAssignMethod and GC!     
+    
 - [ ] onGetField
     - [X] core/BaseObjects.h
-    - [ ] functions/PointVectorObjectFunctions.h
+    - [X] functions/PointVectorObjectFunctions.h
+    
     - [ ] functions/PixelBufferFunctions.h
 
     - should i kick them - at least SDL3 will be complety redone 
@@ -101,9 +104,9 @@ start implementing the bytecode again.
         - [X] KeyValueObject::onMethodCall + KeyValueObject::onMethodCallGetAssignPtr
         - [X] StructObject::onMethodCall !! lol 2nd and stuck !! 1-999 parameters! v
         - [X] ArrayObject::onMethodCall
+    - [X] functions/PointVectorObjectFunctions.h
     
     - [ ] functions/FileFunctions.h
-    - [ ] functions/PointVectorObjectFunctions.h
     - [ ] functions/PixelBufferFunctions.h
     - [ ] core/VectorFunctions.cpp
     - [ ] core/VectorFunctions.h

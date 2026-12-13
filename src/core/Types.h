@@ -31,6 +31,7 @@ namespace DreiZehn {
     struct Value;
     using ValueVector = std::vector<Value>;
     using ValueSpan   = std::span<Value>;
+    using ValueSpanConst   = std::span<const Value>;
 
     struct Token;
     using TokenVector = std::vector<Token>;

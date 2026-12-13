@@ -668,7 +668,12 @@ namespace DreiZehn {
                     return &resolveMemberChain(*static_cast<Class*>(self), members...);
                 };
             } else {
-                prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* { return nullptr; };
+                // prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* { return nullptr; };
+                std::string fieldStr(fieldName);
+                prop.mSetFieldCallback = [fieldStr](ValueObject*, const Value&) -> bool {
+                    Tools::errorf("Error: Field '%s' is read-only!\n", fieldStr.c_str());
+                    return false;
+                };
             }
         } else {
             prop.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
@@ -684,11 +689,16 @@ namespace DreiZehn {
                     resolveMemberChain(*static_cast<Class*>(self), members...) = ValueConverter<CleanType>::fromValue(val);
                     return true;
                 };
+            } else {
+                std::string fieldStr(fieldName);
+                prop.mSetFieldCallback = [fieldStr](ValueObject*, const Value&) -> bool {
+                    Tools::errorf("Error: Field '%s' is read-only!\n", fieldStr.c_str());
+                    return false;
+                };
             }
-
-            prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
-                return nullptr;
-            };
+            // // prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+            // //     return nullptr;
+            // // };
         }
 
         prop.RegisterAtType(typeID);

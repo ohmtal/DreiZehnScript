@@ -74,8 +74,6 @@ function PixelFire::new width height coolDown igniteRand
 
     this = PixelBuffer::new width height
     this->setClassName "PixelFire"
-    this.width = width
-    this.height = height
     this.heatBuffer = Vector::new
     this.heatBuffer->fill (width * height) 0
     this->initializePalette

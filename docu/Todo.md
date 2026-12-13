@@ -105,15 +105,18 @@ start implementing the bytecode again.
         - [X] StructObject::onMethodCall !! lol 2nd and stuck !! 1-999 parameters! v
         - [X] ArrayObject::onMethodCall
     - [X] functions/PointVectorObjectFunctions.h
+    - [.] functions/PixelBufferFunctions.h ==> **80% fettisch**
     
     - [ ] functions/FileFunctions.h
-    - [ ] functions/PixelBufferFunctions.h
     - [ ] core/VectorFunctions.cpp
     - [ ] core/VectorFunctions.h
     
     - [ ] Miniaudio/MiniAudioFunctions.cpp
+    
+    - both are close to PixelBufferObject so they should be childs !!!!
     - [ ] minifb/MinifbFunctions.cpp
     - [ ] Fenster/FensterFunctions.cpp
+    
     - [ ] Fenster/FensterAudioFunctions.cpp
 
 - [ ] remove the virtuals 

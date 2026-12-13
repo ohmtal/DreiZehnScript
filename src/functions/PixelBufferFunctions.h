@@ -35,15 +35,9 @@ namespace DreiZehn {
         pixel_buffer mBuffer;
 
         // Methods
-        inline static ValueObjectProperty  setPixelProp, setPixelAtProp, pixelProp;
-        inline static ValueObjectProperty clearProp, lineProp;
-        inline static ValueObjectProperty rectProp, circleProp, fillProp;
-        inline static ValueObjectProperty textProp, sleepProp, exportProp;
-        inline static ValueObjectProperty printProp, setDataProp, saveProp, loadProp;
+        inline static ValueObjectProperty setDataProp;
         inline static ValueObjectProperty cloneRotate90Prop, cloneRotateFreeProp;
 
-        // properties
-        inline static ValueObjectProperty widthProp, heightProp;
 
         PixelBufferObject(int w, int h) : ValueObject(TypePixelBuffer){
             mBuffer.width = w;
@@ -51,14 +45,25 @@ namespace DreiZehn {
             mBuffer.buffer = new uint32_t[w * h]();
         }
         ~PixelBufferObject();
+
         static void RegisterSymbols();
-        bool onGetField(uint32_t fieldSymbolId, Value& ret) override;
-        bool onSetField(uint32_t fieldSymbolId, const Value& value) override;
+        static PixelBufferObject* Construct(uint32_t width, uint32_t heigth);
+
         bool onMethodCall(Environment& env, uint32_t methodId, ValueSpan args, Value& ret) override;
 
-    private:
+    protected:
         uint32_t setGet(uint32_t index,TypedRangeArray<Value,0,1> args);
         bool clear(uint32_t color);
+        bool pbLine(uint32_t x1,uint32_t y1,uint32_t x2,uint32_t y2,uint32_t color);
+        bool pbRect(uint32_t x,uint32_t y,uint32_t w,uint32_t h,uint32_t color);
+        bool pbCircle(uint32_t x,uint32_t y,uint32_t r,uint32_t color);
+        bool pbFill(uint32_t x,uint32_t y,uint32_t oldColor,uint32_t newColor);
+        bool pbText(uint32_t x,uint32_t y,const char* caption,uint32_t scale, uint32_t color);
+        bool print();
+        bool pbToBmp(const char* filename);
+        bool pbToTga(const char* filename);
+        bool pbFromTga(const char* filename);
+
     };
     IMPLEMENT_CLASS(PixelBufferObject, TypePixelBuffer);
     // -------------------------------------------------------------------------

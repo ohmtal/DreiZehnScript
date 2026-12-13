@@ -280,12 +280,18 @@ void destroyHandleWrapper(PtrT& ptr) {
 // -----------------------------------------------------------------------------
 // Macros:
 // -----------------------------------------------------------------------------
+// Called inside DreiZehn namespace
+#define REGISTER_STRUCT(type) StructRegistrar<type>(#type)
+#define REGISTER_STRUCT_NAMED(type,name) StructRegistrar<type>(#name)
 
-#define REGISTER_STRUCT(type) DreiZehn::StructRegistrar<type>(#type)
-#define REGISTER_STRUCT_NAMED(type,name) DreiZehn::StructRegistrar<type>(#name)
+// Called outside DreiZehn namespace
+#define REGISTER_DREIZEHN_STRUCT(type) DreiZehn::StructRegistrar<type>(#type)
+#define REGISTER_DREIZEHN_STRUCT_NAMED(type,name) DreiZehn::StructRegistrar<type>(#name)
 
+
+// Called outside DreiZehn namespace
 // PoD like SDL_FPoint
-#define IMPLEMENT_STRUCT(type) \
+#define IMPLEMENT_DREIZEHN_STRUCT(type) \
 template<> \
 struct DreiZehn::NativeStructTraits<type> { \
     static uint16_t getTypeID() { \
@@ -298,10 +304,25 @@ struct DreiZehn::NativeStructTraits<type> { \
     } \
 };
 
+// Called inside DreiZehn namespace
+#define IMPLEMENT_STRUCT(type) \
+template<> \
+struct NativeStructTraits<type> { \
+    static uint16_t getTypeID() { \
+        static uint16_t id = NativeStructRegistry::allocateTypeId(#type, &getStorage()); \
+        return id; \
+    } \
+    static ElfStorage<type>& getStorage() { \
+        static ElfStorage<type> storage; \
+        return storage; \
+    } \
+};
+
+// Called outside DreiZehn namespace
 // Objects like SDL_Window Example:
 // IMPLEMENT_HANDLE(SDL_Window*, SDL_DestroyWindow)
 // NOTE: with Star!
-#define IMPLEMENT_HANDLE(ptrType, destroyFn) \
+#define IMPLEMENT_DREIZEHN_HANDLE(ptrType, destroyFn) \
 template<> \
 struct DreiZehn::NativeStructTraits<ptrType> { \
     static constexpr bool isHandle = true; \
@@ -315,7 +336,20 @@ struct DreiZehn::NativeStructTraits<ptrType> { \
     } \
 };
 
-
+// Called inside DreiZehn namespace
+#define IMPLEMENT_HANDLE(ptrType, destroyFn) \
+template<> \
+struct NativeStructTraits<ptrType> { \
+    static constexpr bool isHandle = true; \
+    static uint16_t getTypeID() { \
+        static uint16_t id = NativeStructRegistry::allocateTypeId(#ptrType, &getStorage()); \
+        return id; \
+    } \
+    static ElfStorage<ptrType, &destroyHandleWrapper<ptrType, destroyFn>>& getStorage() { \
+        static ElfStorage<ptrType, &destroyHandleWrapper<ptrType, destroyFn>> storage; \
+        return storage; \
+    } \
+};
 // -----------------------------------------------------------------------------
 // DOCU :
 // -----------------------------------------------------------------------------

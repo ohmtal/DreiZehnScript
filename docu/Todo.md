@@ -101,11 +101,16 @@ start implementing the bytecode again.
 
 
 - onMethod
+    - [ ] core/BaseObjects.h
+    - [ ] core/BaseObjects.cpp
+        - [X] KeyValueObject::onMethodCall + KeyValueObject::onMethodCallGetAssignPtr
+        - StructObject::onMethodCall !! lol 2nd and stuck !! 1-999 parameters! 
+        - ArrayObject::onMethodCall
+        - 
+    
     - [ ] functions/FileFunctions.h
     - [ ] functions/PointVectorObjectFunctions.h
     - [ ] functions/PixelBufferFunctions.h
-    - [ ] core/BaseObjects.h
-    - [ ] core/BaseObjects.cpp
     - [ ] core/VectorFunctions.cpp
     - [ ] core/VectorFunctions.h
     

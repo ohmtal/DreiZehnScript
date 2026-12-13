@@ -28,6 +28,7 @@ struct ValueObject;
 class Environment;
 int RegisterUserObjectType(std::string typeName);
 const char* GetObjectTypeName(ValueObject* object);
+const char* GetObjectTypeNameByTypeId(int typeId);
 
 // =============================================================================
 // --- UserObjectDefintion ---

@@ -19,27 +19,38 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // extractArg
     // -------------------------------------------------------------------------
-    template<size_t I, size_t MinArgs, typename TargetType, typename DefaultsTuple>
-    bool extractArg(ValueSpan args, const DefaultsTuple& defaults, TargetType& outVal) {
-        if (I < args.size()) {
-            if (!ValueConverter<TargetType>::check(args[I])) {
+    template<size_t I, size_t DefaultOffset, typename DefaultsTuple, typename TargetType>
+    bool extractArg(ValueSpan args, const DefaultsTuple& defaults, TargetType& outArg) {
+        using Conv = ValueConverter<TargetType>;
+
+        if constexpr (is_variadic_converter<Conv>::value) {
+            ValueSpan remaining = (I <= args.size()) ? args.subspan(I) : ValueSpan{};
+            if (!Conv::check(remaining)) {
                 return false;
             }
-            outVal = ValueConverter<TargetType>::fromValue(args[I]);
+            outArg = Conv::fromValue(remaining);
             return true;
         } else {
-            if constexpr (I >= MinArgs) {
-                outVal = static_cast<TargetType>(std::get<I - MinArgs>(defaults));
+            if (I < args.size()) {
+                if (!Conv::check(args[I])) {
+                    return false;
+                }
+                outArg = Conv::fromValue(args[I]);
                 return true;
+            } else {
+                constexpr size_t numDefaults = std::tuple_size_v<DefaultsTuple>;
+                if constexpr (numDefaults > 0 && I >= DefaultOffset && (I - DefaultOffset) < numDefaults) {
+                    outArg = std::get<I - DefaultOffset>(defaults);
+                    return true;
+                } else {
+                    return false;
+                }
             }
-            return false;
         }
     }
-
     // -------------------------------------------------------------------------
-    // invokeTrampoline
+    // Functions
     // -------------------------------------------------------------------------
-
     template<typename Func, typename... Defaults, size_t... Is>
     bool invokeTrampoline(
         Func func,
@@ -51,18 +62,25 @@ namespace DreiZehn {
         using Traits = FunctionTraits<Func>;
         using Ret = typename Traits::ReturnType;
         using ArgsTuple = typename Traits::ArgsTuple;
+        using VInfo = TupleVariadicInfo<ArgsTuple>;
 
-        constexpr size_t totalArgs = std::tuple_size_v<ArgsTuple>;
+        constexpr size_t totalArgs   = std::tuple_size_v<ArgsTuple>;
+        constexpr size_t baseArgs    = VInfo::has_variadic ? (totalArgs - 1) : totalArgs;
         constexpr size_t numDefaults = sizeof...(Defaults);
-        static_assert(numDefaults <= totalArgs, "too many default arguments");
-        constexpr size_t minArgs = totalArgs - numDefaults;
 
-        if (args.size() < minArgs || args.size() > totalArgs) {
+        static_assert(numDefaults <= baseArgs, "too many default arguments");
+        static_assert(!VInfo::has_variadic || numDefaults == 0, "variadic functions cannot have default arguments");
+
+        constexpr size_t minArgs = (baseArgs - numDefaults) + VInfo::min_extra;
+        constexpr size_t maxArgs = baseArgs + VInfo::max_extra;
+
+        if (args.size() < minArgs || args.size() > maxArgs) {
             return false;
         }
 
         ArgsTuple unpackedArgs;
-        bool ok = (extractArg<Is, minArgs>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
+        constexpr size_t defaultOffset = baseArgs - numDefaults;
+        bool ok = (extractArg<Is, defaultOffset>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
         if (!ok) {
             return false;
         }
@@ -87,62 +105,44 @@ namespace DreiZehn {
         }
         return true;
     }
+
     // -------------------------------------------------------------------------
     // RegisterAutoFunction
     // -------------------------------------------------------------------------
     // // using CallBack = std::function<bool(ValueSpan, Value&)>;
     // // using FuncLookupMap = std::unordered_map<uint32_t, CallBack>;
     // // inline FuncLookupMap RegisteredFunctions;
-
     template<typename Func, typename... Defaults>
     void RegisterAutoFunction(
         std::string_view name,
         Func func,
         std::tuple<Defaults...> defaults = {},
-        std::string_view usage = ""
+        std::string_view help = ""
     ) {
+        using Traits = FunctionTraits<Func>;
+        using Ret = typename Traits::ReturnType;
+        using ArgsTuple = typename Traits::ArgsTuple;
 
         std::string nameStr(name);
-        std::string usageStr(usage);
-        FunctionMap::RegisterFunction(nameStr, [func, defaults, nameStr, usage](ValueSpan args, Value& ret) -> bool {
-            constexpr size_t totalArgs = std::tuple_size_v<typename FunctionTraits<Func>::ArgsTuple>;
+        std::string sig = buildSignature<Ret, ArgsTuple>(name, defaults);
+
+        std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
+
+        FunctionMap::RegisterFunction(nameStr, [func, defaults, nameStr, fullHelp](ValueSpan args, Value& ret) -> bool {
+            constexpr size_t totalArgs = std::tuple_size_v<ArgsTuple>;
             if (!invokeTrampoline(func, args, ret, defaults, std::make_index_sequence<totalArgs>{})) {
-                if (!usage.empty()) {
-                    Tools::errorf("usage: %s\n", usage.data());
-                } else {
-                    Tools::errorf("Invalid arguments for function '%s'\n", nameStr.data());
-                }
-                return false;
+                Tools::errorf("usage: %s\n", fullHelp.c_str());
+                // return false;
+                return true; //only error no cancel
             }
             return true;
-        } , usageStr );
-
-        // uint32_t symbolId = SymbolTable::insert(nameStr);
-        //
-        // if (!usage.empty()) {
-        //      uint32_t strId = StringTable::insert(usage.data());
-        //      FunctionMap::RegisteredFunctionsDesc[symbolId] = strId;
-        // }
-        //
-        // FunctionMap::RegisteredFunctions[symbolId] = [func, defaults, nameStr, usage](ValueSpan args, Value& ret) -> bool {
-        //     constexpr size_t totalArgs = std::tuple_size_v<typename FunctionTraits<Func>::ArgsTuple>;
-        //     if (!invokeTrampoline(func, args, ret, defaults, std::make_index_sequence<totalArgs>{})) {
-        //         if (!usage.empty()) {
-        //             Tools::errorf("usage: %s\n", usage.data());
-        //         } else {
-        //             Tools::errorf("Invalid arguments for function '%s'\n", nameStr.data());
-        //         }
-        //         return false;
-        //     }
-        //     return true;
-        // };
+        }, fullHelp);
     }
 
     //------------------------------------------------------------------------------
     // Object Methods:
     //------------------------------------------------------------------------------
     // NOTE: using NativeMethod = std::function<bool(ValueObject* self, ValueSpan args, Value& ret)>;
-
     template<typename Class, typename Ret, typename... Args, typename... Defaults, size_t... Is>
     bool invokeMethodTrampoline(
         Ret(Class::*method)(Args...),
@@ -152,19 +152,26 @@ namespace DreiZehn {
                                 const std::tuple<Defaults...>& defaults,
                                 std::index_sequence<Is...>
     ) {
-        constexpr size_t totalArgs = sizeof...(Args);
+        using VInfo = VariadicInfo<Args...>;
+        constexpr size_t baseArgs    = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);
         constexpr size_t numDefaults = sizeof...(Defaults);
-        static_assert(numDefaults <= totalArgs, "too many default arguments");
-        constexpr size_t minArgs = totalArgs - numDefaults;
 
-        if (!self || !self->isA(UserObjectTraits<Class>::getTypeID()))  return false;
+        static_assert(numDefaults <= baseArgs, "too many default arguments");
+        static_assert(!VInfo::has_variadic || numDefaults == 0, "variadic methods cannot have default arguments");
 
-        if (args.size() < minArgs || args.size() > totalArgs) {
+        constexpr size_t minArgs = (baseArgs - numDefaults) + VInfo::min_extra;
+        constexpr size_t maxArgs = baseArgs + VInfo::max_extra;
+
+        if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+
+        if (args.size() < minArgs || args.size() > maxArgs) {
             return false;
         }
 
         std::tuple<std::decay_t<Args>...> unpackedArgs;
-        bool ok = (extractArg<Is, minArgs>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
+        // Hinweis: Für Default-Indices übergeben wir (baseArgs - numDefaults) als Offset
+        constexpr size_t defaultOffset = baseArgs - numDefaults;
+        bool ok = (extractArg<Is, defaultOffset>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
         if (!ok) {
             return false;
         }
@@ -185,6 +192,8 @@ namespace DreiZehn {
     }
 
 
+    // -----
+
     template<typename Class, typename Ret, typename... Args, typename... Defaults>
     void RegisterAutoMethod(
         int typeID,
@@ -193,33 +202,43 @@ namespace DreiZehn {
                             std::tuple<Defaults...> defaults = {},
                             std::string_view help = ""
     ) {
-        constexpr uint32_t maxParams = sizeof...(Args);
+        using VInfo = VariadicInfo<Args...>;
+        constexpr uint32_t baseParams = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);
         constexpr uint32_t numDefaults = sizeof...(Defaults);
-        static_assert(numDefaults <= maxParams, "too many default arguments");
-        constexpr uint32_t minParams = maxParams - numDefaults;
 
-        MethodCallBack callback = [method, defaults, methodName, help](ValueObject* self, ValueSpan args, Value& ret) -> bool {
+        static_assert(numDefaults <= baseParams, "too many default arguments");
+        static_assert(!VInfo::has_variadic || numDefaults == 0, "variadic methods cannot have default arguments");
+
+        constexpr uint32_t minParams = (baseParams - numDefaults) + VInfo::min_extra;
+        constexpr uint32_t maxParams = baseParams + VInfo::max_extra;
+
+        std::string sig = buildSignature<Ret, std::tuple<Args...>>(methodName, defaults);
+
+        // std::string sig = buildSignature<Ret, std::tuple<Args...>, sizeof...(Defaults)>(methodName, defaults);
+        std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
+        std::string nameStr(methodName);
+
+        MethodCallBack callback = [method, defaults, nameStr, fullHelp](ValueObject* self, ValueSpan args, Value& ret) -> bool {
             if (!invokeMethodTrampoline(method, self, args, ret, defaults, std::index_sequence_for<Args...>{})) {
-                Tools::errorf("Error calling %.*s: %.*s\n",
-                              (int)methodName.size(), methodName.data(),
-                              (int)help.size(), help.data());
-                return false;
+                Tools::errorf("usage %s: %s\n", nameStr.c_str(), fullHelp.c_str());
+                // return false;
+                return true; // soft error
             }
             return true;
         };
 
         ValueObjectProperty prop;
         prop.mIsMethod  = true;
-        std::string nameStr(methodName);
-        prop.mSymbolId = SymbolTable::insert(nameStr);
+        prop.mSymbolId  = SymbolTable::insert(nameStr);
         prop.mName      = std::move(nameStr);
-        prop.mHelp      = std::string(help);
+        prop.mHelp      = std::move(fullHelp);
         prop.mMinParams = minParams;
         prop.mMaxParams = maxParams;
         prop.mCallback  = std::move(callback);
 
         prop.RegisterAtType(typeID);
     }
+
 
     template<typename Class, typename Ret, typename... Args, typename... Defaults>
     void RegisterAutoMethod(
@@ -239,15 +258,21 @@ namespace DreiZehn {
     void RegisterAutoMethodFromStatic(
         int typeID,
         std::string_view methodName,
-        Ret(*func)(Class*, Args...), // <-- Nimmt 'Class* self' als 1. Parameter entgegen!
+        Ret(*func)(Class*, Args...), // <-- get 'Class* self' as first Parameter
                                       std::tuple<Defaults...> defaults = {},
                                       std::string_view help = ""
     ) {
-        // 'self' wird NICHT mitgezählt, da es im Skript links vom Punkt steht (obj.method(args...))
-        constexpr uint32_t maxParams = sizeof...(Args);
+
+        // change for Boundspawn!
+        using VInfo = VariadicInfo<Args...>;
+        constexpr uint32_t baseParams = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);
         constexpr uint32_t numDefaults = sizeof...(Defaults);
-        static_assert(numDefaults <= maxParams, "too many default arguments");
-        constexpr uint32_t minParams = maxParams - numDefaults;
+
+        static_assert(numDefaults <= baseParams, "too many default arguments");
+        static_assert(!VInfo::has_variadic || numDefaults == 0, "variadic methods cannot have default arguments");
+
+        constexpr uint32_t minParams = (baseParams - numDefaults) + VInfo::min_extra;
+        constexpr uint32_t maxParams = baseParams + VInfo::max_extra;
 
         std::string nameStr(methodName);
 
@@ -287,10 +312,9 @@ namespace DreiZehn {
     }
 
     //------------------------------------------------------------------------------
-    // Object Method Assign:
+    // Object Method Assign: the method can be assigned
+    // using AssignCallBack = std::function<Value*(ValueObject* self, ValueSpan args)>;
     //------------------------------------------------------------------------------
-    using AssignCallBack = std::function<Value*(ValueObject* self, ValueSpan args)>;
-
     template<typename Class, typename... Args, typename... Defaults, size_t... Is>
     Value* invokeAssignTrampoline(
         Value*(Class::*method)(Args...),
@@ -299,18 +323,24 @@ namespace DreiZehn {
                                   const std::tuple<Defaults...>& defaults,
                                   std::index_sequence<Is...>
     ) {
-        constexpr size_t totalArgs = sizeof...(Args);
+        using VInfo = VariadicInfo<Args...>;
+        constexpr size_t baseArgs    = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);
         constexpr size_t numDefaults = sizeof...(Defaults);
-        static_assert(numDefaults <= totalArgs, "too many default arguments!");
-        constexpr size_t minArgs = totalArgs - numDefaults;
+
+        static_assert(numDefaults <= baseArgs, "too many default arguments!");
+        static_assert(!VInfo::has_variadic || numDefaults == 0, "variadic methods cannot have default arguments");
+
+        constexpr size_t minArgs = (baseArgs - numDefaults) + VInfo::min_extra;
+        constexpr size_t maxArgs = baseArgs + VInfo::max_extra;
 
         if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return nullptr;
-        if (args.size() < minArgs || args.size() > totalArgs) {
+        if (args.size() < minArgs || args.size() > maxArgs) {
             return nullptr;
         }
 
         std::tuple<std::decay_t<Args>...> unpackedArgs;
-        bool ok = (extractArg<Is, minArgs>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
+        constexpr size_t defaultOffset = baseArgs - numDefaults;
+        bool ok = (extractArg<Is, defaultOffset>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
         if (!ok) {
             return nullptr;
         }
@@ -322,6 +352,7 @@ namespace DreiZehn {
 
         return std::apply(call, unpackedArgs);
     }
+
     template<typename Class, typename... Args, typename... Defaults>
     void RegisterAutoAssignMethod(
         int typeID,
@@ -330,15 +361,24 @@ namespace DreiZehn {
                                   std::tuple<Defaults...> defaults = {},
                                   std::string_view help = ""
     ) {
-        constexpr uint32_t maxParams = sizeof...(Args);
-        constexpr uint32_t minParams = maxParams - sizeof...(Defaults);
+        using VInfo = VariadicInfo<Args...>;
+        constexpr uint32_t baseParams = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);
+        constexpr uint32_t numDefaults = sizeof...(Defaults);
 
-        AssignCallBack assignCb = [method, defaults, methodName, help](ValueObject* self, ValueSpan args) -> Value* {
+        static_assert(numDefaults <= baseParams, "too many default arguments");
+        static_assert(!VInfo::has_variadic || numDefaults == 0, "variadic methods cannot have default arguments");
+
+        constexpr uint32_t minParams = (baseParams - numDefaults) + VInfo::min_extra;
+        constexpr uint32_t maxParams = baseParams + VInfo::max_extra;
+
+        std::string sig = buildSignature<Value, std::tuple<Args...>>(methodName, defaults);
+        std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
+        std::string nameStr(methodName);
+
+        AssignCallBack assignCb = [method, defaults, nameStr, fullHelp](ValueObject* self, ValueSpan args) -> Value* {
             Value* ptr = invokeAssignTrampoline(method, self, args, defaults, std::index_sequence_for<Args...>{});
             if (!ptr) {
-                Tools::errorf("Assign-Error calling %.*s: %.*s\n",
-                              (int)methodName.size(), methodName.data(),
-                              (int)help.size(), help.data());
+                Tools::errorf("Assign-Error calling %s: %s\n", nameStr.c_str(), fullHelp.c_str());
             }
             return ptr;
         };
@@ -351,11 +391,10 @@ namespace DreiZehn {
         };
 
         ValueObjectProperty prop;
-        std::string nameStr(methodName);
-        prop.mSymbolId = SymbolTable::insert(nameStr);
+        prop.mSymbolId       = SymbolTable::insert(nameStr);
         prop.mIsMethod       = true;
         prop.mName           = std::move(nameStr);
-        prop.mHelp           = std::string(help);
+        prop.mHelp           = std::move(fullHelp);
         prop.mMinParams      = minParams;
         prop.mMaxParams      = maxParams;
         prop.mCallback       = std::move(readCb);
@@ -363,6 +402,82 @@ namespace DreiZehn {
 
         prop.RegisterAtType(typeID);
     }
+
+
+    // // // using AssignCallBack = std::function<Value*(ValueObject* self, ValueSpan args)>;
+    // // //
+    // // // template<typename Class, typename... Args, typename... Defaults, size_t... Is>
+    // // // Value* invokeAssignTrampoline(
+    // // //     Value*(Class::*method)(Args...),
+    // // //                               ValueObject* self,
+    // // //                               ValueSpan args,
+    // // //                               const std::tuple<Defaults...>& defaults,
+    // // //                               std::index_sequence<Is...>
+    // // // ) {
+    // // //     constexpr size_t totalArgs = sizeof...(Args);
+    // // //     constexpr size_t numDefaults = sizeof...(Defaults);
+    // // //     static_assert(numDefaults <= totalArgs, "too many default arguments!");
+    // // //     constexpr size_t minArgs = totalArgs - numDefaults;
+    // // //
+    // // //     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return nullptr;
+    // // //     if (args.size() < minArgs || args.size() > totalArgs) {
+    // // //         return nullptr;
+    // // //     }
+    // // //
+    // // //     std::tuple<std::decay_t<Args>...> unpackedArgs;
+    // // //     bool ok = (extractArg<Is, minArgs>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
+    // // //     if (!ok) {
+    // // //         return nullptr;
+    // // //     }
+    // // //
+    // // //     Class* typedSelf = static_cast<Class*>(self);
+    // // //     auto call = [&](auto&&... unpacked) -> Value* {
+    // // //         return (typedSelf->*method)(std::forward<decltype(unpacked)>(unpacked)...);
+    // // //     };
+    // // //
+    // // //     return std::apply(call, unpackedArgs);
+    // // // }
+    // // // template<typename Class, typename... Args, typename... Defaults>
+    // // // void RegisterAutoAssignMethod(
+    // // //     int typeID,
+    // // //     std::string_view methodName,
+    // // //     Value*(Class::*method)(Args...),
+    // // //                               std::tuple<Defaults...> defaults = {},
+    // // //                               std::string_view help = ""
+    // // // ) {
+    // // //     constexpr uint32_t maxParams = sizeof...(Args);
+    // // //     constexpr uint32_t minParams = maxParams - sizeof...(Defaults);
+    // // //
+    // // //     AssignCallBack assignCb = [method, defaults, methodName, help](ValueObject* self, ValueSpan args) -> Value* {
+    // // //         Value* ptr = invokeAssignTrampoline(method, self, args, defaults, std::index_sequence_for<Args...>{});
+    // // //         if (!ptr) {
+    // // //             Tools::errorf("Assign-Error calling %.*s: %.*s\n",
+    // // //                           (int)methodName.size(), methodName.data(),
+    // // //                           (int)help.size(), help.data());
+    // // //         }
+    // // //         return ptr;
+    // // //     };
+    // // //
+    // // //     MethodCallBack readCb = [assignCb](ValueObject* self, ValueSpan args, Value& ret) -> bool {
+    // // //         Value* ptr = assignCb(self, args);
+    // // //         if (!ptr) return false;
+    // // //         ret = *ptr;
+    // // //         return true;
+    // // //     };
+    // // //
+    // // //     ValueObjectProperty prop;
+    // // //     std::string nameStr(methodName);
+    // // //     prop.mSymbolId = SymbolTable::insert(nameStr);
+    // // //     prop.mIsMethod       = true;
+    // // //     prop.mName           = std::move(nameStr);
+    // // //     prop.mHelp           = std::string(help);
+    // // //     prop.mMinParams      = minParams;
+    // // //     prop.mMaxParams      = maxParams;
+    // // //     prop.mCallback       = std::move(readCb);
+    // // //     prop.mAssignCallback = std::move(assignCb);
+    // // //
+    // // //     prop.RegisterAtType(typeID);
+    // // // }
 
     // Example:
     // Value* VectorObject::onMethodCallGetAssignPtr(uint32_t methodNameSymbolId, ValueSpan args) {
@@ -389,24 +504,17 @@ namespace DreiZehn {
     ) {
         using CleanType = std::decay_t<FieldType>;
 
-        // // // #ifndef DREIZEHN_NATIV_FIELD_TYPES
-        // // // static_assert(std::is_same_v<CleanType, Value>,
-        // // //               "Nativ field types are not supported! "
-        // // //               "You may set DREIZEHN_NATIV_FIELD_TYPES but this only works "
-        // // //               "experimental with AST Interpreter not with Bytecode "
-        // // //               "Use Value Type for fields!"
-        // // // );
-        // // // #endif
-
-
         std::string nameStr(fieldName);
+        std::string sig = buildFieldSignature<CleanType>(fieldName, readOnly);
+        std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
 
         ValueObjectProperty prop;
         prop.mSymbolId   = SymbolTable::insert(nameStr);
         prop.mIsMethod   = false;
         prop.mIsReadOnly = readOnly;
         prop.mName       = std::move(nameStr);
-        prop.mHelp       = std::string(help);
+        prop.mHelp       = std::move(fullHelp);
+
 
         if constexpr (std::is_same_v<CleanType, Value>) {
             prop.mGetFieldCallback = [member](ValueObject* self, Value& ret) -> bool {
@@ -445,19 +553,6 @@ namespace DreiZehn {
                 };
             }
 
-            // NOTE Fallback not a Value!
-            // TODO SIGNAL : FIELD_USE_GET_SET TODO!
-
-            // if (!readOnly) {
-            //     prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
-            //         return FIELD_USE_GET_SET; // TODO OR REMOVE!
-            //     };
-            // } else {
-            //     prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
-            //         return nullptr; // Read-Only -> Fehler in der VM
-            //     };
-            // }
-
             prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
                 return nullptr;
             };
@@ -477,11 +572,6 @@ namespace DreiZehn {
     ) {
         static_assert(std::is_void_v<SetterRet> || std::is_same_v<SetterRet, bool>,
                       "only void or bool as setter return type allowed");
-
-        // // // #ifndef DREIZEHN_NATIV_FIELD_TYPES
-        // // // static_assert(sizeof(Class) == 0,
-        // // //               "RegisterAutoProperty require DREIZEHN_NATIV_FIELD_TYPES! but is not recommented.");
-        // // // #endif
 
         std::string nameStr(propName);
 
@@ -516,9 +606,7 @@ namespace DreiZehn {
                 }
             };
 
-            // TODO other than Value linked !!!!
             prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
-                // return FIELD_USE_GET_SET;
                 return nullptr;
             };
         } else {
@@ -594,14 +682,19 @@ namespace DreiZehn {
 //------------------------------------------------------------------------------
 // Class Macro
 //------------------------------------------------------------------------------
-
-#define IMPLEMENT_CLASS(type,id) \
+// when called outside namespace
+#define IMPLEMENT_DREIZEHN_CLASS(type,id) \
 template<> \
 struct DreiZehn::UserObjectTraits<type> { \
     static int getTypeID() { return id; } \
 };
 
-
+// when called inside namespace
+#define IMPLEMENT_CLASS(type,id) \
+template<> \
+struct UserObjectTraits<type> { \
+    static int getTypeID() { return id; } \
+};
 //------------------------------------------------------------------------------
 // Functions
 //------------------------------------------------------------------------------
@@ -636,8 +729,8 @@ static retType _impl_##ns##_##name args
 
 
 // NOTE: Example
-// REGISTER_ENGINE_METHOD(Sprite, setPosition, (0.0f), "Sprite_setPosition(sprite, x, y, [z=0])");
-// REGISTER_ENGINE_METHOD(Sprite, getX, (), "Sprite_getX(sprite)");
+// REGISTER_METHOD(Sprite, setPosition, (0.0f), "Sprite_setPosition(sprite, x, y, [z=0])");
+// REGISTER_METHOD(Sprite, getX, (), "Sprite_getX(sprite)");
 
 
 #define REGISTER_METHOD(className, methodName, defaults, usage) \

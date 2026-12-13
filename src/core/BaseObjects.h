@@ -14,7 +14,7 @@
 #include "core/Value.h"
 #include "core/ValueObject.h"
 #include "core/FunctionMap.h"
-
+#include "templates/Trampolin.h"
 
 namespace DreiZehn {
 
@@ -26,7 +26,6 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // only a helper object for Array constructor
     struct KeyValueObject : public ValueObject {
-        inline static ValueObjectProperty mKeyProp, mValueProp;
         uint32_t mKeyId = 0;
         Value mValue = NumberNullValue;
         KeyValueObject() ;
@@ -34,11 +33,13 @@ namespace DreiZehn {
         std::string  toString() override;
         // -------------------------------------------------------------------------
         static void RegisterSymbols();
-        bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
-        Value* onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args) override;
         // -------------------------------------------------------------------------
         void Dump() override;
+    private:
+        Value* getValuePtr();
+        const std::string& getKey();
     };
+    IMPLEMENT_CLASS(KeyValueObject, TypeKeyValueObject);
     // -------------------------------------------------------------------------
     struct BaseValueObject : public ValueObject {
         BaseValueObject() : ValueObject(TypeBaseObject) {
@@ -51,6 +52,7 @@ namespace DreiZehn {
             return clone;
         }
     };
+    IMPLEMENT_CLASS(BaseValueObject, TypeBaseObject);
     // -------------------------------------------------------------------------
     struct StructObject : public ValueObject {
 
@@ -84,11 +86,14 @@ namespace DreiZehn {
         // -------------------------------------------------------------------------
 
         static void RegisterSymbols();
+        static StructObject* Construct(RangeValueSpan<1, 999> args);
         // -------------------------------------------------------------------------
-        bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
+        // // // bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
     private:
-        inline static ValueObjectProperty mSetProp;
+        // // // inline static ValueObjectProperty mSetProp;
+        uint32_t setValues(RangeValueSpan<1, 999> args);
     };
+    IMPLEMENT_CLASS(StructObject, TypeStructObject);
     // -------------------------------------------------------------------------
     struct ArrayObject : public ValueObject {
 
@@ -143,6 +148,7 @@ namespace DreiZehn {
             mKeyProp,
             mTreeProp;
     };
+    IMPLEMENT_CLASS(ArrayObject, TypeArrayObject);
 // ============================ RegisterBaseObject ==================================
 void RegisterBaseObject(Environment& env);
 

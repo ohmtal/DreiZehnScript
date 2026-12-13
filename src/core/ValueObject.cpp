@@ -31,6 +31,14 @@ namespace DreiZehn {
         return gLastValueObjectType;
     }
 
+    const char* GetObjectTypeNameByTypeId(int typeId) {
+        auto it = gUserObjectTypes.find(typeId);
+        if (it != gUserObjectTypes.end()) {
+            return it->second.mName.c_str();
+        }
+        return "";
+    }
+
     const char* GetObjectTypeName(ValueObject* object) {
         if (!object) return "";
         auto it = gUserObjectTypes.find(object->mType);

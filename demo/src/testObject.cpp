@@ -10,39 +10,112 @@
 
 using namespace DreiZehn;
 
-DEFINE_FUNCTION(printnat,void,(),(),"print the list of natives") {
-  NativeStructRegistry::printAllStats();
+//-----------------------------------------------------------------------------
+// For Docu
+//-----------------------------------------------------------------------------
+// Functions
+//-----------------------------------------------------------------------------
+// Define a script function with name, return type, parameters, default value (from back) and usage string:
+DEFINE_FUNCTION(float_add, float, (float a, float b), (1.0f), "Add float a and b. b default value is 1.0") {
+  return a+b;
 }
 
-const int TypeTestObject = RegisterUserObjectType("TestObject");
+// Define a script function with namespace name, return type, parameters, default value (from back) and usage string:
+DEFINE_NS_FUNCTION(floats, add, float, (float a, float b), (1.0f), "Add float a and b. b default value is 1.0") {
+  return a+b;
+}
+// Add a function we can bind laster:
+float mySub(float a, float b) {
+  return a-b;
+}
 
+int reduceTest(TypedRangeSpan<int, 1, 10> nums) {
+  int result = 0;
+  for(int n: nums) {
+    result += n;
+  }
+  return result;
+}
+
+//-----------------------------------------------------------------------------
+// Structs:
+//-----------------------------------------------------------------------------
 struct FooPoint {
   float x,y;
 };
-IMPLEMENT_STRUCT(::FooPoint);
+IMPLEMENT_DREIZEHN_STRUCT(::FooPoint);
 
 DEFINE_NS_FUNCTION(CoolPoint,new,FooPoint,(float x, float y),(0.f,0.f),"Constructor"){
   return FooPoint(x,y);
 }
+//-----------------------------------------------------------------------------
+// RegisterDocuExamples
+//-----------------------------------------------------------------------------
+# define NEGATIVE -1.0
+// Your Register function for functions/constants/objects... should be called after Init:
+void RegisterDocuExamples() {
 
+  RegisterAutoFunction("reduceTest", &reduceTest,{}, "");
+  // ---- Constants
+  // define the name and the value
+  FunctionMap::RegisterConstants("ja", Value(1));
+  FunctionMap::RegisterConstants("nein", Value(0));
+  // both name and fetched value are the same: `NEGATIVE`
+  FunctionMap::REGISTER_CONST(NEGATIVE);
 
+  // ---- Functions
+  // direct binding a c function:
+  RegisterAutoFunction("floats::sub", mySub,std::make_tuple(1.0f), "floats::sub(a,b)");
+
+  // the most flexible way:
+  FunctionMap::RegisterFunction("floats::mul", [](ValueSpan args, Value& ret ) -> bool {
+    // Validation
+    if (args.size() < 1) {
+      Tools::errorf("Usage: floats::mul(a,b)");
+      return false;
+    }
+
+    float a = args[0].getFloat();
+
+    // Default arguments
+    float b = 1.f;
+    if (args.size() > 1) b = args[1].getFloat();
+    // set return value
+    ret = Value(a*b);
+    return true;
+  } ,"floats::mul(a,b)");
+  // ----
+
+}
+
+//-----------------------------------------------------------------------------
+
+DEFINE_FUNCTION(printnat,void,(),(),"print the list of natives") {
+  NativeStructRegistry::printAllStats();
+}
+
+//-----------------------------------------------------------------------------
+// Object
+//-----------------------------------------------------------------------------
+// Register Object ID:
+const int TypeTestObject = RegisterUserObjectType("TestObject");
+
+// Your Object
 struct TestObject: public ValueObject {
 
-  //NOTE unordered_map would be faster .. but for test lazy push_back and iterate also works.
-  static inline std::vector<ValueObjectProperty> methods;
-
-  F32 mProperty;
+  // Constructor need to set the Object ID:
   TestObject(): ValueObject(TypeTestObject) {}
 
-  // bool onMethodCall(Environment& env,uint32_t methodId, std::span<Value> args, Value& ret) override {
-  //   for (auto& m: methods) {
-  //     if (m.mIsMethod && m.mSymbolId == methodId) {
-  //       return m.callMethod(this, methodId, args, ret) == 1;
-  //     }
-  //   }
-  //   return ValueObject::onMethodCall(env,methodId,args,ret);
-  // }
+  // A native field:
+  F32 mProperty = 0.f;
 
+  // A readonly field with getter
+  int myInt = 47;
+
+  // getter / setter
+  int getMyInt() { return myInt;}
+
+  // a method:
   int run(int count) {
     Tools::printSeparator(40,"TEST RUN");
     for (int i = 0; i < count; i++) Tools::printf("%d ", i);
@@ -50,10 +123,12 @@ struct TestObject: public ValueObject {
     return 4711;
   }
 
+  // a other method:
   const char* time() {
       return "no time here :P";
   }
 
+  // override the ValueObject's Dump method:
   void Dump() override {
     ValueObject::Dump();
     Tools::printSeparator(40);
@@ -61,20 +136,24 @@ struct TestObject: public ValueObject {
     Tools::printSeparator(40);
   }
 
+  // Register Fields and Methods:
   static void RegisterSymbols() {
-    RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Property");
-    // TODO : RegisterAutoProperty(TypeTestObject, "prop", &TestObject::mGetter, "the Test Property");
+    RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Field");
+    RegisterAutoProperty(TypeTestObject, "myint", &TestObject::getMyInt, "the Test Property");
     RegisterAutoMethod(TypeTestObject, "run", &TestObject::run,{}, "run!");
     RegisterAutoMethod(TypeTestObject, "time", &TestObject::time,{}, "time!");
   }
 
 };
-
-IMPLEMENT_CLASS(TestObject,TypeTestObject)
+// IMPLEMENT
+IMPLEMENT_DREIZEHN_CLASS(TestObject,TypeTestObject)
+// Constructor
+DEFINE_NS_FUNCTION(Test,new,TestObject*,(),(),"create a test object") {
+    return new TestObject();
+}
 // --------------------------------------------------------------------------------------
 
-// DEFINE_NS_FUNCTION(Test,new,TestObject*,{},"create a test object") {
-TestObject* Test_new(){ return new TestObject(); }
+// TestObject* Test_new(){ return new TestObject(); }
 
 void RegisterTest() {
   static bool registered = false; if (registered) return; registered = true;
@@ -85,6 +164,8 @@ void RegisterTest() {
 
 
   TestObject::RegisterSymbols();
-  RegisterAutoFunction("Test::new",&Test_new,{},"create and return a TestObject");
+  // RegisterAutoFunction("Test::new",&Test_new,{},"create and return a TestObject");
 
+  // ---------------
+  RegisterDocuExamples();
 }

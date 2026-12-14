@@ -201,7 +201,7 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
 
     static Value toValue(const StorageT& item) {
         if constexpr (isDirectHandle) {
-            if (!item) return Value(); // Null-Pointer wird zu NaNValue/Null
+            if (!item) return NaNValue; // Null-Pointer to NaN
         }
         uint32_t id = NativeStructTraits<StorageT>::getStorage().add(item);
         return Value(NativeStructTraits<StorageT>::getTypeID(), id);
@@ -212,7 +212,6 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
         StorageT* storedPtr = NativeStructTraits<StorageT>::getStorage().get(id);
 
         if constexpr (isDirectHandle) {
-            // storedPtr ist vom Typ SDL_Window** -> einmal dereferenzieren gibt SDL_Window*
             return storedPtr ? *storedPtr : nullptr;
         } else if constexpr (std::is_pointer_v<T>) {
             //  Struct-Pointer like SDL_FPoint*

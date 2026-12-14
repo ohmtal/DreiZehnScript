@@ -88,14 +88,13 @@ start implementing the bytecode again.
     
 - [X] check RegisterAutoAssignMethod and GC!     
     
-- [ ] onGetField
+- [X] onGetField
     - [X] core/BaseObjects.h
     - [X] functions/PointVectorObjectFunctions.h
     - [X] functions/PixelBufferFunctions.h
+    - [X] SDL3/SDL3Functions.cpp << was only a test 
+    - [X] Raylib/RaylibFunctions.cpp
 
-    - should i kick them - at least SDL3 will be complety redone 
-    - [ ] SDL3/SDL3Functions.cpp
-    - [ ] Raylib/RaylibFunctions.cpp
 
 
 - onMethod
@@ -108,7 +107,7 @@ start implementing the bytecode again.
     - [X] Fenster/FensterFunctions.cpp 
     - [X] Fenster/FensterAudioFunctions.cpp
     - [X] Miniaudio/MiniAudioFunctions.cpp
-    - [ ] minifb/MinifbFunctions.cpp
+    - [X] minifb/MinifbFunctions.cpp
     
     - [ ] functions/FileFunctions.h
     - [ ] core/VectorFunctions.cpp

@@ -22,30 +22,23 @@ namespace DreiZehn {
 
     // -------------------------------------------------------------------------
     int RegisterUserObjectType(std::string typeName) {
-
-        gLastValueObjectType++;
-        gUserObjectTypes[gLastValueObjectType] = {typeName};
+        if (gUserObjectDefintions.size()==0) gUserObjectDefintions.push_back({});
+        int resultId = static_cast<int>(gUserObjectDefintions.size());
+        gUserObjectDefintions.push_back({typeName});
         std::string typeIdent = "Type";
         typeIdent = typeIdent + typeName;
-        FunctionMap::RegisterConstants(typeIdent, gLastValueObjectType);
-        return gLastValueObjectType;
+        FunctionMap::RegisterConstants(typeIdent, resultId);
+        return resultId;
     }
 
     const char* GetObjectTypeNameByTypeId(int typeId) {
-        auto it = gUserObjectTypes.find(typeId);
-        if (it != gUserObjectTypes.end()) {
-            return it->second.mName.c_str();
-        }
-        return "";
+        if (typeId >= gUserObjectDefintions.size()) return "";
+        return gUserObjectDefintions[typeId].mName.c_str();
     }
 
     const char* GetObjectTypeName(ValueObject* object) {
         if (!object) return "";
-        auto it = gUserObjectTypes.find(object->mType);
-        if (it != gUserObjectTypes.end()) {
-            return it->second.mName.c_str();
-        }
-        return "";
+        return GetObjectTypeNameByTypeId(object->mType);
     }
 
     void UserObjectDefintion::addProperty(const ValueObjectProperty& prop) {
@@ -204,7 +197,8 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     void ValueObject::RegisterSymbols() {
         // manual add we are special !
-        gUserObjectTypes[0] = {"TypeValueObject"};
+        if ( gUserObjectDefintions.size() == 0) gUserObjectDefintions.push_back({"TypeValueObject"});
+        else gUserObjectDefintions[0] = {"TypeValueObject"};
         RegisterAutoMethod(TypeValueObject, "setClassName", &ValueObject::setClassName, { }, "this setClassName(string name)");
         RegisterAutoMethod(TypeValueObject, "getClassName", &ValueObject::getClassName, { }, "string getClassName()");
         RegisterAutoMethod(TypeValueObject, "dump", &ValueObject::Dump, { }, "void dump(); dump the current Object");
@@ -316,24 +310,24 @@ namespace DreiZehn {
 
 
 
-        if (mType > 0 && mType < gLastValueObjectType && gUserObjectTypes[mType].mProperties.size() > 0) {
-            Tools::printf(" ----- %s Class Methods and Fields ----- \n", gUserObjectTypes[mType].mName.c_str());
-            for (int i = 0; i < gUserObjectTypes[mType].mProperties.size(); i++) {
-                bool isMethod = gUserObjectTypes[mType].mProperties[i].mIsMethod;
+        if (mType > 0 && mType < gUserObjectDefintions.size() && gUserObjectDefintions[mType].mProperties.size() > 0) {
+            Tools::printf(" ----- %s Class Methods and Fields ----- \n", gUserObjectDefintions[mType].mName.c_str());
+            for (int i = 0; i < gUserObjectDefintions[mType].mProperties.size(); i++) {
+                bool isMethod = gUserObjectDefintions[mType].mProperties[i].mIsMethod;
                 if (isMethod) {
                     Tools::printf(" %s%s  :: %s\n",
                                   "->",
-                                  gUserObjectTypes[mType].mProperties[i].mName.c_str(),
-                                  gUserObjectTypes[mType].mProperties[i].mHelp.c_str()
+                                  gUserObjectDefintions[mType].mProperties[i].mName.c_str(),
+                                  gUserObjectDefintions[mType].mProperties[i].mHelp.c_str()
 
                     );
                 } else {
-                        Value val = NumberNullValue;
-                    onGetField(SymbolTable::insert(gUserObjectTypes[mType].mProperties[i].mName), val);
+                    Value val = NumberNullValue;
+                    onGetField(SymbolTable::insert(gUserObjectDefintions[mType].mProperties[i].mName), val);
                     Tools::printf(" %s%s  :: %s  =  %s\n",
                                   ".",
-                                  gUserObjectTypes[mType].mProperties[i].mName.c_str(),
-                                  gUserObjectTypes[mType].mProperties[i].mHelp.c_str(),
+                                  gUserObjectDefintions[mType].mProperties[i].mName.c_str(),
+                                  gUserObjectDefintions[mType].mProperties[i].mHelp.c_str(),
                                   val.toString().c_str()
                     );
                 }

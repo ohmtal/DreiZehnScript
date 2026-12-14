@@ -2,6 +2,7 @@ import Core
 import Math
 import Raylib
 
+define LIGHTGRAY rl::Color(160,160,160,255);
 screenWidth    = 800
 screenHeight   = 450
 

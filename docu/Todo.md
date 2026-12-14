@@ -98,8 +98,7 @@ start implementing the bytecode again.
 
 - [ ] testing Native Struct with raylib Color
     - [ ] print should show the values
-    - [ ] RegisterAutoConst with Color cause `Abort (core dumped)`
-    - [ ] 
+    - [X] RegisterAutoConst with Color cause `Abort (core dumped)` ==> ShutDown()
 
 - onMethod
     - [X] core/BaseObjects.cpp / core/BaseObjects.h

@@ -281,8 +281,8 @@ namespace DreiZehn {
                 int id = 0;
 
                 if (args[0].isString()) {
-                    for (id = 1; id <= gLastValueObjectType; id++) {
-                        if (args[0].getString() == gUserObjectTypes[id].mName){
+                    for (auto ot: gUserObjectDefintions) {
+                        if (args[0].getStringRef() == ot.mName) {
                             break;
                         }
                     }
@@ -290,33 +290,33 @@ namespace DreiZehn {
                     id = args[0].getInt();
                 }
 
-                if (id > 0 && id < gLastValueObjectType) {
+                if (id > 0 && id < gUserObjectDefintions.size()) {
 
-                    Tools::printSeparator(80, std::string(gUserObjectTypes[id].mName + "  [" + std::to_string(id) + "]").c_str());
-                    for (int i = 0; i < gUserObjectTypes[id].mProperties.size(); i++) {
+                    Tools::printSeparator(80, std::string(gUserObjectDefintions[id].mName + "  [" + std::to_string(id) + "]").c_str());
+                    for (int i = 0; i < gUserObjectDefintions[id].mProperties.size(); i++) {
                         Tools::printf(" %s%s  :: %s\n",
-                                      gUserObjectTypes[id].mProperties[i].mIsMethod ? "->" : ".",
-                                      gUserObjectTypes[id].mProperties[i].mName.c_str(),
-                                      gUserObjectTypes[id].mProperties[i].mHelp.c_str()
+                                      gUserObjectDefintions[id].mProperties[i].mIsMethod ? "->" : ".",
+                                      gUserObjectDefintions[id].mProperties[i].mName.c_str(),
+                                      gUserObjectDefintions[id].mProperties[i].mHelp.c_str()
 
                         );
                     }
                     // ----------------
                     // base properties
                     Tools::printSeparator(80,"base methods and fields");
-                    for (int i = 0; i < gUserObjectTypes[0].mProperties.size(); i++) {
+                    for (int i = 0; i < gUserObjectDefintions[0].mProperties.size(); i++) {
                         Tools::printf(" %s%s  :: %s\n",
-                                      gUserObjectTypes[0].mProperties[i].mIsMethod ? "->" : ".",
-                                      gUserObjectTypes[0].mProperties[i].mName.c_str(),
-                                      gUserObjectTypes[0].mProperties[i].mHelp.c_str()
+                                      gUserObjectDefintions[0].mProperties[i].mIsMethod ? "->" : ".",
+                                      gUserObjectDefintions[0].mProperties[i].mName.c_str(),
+                                      gUserObjectDefintions[0].mProperties[i].mHelp.c_str()
                         );
                     }
 
                 }
             } else {
                 Tools::printSeparator(80,"Object Types");
-                for (int i = 1; i <= gLastValueObjectType; i++) {
-                    Tools::printf("%d: %s\n",i, gUserObjectTypes[i].mName.c_str());
+                for (int i = 1; i < gUserObjectDefintions.size(); i++) {
+                    Tools::printf("%d: %s\n",i, gUserObjectDefintions[i].mName.c_str());
                 }
                 Tools::printf("\n** To get fields and methods of an object use: help::objects \"String\"\n");
             }

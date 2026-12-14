@@ -219,7 +219,7 @@ int main(int argc, char* argv[]) {
         }
         bool success = RunScriptFile(scriptPath, env, Globals::ByteCodeMode);
 
-
+        DreiZehn::ShutDown();
         return success ? 0 : 1;
 
     }

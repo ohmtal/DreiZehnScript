@@ -35,7 +35,7 @@ namespace DreiZehn {
         RegisterConstants("rl::RAYLIB_VERSION", Value(std::string(RAYLIB_VERSION)));
         RegisterConstants("rl::DEG2RAD", Value((double)(PI/180.0f)));
 
-        REGISTER_AUTO_CONST(LIGHTGRAY);
+        // REGISTER_AUTO_CONST(LIGHTGRAY);
         // REGISTER_AUTO_CONST(GRAY);
         // REGISTER_AUTO_CONST(DARKGRAY);
         // REGISTER_AUTO_CONST(YELLOW);

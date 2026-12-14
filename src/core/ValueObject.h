@@ -48,8 +48,8 @@ private:
     void sortProperties();
 };
 
-inline int gLastValueObjectType = 0;
-inline std::unordered_map <int,UserObjectDefintion> gUserObjectTypes;
+// inline int gLastValueObjectType = 0;
+inline std::vector<UserObjectDefintion> gUserObjectDefintions;
 
 // =============================================================================
 // --- ValueObject ---
@@ -211,21 +211,9 @@ struct ValueObjectProperty {
     }
 
     inline void RegisterAtType(int valueObjectTypeId) {
-        auto it = gUserObjectTypes.find(valueObjectTypeId);
-        if (it != gUserObjectTypes.end()) {
-            it->second.addProperty(*this);
-            return;
-        }
-       assert(false && "register Object Property failed on unknown valueObjectTypeId");
+       assert(valueObjectTypeId < gUserObjectDefintions.size() && "register Object Property failed on unknown valueObjectTypeId");
+       gUserObjectDefintions[valueObjectTypeId].addProperty(*this);
     }
-    // inline void RegisterAtType(int valueObjectTypeId) {
-    //     auto it = gUserObjectTypes.find(valueObjectTypeId);
-    //     if (it != gUserObjectTypes.end()) {
-    //         it->second.mProperties.push_back(*this);
-    //     }
-    //     assert(true && "registerObjectProperty impossible on unknown valueObjectTypeId");
-    // }
-
 
     bool ValidateArgs( ValueSpan args);
     // -------------------------------------------------------------------------
@@ -253,10 +241,8 @@ struct ValueObjectProperty {
 
 // ============================================================================
     inline const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId) {
-        if (auto it = gUserObjectTypes.find(typeID); it != gUserObjectTypes.end()) {
-            return it->second.findBySymbol(symbolId);
-        }
-        return nullptr;
+        assert(typeID < gUserObjectDefintions.size() && "FindUserObjectProperty typeId out of bounds!");
+        return gUserObjectDefintions[typeID].findBySymbol(symbolId);
     }
 
 

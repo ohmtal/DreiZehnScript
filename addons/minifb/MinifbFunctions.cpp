@@ -21,8 +21,8 @@
 #include "src/core/FunctionMap.h"
 #include "src/Globals.h"
 
-#include "src/functions/PixelBufferFunctions.h"
-#include "src/toolbox/PixelBuffer.h"
+#include "addons/PixelBuffer/PixelBufferFunctions.h"
+// #include "src/toolbox/PixelBuffer.h"
 #include "core/Value.h"
 #include "templates/Trampolin.h"
 

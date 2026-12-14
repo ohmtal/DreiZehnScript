@@ -10,8 +10,8 @@
 #include "core/Value.h"
 #include "core/ValueObject.h"
 #include "core/VectorFunctions.h"
-#include "core/FunctionMap.h"
-#include "templates/Trampolin.h"
+
+#include "core/engineApi.h"
 
 namespace DreiZehn {
 
@@ -24,6 +24,12 @@ namespace DreiZehn {
         double x = 0.0;
         double y = 0.0;
         double z = 0.0;
+    };
+
+    struct Point3F {
+        float x = 0.0;
+        float y = 0.0;
+        float z = 0.0;
     };
 
     struct Vector4 {

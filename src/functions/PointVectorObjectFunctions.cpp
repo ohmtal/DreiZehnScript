@@ -206,6 +206,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // Register
     // -------------------------------------------------------------------------
+    IMPLEMENT_STRUCT(Point3F);
     void RegisterPointVectorObjectFunctions(Environment& env) {
         static bool registered = false; if (registered) return; registered = true;
 
@@ -214,6 +215,14 @@ namespace DreiZehn {
         Vector2Object::RegisterSymbols();
         Vector3Object::RegisterSymbols();
         Vector4Object::RegisterSymbols();
+
+        REGISTER_STRUCT_NAMED(Point3F,Point3F)
+            .addField("x", &Point3F::x)
+            .addField("y", &Point3F::y)
+            .addField("z", &Point3F::z);
+        RegisterAutoFunction("Point3F",[](float x ,float y,float z)->Point3F{
+            return Point3F(x,y,z);
+        }, std::make_tuple(0.0,0.0,0.0), "Construct a Point3F.");
 
     }
 }

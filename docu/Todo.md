@@ -49,7 +49,7 @@ start implementing the bytecode again.
     - [X] remove evaluatePtr 
     - [X] move shadow write back to obsolete 
         
-    - [X] run test script (without redirect output)
+    - [X] run test script Interpreter (without redirect output)
         - scripts/tuple.13: OK
         - scripts/test_method.13:   12.657u 0.003s 0:12.69 99.6% 
         - scripts/test_global.13:   2.057u 0.009s 0:02.07 99.0%
@@ -118,13 +118,10 @@ start implementing the bytecode again.
     - [X] Fenster/FensterAudioFunctions.cpp
     - [X] Miniaudio/MiniAudioFunctions.cpp
     - [X] minifb/MinifbFunctions.cpp
+    - [X] functions/FileFunctions.h
     
-    - [ ] functions/FileFunctions.h
-    - [ ] core/VectorFunctions.cpp
-    - [ ] core/VectorFunctions.h
+    - [ ] core/VectorFunctions.cpp/.h
     
-    
-    - both are close to PixelBufferObject so they should be childs !!!!
     
 
 - [ ] remove the virtuals 
@@ -142,6 +139,7 @@ start implementing the bytecode again.
     - ScriptMethod,
     
     
+- [ ] TODO: ->fill does not clone Native Structs
     
 
 ## Upgrade Syntax - ideas:

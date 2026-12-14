@@ -63,8 +63,9 @@ enum class ObjectPropertyType {
 struct ObjectProperyCache {
     union  {
         Value* fieldPtr = nullptr;              // Dynamic
-        ValueObjectProperty* propertyPointer;   // Static or Method
+        ValueObjectProperty* propertyPointer;   // Static .. too fat?!
         FunctionMap::ScriptFunction* sfPtr;     // ScriptMethod
+        FunctionMap::CallBack* cbPtr;           // Method pointer
     } ptr;
     ObjectPropertyType mType = ObjectPropertyType::NONE;
 };

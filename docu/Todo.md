@@ -102,9 +102,10 @@ start implementing the bytecode again.
     so it need a redesign!
 
     
-- [ ] testing Native Struct with raylib Color
-    - [ ] print should show the values
+- [X] testing Native Struct with raylib Color
+    - [X] print should show the values
     - [X] RegisterAutoConst with Color cause `Abort (core dumped)` ==> ShutDown()
+    - [X] Native Struct inline cacheing
 
 - onMethod
     - [X] core/BaseObjects.cpp / core/BaseObjects.h

@@ -384,6 +384,7 @@ namespace DreiZehn {
         }
     }
     // -------------------------------------------------------------------------
+    // TODO add ObjectProperyCache& cache
     Value* ValueObject::onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args) {
 
         // new Trampolin :D
@@ -397,9 +398,11 @@ namespace DreiZehn {
         return nullptr;
     }
     // -------------------------------------------------------------------------
+    // TODO add ObjectProperyCache& cache
     bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args, Value& ret) {
 
         // ----- User defined methods first ----
+        //FIXME THIS SHOULD BE NOT HERE !
         if (!env.isByteCodeRunning() ) {
             FunctionMap::ScriptFunction* sf;
             // // if (Globals::gCurEnv)
@@ -446,6 +449,7 @@ namespace DreiZehn {
     }
 
     // -------------------------------------------------------------------------
+    // TODO add ObjectProperyCache& cache
     bool ValueObject::onGetField(uint32_t fieldSymbolId, Value& ret) {
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
@@ -495,6 +499,7 @@ namespace DreiZehn {
     //
     // }
     // -------------------------------------------------------------------------
+    // TODO add ObjectProperyCache& cache
     bool ValueObject::onSetField(uint32_t fieldSymbolId, const Value& value) {
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {

@@ -48,7 +48,7 @@ namespace DreiZehn {
 
     }
     // -------------------------------------------------------------------------
-    std::string FileStreamObject::doRead(U32 buffer_size){
+    Value FileStreamObject::doRead(U32 buffer_size){
         if (input && buffer_size > 0) {
             std::vector<char> buffer(buffer_size + 1, '\0');
 
@@ -68,16 +68,16 @@ namespace DreiZehn {
                     line.pop_back();
                 }
 
-                return line;
+                return Value(line);
             } else {
-                return "";
+                return  NumberNullValue;
             }
         } else {
-            return "";
+            return  NumberNullValue;
         }
     }
     // -------------------------------------------------------------------------
-    std::string FileStreamObject::doReadLn(U32 bytes){
+    Value FileStreamObject::doReadLn(U32 bytes){
         if (input && bytes > 0) {
             std::string buffer(bytes, '\0');
             input->read(&buffer[0], bytes);
@@ -90,16 +90,17 @@ namespace DreiZehn {
                         input->clear(input->rdstate() & ~std::ios_base::failbit);
                     }
                 }
-                return buffer;
+                return Value(buffer);
             } else {
                 if (input->fail()) {
                     input->clear(input->rdstate() & ~std::ios_base::failbit);
                 }
-                return "";
+                return NumberNullValue;
             }
         } else {
-            return "";
+            return NumberNullValue;
         }
+
     }
     // -------------------------------------------------------------------------
     bool FileStreamObject::doSeek(std::streamoff offset, U32 whenceRaw){

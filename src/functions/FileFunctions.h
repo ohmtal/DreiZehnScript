@@ -41,8 +41,8 @@ struct FileStreamObject : public ValueObject {
 
     bool doWrite(const char* str);
     bool doWriteLn(const char* str);
-    std::string doRead(U32 buffer_size);
-    std::string doReadLn(U32 bytes);
+    Value doRead(U32 buffer_size);
+    Value doReadLn(U32 bytes);
     bool doSeek(std::streamoff offset,U32 whenceRaw);
     double doTell();
     bool doFlush();

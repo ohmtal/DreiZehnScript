@@ -44,12 +44,32 @@ struct UserObjectDefintion {
     void addProperty(const ValueObjectProperty& prop);
     void addProperty(ValueObjectProperty&& prop);
     const ValueObjectProperty* findBySymbol(uint32_t symbolId) const;
+    // dummfug const uint32_t fetchBySymbol(uint32_t symbolId, ValueObjectProperty* property);
 private:
     void sortProperties();
 };
 
 // inline int gLastValueObjectType = 0;
 inline std::vector<UserObjectDefintion> gUserObjectDefintions;
+
+// ------ Cache -----
+enum class ObjectPropertyType {
+    Static,
+    Dynymic,
+    Method,
+    ScriptMethod,
+    NONE
+};
+struct ObjectProperyCache {
+    union  {
+        Value* fieldPtr = nullptr;              // Dynamic
+        ValueObjectProperty* propertyPointer;   // Static or Method
+        FunctionMap::ScriptFunction* sfPtr;     // ScriptMethod
+    } ptr;
+    ObjectPropertyType mType = ObjectPropertyType::NONE;
+};
+
+
 
 // =============================================================================
 // --- ValueObject ---
@@ -65,7 +85,7 @@ struct ValueObject {
 
     bool mSupportClone = false; // you need to add a clone override to your class (see also struct)
     bool mAutoCreateDynamicFields = true; // you can deny autocreate (see also struct)
-    bool mDisableFieldReadWrite = false; // deny field read write - used in ArrayObject
+    bool mDisableDynamicFieldReadWrite = false; // deny field read write - used in ArrayObject
 
     std::string mClassName = "";
 
@@ -91,8 +111,14 @@ struct ValueObject {
 
     // 1.0 not longer virtual
     bool onGetField(uint32_t fieldSymbolId, Value& ret);
-    Value* onGetFieldPtr(uint32_t fieldSymbolId);
+    // Value* onGetFieldPtr(uint32_t fieldSymbolId);
     bool onSetField(uint32_t fieldSymbolId, const Value& value);
+
+    // 1.0 need some more field infos for caching here :
+    //  - is it static or dynamic
+    //  - fieldIndex
+
+
 
     // this does not check for insert allowed!
     bool addDynamicField(const std::string & fieldName, const Value& value);
@@ -245,6 +271,11 @@ struct ValueObjectProperty {
         assert(typeID < gUserObjectDefintions.size() && "FindUserObjectProperty typeId out of bounds!");
         return gUserObjectDefintions[typeID].findBySymbol(symbolId);
     }
+
+    // // inline uint32_t FetchUserObjectPropery(int typeID, uint32_t symbolId, ValueObjectProperty* property) {
+    // //     assert(typeID < gUserObjectDefintions.size() && "FetchUserObjectPropery typeId out of bounds!");
+    // //     return gUserObjectDefintions[typeID].fetchBySymbol(symbolId, property);
+    // // }
 
 
 

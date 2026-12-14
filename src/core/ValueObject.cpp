@@ -63,6 +63,22 @@ namespace DreiZehn {
         return nullptr;
     }
 
+    // // const uint32_t UserObjectDefintion::fetchBySymbol(uint32_t symbolId, ValueObjectProperty* property)
+    // // {
+    // //     uint32_t last = 0;
+    // //     for(size_t i = 0; i < mProperties.size(); i++) {
+    // //         last = mProperties[i].mSymbolId;
+    // //         if (last  == symbolId) {
+    // //             property = &mProperties[i];
+    // //             return static_cast<uint32_t>(i);
+    // //         }
+    // //         if (last > symbolId) {
+    // //             property = nullptr;
+    // //             return 0;
+    // //         }
+    // //     }
+    // // }
+
 
     void UserObjectDefintion::sortProperties() {
         std::sort(mProperties.begin(), mProperties.end(),
@@ -431,7 +447,6 @@ namespace DreiZehn {
 
     // -------------------------------------------------------------------------
     bool ValueObject::onGetField(uint32_t fieldSymbolId, Value& ret) {
-         if (mDisableFieldReadWrite) [[unlikely]] return false;
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
             if (!prop->mIsMethod && prop->mGetFieldCallback) {
@@ -439,6 +454,7 @@ namespace DreiZehn {
             }
         }
 
+         if (mDisableDynamicFieldReadWrite) [[unlikely]] return false;
         Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
         if (valPtr) {
             ret = *valPtr;
@@ -456,31 +472,30 @@ namespace DreiZehn {
     }
     // -------------------------------------------------------------------------
     //NOTE this was a good idea for speed but bad idea for nativ field types!
-    Value* ValueObject::onGetFieldPtr(uint32_t fieldSymbolId ) {
-         if (mDisableFieldReadWrite) [[unlikely]] return nullptr;
-        // new Trampolin :D
-        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
-            if (!prop->mIsMethod && prop->mGetFieldCallback) {
-                return prop->mGetFieldPtrCallback(this);
-            }
-        }
-
-        Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
-        if (valPtr) {
-            return valPtr;
-        }
-        else if (mAutoCreateDynamicFields ) {
-            insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
-            return  getDynamicFieldPtr(fieldSymbolId);
-        }
-        Tools::errorf("Runtime Error: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
-
-        return nullptr;
-
-    }
+    // Value* ValueObject::onGetFieldPtr(uint32_t fieldSymbolId ) {
+    //     // new Trampolin :D
+    //     if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
+    //         if (!prop->mIsMethod && prop->mGetFieldCallback) {
+    //             return prop->mGetFieldPtrCallback(this);
+    //         }
+    //     }
+    //
+    //      if (mDisableDynamicFieldReadWrite) [[unlikely]] return nullptr;
+    //     Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
+    //     if (valPtr) {
+    //         return valPtr;
+    //     }
+    //     else if (mAutoCreateDynamicFields ) {
+    //         insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
+    //         return  getDynamicFieldPtr(fieldSymbolId);
+    //     }
+    //     Tools::errorf("Runtime Error: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
+    //
+    //     return nullptr;
+    //
+    // }
     // -------------------------------------------------------------------------
     bool ValueObject::onSetField(uint32_t fieldSymbolId, const Value& value) {
-        if (mDisableFieldReadWrite) [[unlikely]] return false;
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
             if (!prop->mIsMethod && prop->mGetFieldCallback) {
@@ -488,6 +503,7 @@ namespace DreiZehn {
             }
         }
 
+        if (mDisableDynamicFieldReadWrite) [[unlikely]] return false;
         // 0.93 only Dynamic fields not onGetFieldPtr!!!!
         Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
         if (valPtr) {

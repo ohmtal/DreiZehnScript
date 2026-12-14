@@ -102,7 +102,7 @@ namespace DreiZehn {
             mSupportClone = true;
             mValidateFieldName = false;
             mAutoCreateDynamicFields = false;
-            mDisableFieldReadWrite = true;
+            mDisableDynamicFieldReadWrite = true;
         }
 
         ArrayObject(ValueSpan args);

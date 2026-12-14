@@ -127,11 +127,18 @@ start implementing the bytecode again.
     
 
 - [ ] remove the virtuals 
-    - [ ] core/ValueObject.cpp
-    - [ ] core/ValueObject.h
+    - [X] fields
+        - onGetField
+        - onSetField
+        - onGetFieldPtr << dedabled
+    - [ ] methods
 
     
-    
+- [ ] ObjectProperyCache / ObjectPropertyType
+    - Static,
+    - Dynymic,
+    - Method,
+    - ScriptMethod,
     
     
     

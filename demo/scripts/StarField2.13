@@ -25,9 +25,9 @@ global Renderer    = 0
 global Event       = 0
 global Points      = 0
 
-define LUT_COUNT    = 10000
-global Lut         = 0
-global LutIndex    = 0
+// define LUT_COUNT    = 10000
+// global Lut         = 0
+// global LutIndex    = 0
 
 
 
@@ -63,10 +63,10 @@ function Init
         -- print p
     end
 
-    // random lookup tables with lambda fill :)
-    LutIndex = 0;
-    Lut = Vector::new
-    Lut->fill(LUT_COUNT,fn() => Vector3::new(math::random(minW,maxW),math::random(minH, maxH),1.0))
+//     // random lookup tables with lambda fill :)
+//     LutIndex = 0;
+//     Lut = Vector::new
+//     Lut->fill(LUT_COUNT,fn() => Vector3::new(math::random(minW,maxW),math::random(minH, maxH),1.0))
 
     return true
 end
@@ -143,17 +143,17 @@ if Init
                 //  2. it prefetch all data and variables and put it safety into the left
                 // -- thats elegant but slower --
 
-//                 p.x = math::random minW maxW
-//                 p.y = math::random minH maxH
-//                 p.z = 1.0
+                p.x = math::random minW maxW
+                p.y = math::random minH maxH
+                p.z = 1.0
 
                 // mhh not faster ?! so my function call random is on lightspeed :P
-                p->set(Lut[LutIndex]);
-                LutIndex++;
-                if (LutIndex >= LUT_COUNT)
-                    // print "reset lut";
-                    LutIndex = 0
-                end
+//                 p->set(Lut[LutIndex]);
+//                 LutIndex++;
+//                 if (LutIndex >= LUT_COUNT)
+//                     // print "reset lut";
+//                     LutIndex = 0
+//                 end
 
                 screenX = W + p.x
                 screenY = H + p.y

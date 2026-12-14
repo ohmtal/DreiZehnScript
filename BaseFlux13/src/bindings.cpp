@@ -12,7 +12,7 @@
 #include "core/FunctionMap.h"
 #include "core/BaseObjects.h"
 #include "Environment.h"
-#include "templates/Trampolin.h"
+#include "core/engineApi.h"
 
 
 
@@ -30,12 +30,9 @@ typedef SDL_Color Color;
     p = Point::new(1,2);Point::dump(p); print Point::setbyname(p,"x",7);Point::dump(p);
 */
 // -----------------------------------------------------------------------------
-#include "templates/NativeStructs.h"
-#include "core/NativeStructRegistry.h"
-// FIXME ID
 
 static bool testInitDone = false;
-IMPLEMENT_STRUCT(::SDL_FPoint)
+IMPLEMENT_DREIZEHN_STRUCT(::SDL_FPoint)
 
 void initStructs() {
     if (testInitDone) return;

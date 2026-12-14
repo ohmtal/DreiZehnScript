@@ -21,7 +21,7 @@ while !rl::WindowShouldClose && core::breath
 
     rl::ClearBackground bgColor
     rl::DrawFPS 10 10
-    rl::DrawText text x y fontSize rl::LIGHTGRAY
+    rl::DrawText text x y fontSize LIGHTGRAY
 
     rl::EndDrawing
 end

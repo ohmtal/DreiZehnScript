@@ -105,7 +105,8 @@ void GarbageCollection::doGarbageCollection(bool isShutDown) {
     if (isShutDown) {
         Globals::shutDownRUNNING = true;
 
-        // NOT! the guard handle this! ==> NativeStructRegistry::clearAll();
+        // NOT! the guard handle this! ==>
+        NativeStructRegistry::clearAll(true);
 
         for (auto* obj : mGarbageCollection) {
             delete obj;

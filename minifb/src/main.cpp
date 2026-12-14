@@ -179,7 +179,7 @@ int main(int argc, char* argv[]) {
 
         bool success = RunScriptFile(scriptPath, env, Globals::ByteCodeMode);
 
-
+        ShutDown();
         return success ? 0 : 1;
 
     }
@@ -200,5 +200,7 @@ int main(int argc, char* argv[]) {
 
     }
 #endif
+
+    ShutDown();
     return 0;
 }

@@ -432,6 +432,7 @@ int main(int argc, char* argv[]) {
     app.OnShutDown = [&env, &FluxObjectValue]() {
         // Core::Eval("Flux::ShutDown", env);
         FireScriptEvent(env,evShutDown,{FluxObjectValue});
+        DreiZehn::ShutDown();
     };
 
     app.Execute();

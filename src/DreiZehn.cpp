@@ -12,9 +12,14 @@
 #include "functions/PointVectorObjectFunctions.h"
 #include "functions/FileFunctions.h"
 #include "ScriptLoader.h"
+#include "core/GarbageCollection.h"
 
 
 namespace DreiZehn {
+
+void ShutDown() {
+    GarbageCollection::run(true);
+}
 
     // VariableMarshaller gMarshall;
 void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLogHandler ) {

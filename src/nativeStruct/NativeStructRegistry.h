@@ -31,6 +31,8 @@ struct StructTypeInfo {
     std::unordered_map<uint32_t, StructFieldCallbacks> fields;
 };
 
+inline bool NativeStructRegistry_shutdown_clean_done = false;
+
 class NativeStructRegistry {
 public:
     static uint16_t allocateTypeId(const char* typeName, IElfStorage* storage);
@@ -68,12 +70,14 @@ public:
         if (auto* storage = findStorage(typeId)) storage->release(id);
     }
 
-    static void clearAll() {
+    static void clearAll(bool isShutDown) {
+        if (NativeStructRegistry_shutdown_clean_done) return;
         for (auto& storage : getStorages()) {
             if (storage) {
                 storage->clear();
             }
         }
+        if (isShutDown) NativeStructRegistry_shutdown_clean_done = true;
     }
 
     //  void sweep(uint64_t curTime, uint64_t maxAgeMs)
@@ -99,7 +103,7 @@ private:
 
         // NOTE or on shutdown !
         struct CleanupGuard {
-            ~CleanupGuard() { NativeStructRegistry::clearAll(); }
+            ~CleanupGuard() { NativeStructRegistry::clearAll(true); }
         };
         static CleanupGuard guard;
         return storages;

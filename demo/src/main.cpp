@@ -157,7 +157,7 @@ int main(int argc, char* argv[]) {
     using namespace DreiZehn;
 
     Environment env;
-    Init(env, argc, argv);
+    DreiZehn::Init(env, argc, argv);
 
 
 
@@ -171,7 +171,7 @@ int main(int argc, char* argv[]) {
     #endif
 
     #ifdef DREIZEHN_RAYLIB
-    FunctionMap::ModuleRegistry::Register("Raylib", Raylib::RegisterRaylibFunctions);
+    FunctionMap::ModuleRegistry::Register("Raylib", RegisterRaylibFunctions);
     #endif
 
     #ifdef DREIZEHN_LOADALL_MODULES
@@ -240,5 +240,7 @@ int main(int argc, char* argv[]) {
 
     }
 #endif
+
+    DreiZehn::ShutDown();
     return 0;
 }

@@ -1,4 +1,4 @@
 #pragma once
-#include "src/core/FunctionMap.h"
-#include "src/templates/Trampolin.h"
-#include "src/nativeStruct/NativeStructsTemplates.h"
+#include "core/FunctionMap.h"
+#include "templates/Trampolin.h"
+#include "nativeStruct/NativeStructsTemplates.h"

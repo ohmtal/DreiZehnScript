@@ -9,7 +9,5 @@
 
 namespace DreiZehn {
     class Environment;
-    namespace Raylib {
-        void RegisterRaylibFunctions(Environment& env);
-    }
+    void RegisterRaylibFunctions(Environment& env);
 }

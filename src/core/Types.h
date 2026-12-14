@@ -39,8 +39,10 @@ namespace DreiZehn {
     // ------------------------------------------
     struct NativeStructField_Cache {
         uint16_t typeId = UINT16_MAX;
-        uint16_t fieldIndex = UINT16_MAX;
+        uint16_t flatIndex = UINT16_MAX;
     };
+
+
     // ------------------------------------------
 
 } //namespace DreiZehn

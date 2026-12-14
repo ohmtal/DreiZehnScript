@@ -19,19 +19,6 @@ namespace DreiZehn {
     // Getter
     // -------------------------------------------------------------------------
 
-
-    inline Value NativeStructField_getCached(const Value& struct_value, uint16_t typeId, size_t fieldIndex) {
-        Value result = NaNValue;
-        const auto* fieldCb = NativeStructRegistry::getFieldByIndex(typeId,fieldIndex);
-
-        if (!fieldCb || !fieldCb->get || !fieldCb->get(struct_value,fieldCb->offset, result)) [[unlikely]] {
-            Tools::errorf("Load Struct Field (Cached)::Invalid field index [%zu] in struct: %s\n",
-                          fieldIndex, NativeStructRegistry::getTypeName(typeId));
-        }
-        return result;
-    }
-
-    // -------------------------------------------------------------------------
     inline Value NativeStructField_get(const Value& struct_value, U32 symId, NativeStructField_Cache& cache) {
         if (!struct_value.isAnyNativeStruct()) [[unlikely]] {
             Tools::errorf("Value is not a Struct! %s\n", struct_value.toString().c_str());
@@ -40,16 +27,16 @@ namespace DreiZehn {
 
         uint16_t typeId = struct_value.getNativeStructTypeId();
 
-        if (typeId == cache.typeId) [[likely]] {
+        if (typeId == cache.typeId && cache.flatIndex != UINT16_MAX) [[likely]] {
             Value result = NaNValue;
-            const auto& fieldCb = NativeStructRegistry::getFieldUnchecked(typeId, cache.fieldIndex);
-            if (fieldCb.get  && fieldCb.get(struct_value,fieldCb.offset, result)) [[likely]] {
+            const auto& fieldCb = NativeStructRegistry::getFlatCallbackUnchecked(cache.flatIndex);
+            if (fieldCb.get && fieldCb.get(struct_value, fieldCb.offset, result)) [[likely]] {
                 return result;
             }
         }
 
-        size_t idx = NativeStructRegistry::findFieldIndex(typeId, symId);
-        if (idx == SIZE_MAX || idx >= UINT16_MAX) [[unlikely]] {
+        uint16_t flatIdx = NativeStructRegistry::findFieldFlatIndex(typeId, symId);
+        if (flatIdx == UINT16_MAX) [[unlikely]] {
             Tools::errorf("Load Struct Field::Unknown Field: %s[%u] in struct: %s\n",
                           SymbolTable::getName(symId).c_str(), symId,
                           NativeStructRegistry::getTypeName(typeId));
@@ -57,11 +44,11 @@ namespace DreiZehn {
         }
 
         cache.typeId = typeId;
-        cache.fieldIndex = static_cast<uint16_t>(idx);
+        cache.flatIndex = flatIdx;
 
         Value result = NaNValue;
-        const auto* fieldCb = NativeStructRegistry::getFieldByIndex(typeId, cache.fieldIndex);
-        if (!fieldCb || !fieldCb->get || !fieldCb->get(struct_value,fieldCb->offset, result)) [[unlikely]] {
+        const auto& fieldCb = NativeStructRegistry::getFlatCallbackUnchecked(flatIdx);
+        if (!fieldCb.get || !fieldCb.get(struct_value, fieldCb.offset, result)) [[unlikely]] {
             Tools::errorf("Load Struct Field::Getter failed for %s[%u] in struct: %s\n",
                           SymbolTable::getName(symId).c_str(), symId,
                           NativeStructRegistry::getTypeName(typeId));
@@ -71,19 +58,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // Setter
     // -------------------------------------------------------------------------
-    inline bool NativeStructField_setCached(const Value& struct_value, uint16_t typeId, size_t fieldIndex, const Value& value) {
-        const auto* fieldCb = NativeStructRegistry::getFieldByIndex(typeId, fieldIndex);
-
-        if (!fieldCb || !fieldCb->set || !fieldCb->set(struct_value, fieldCb->offset,value)) [[unlikely]] {
-            Tools::errorf("Save Struct Field (Cached)::Invalid field index [%zu] in struct: %s or invalid value: %s\n",
-                          fieldIndex, NativeStructRegistry::getTypeName(typeId), value.toString().c_str());
-            return false;
-        }
-        return true;
-    }
-
-    // -------------------------------------------------------------------------
-    inline bool NativeStructField_set(const Value& struct_value, U32 symId, const Value& value, NativeStructField_Cache cache) {
+    inline bool NativeStructField_set(const Value& struct_value, U32 symId, const Value& value, NativeStructField_Cache& cache) {
         if (!struct_value.isAnyNativeStruct()) [[unlikely]] {
             Tools::errorf("Value is not a Struct! %s\n", struct_value.toString().c_str());
             return false;
@@ -91,15 +66,15 @@ namespace DreiZehn {
 
         uint16_t typeId = struct_value.getNativeStructTypeId();
 
-        if (typeId == cache.typeId) [[likely]] {
-            const auto& fieldCb = NativeStructRegistry::getFieldUnchecked(typeId, cache.fieldIndex);
-            if (fieldCb.set && fieldCb.set(struct_value, fieldCb.offset,value)) [[likely]] {
+        if (typeId == cache.typeId && cache.flatIndex != UINT16_MAX) [[likely]] {
+            const auto& fieldCb = NativeStructRegistry::getFlatCallbackUnchecked(cache.flatIndex);
+            if (fieldCb.set && fieldCb.set(struct_value, fieldCb.offset, value)) [[likely]] {
                 return true;
             }
         }
 
-        size_t idx = NativeStructRegistry::findFieldIndex(typeId, symId);
-        if (idx == SIZE_MAX || idx >= UINT16_MAX) [[unlikely]] {
+        uint16_t flatIdx = NativeStructRegistry::findFieldFlatIndex(typeId, symId);
+        if (flatIdx == UINT16_MAX) [[unlikely]] {
             Tools::errorf("Save Struct Field::Unknown Field: %s[%u] in struct: %s\n",
                           SymbolTable::getName(symId).c_str(), symId,
                           NativeStructRegistry::getTypeName(typeId));
@@ -107,11 +82,10 @@ namespace DreiZehn {
         }
 
         cache.typeId = typeId;
-        cache.fieldIndex = static_cast<uint16_t>(idx);
+        cache.flatIndex = flatIdx;
 
-
-        const auto* fieldCb = NativeStructRegistry::getFieldByIndex(typeId, cache.fieldIndex);
-        if (!fieldCb || !fieldCb->set || !fieldCb->set(struct_value, fieldCb->offset, value)) [[unlikely]] {
+        const auto& fieldCb = NativeStructRegistry::getFlatCallbackUnchecked(flatIdx);
+        if (!fieldCb.set || !fieldCb.set(struct_value, fieldCb.offset, value)) [[unlikely]] {
             Tools::errorf("Save Struct Field::Setter failed for %s[%u] in struct: %s (value: %s)\n",
                           SymbolTable::getName(symId).c_str(), symId,
                           NativeStructRegistry::getTypeName(typeId), value.toString().c_str());

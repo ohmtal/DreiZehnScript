@@ -13,6 +13,11 @@
 
 namespace DreiZehn {
 
+    std::vector<StructFieldCallbacks>& NativeStructRegistry::getFlatCallbacks() {
+        static std::vector<StructFieldCallbacks> flat;
+        return flat;
+    }
+
     uint16_t NativeStructRegistry::allocateTypeId(const char* typeName, IElfStorage* storage) {
         if (getStorages().size() == 0) getStorages().push_back({}); // 0 is reserved
         uint16_t id = getStorages().size();
@@ -29,24 +34,28 @@ namespace DreiZehn {
         auto& info = getTypeInfos()[typeId];
         info.typeId = typeId;
 
+        auto& flat = getFlatCallbacks();
         auto it = info.fieldLookup.find(symbolId);
         if (it != info.fieldLookup.end()) {
             auto& entry = info.fields[it->second];
             entry.name = name;
-            entry.callbacks = cb;
+            flat[entry.flatIndex] = cb; // flat!
         } else {
-            size_t index = info.fields.size();
-            info.fields.push_back({symbolId, name, cb});
-            info.fieldLookup[symbolId] = index;
+            assert(flat.size() < UINT16_MAX && "Flat callback limit reached!");
+            uint16_t flatIdx = static_cast<uint16_t>(flat.size());
+            flat.push_back(cb);
+
+            size_t localIdx = info.fields.size();
+            info.fields.push_back(StructFieldEntry{
+                .symbolId = symbolId,
+                .flatIndex = flatIdx,
+                .name = name
+            });
+            info.fieldLookup[symbolId] = localIdx;
         }
     }
 
-    // // void NativeStructRegistry::registerField(uint16_t typeId, uint32_t symbolId, StructFieldCallbacks&& cb) {
-    // //     assert(typeId < getTypeInfos().size() && "TypeInfo overflow!");
-    // //     auto& info = getTypeInfos()[typeId];
-    // //     info.typeId = typeId;
-    // //     info.fields[symbolId] = std::move(cb);
-    // // }
+
 
     void NativeStructRegistry::setTypeName( uint16_t typeId, const char* name) {
         assert( typeId < getTypeInfos().size() && "setTypeName out of bounds ");
@@ -76,11 +85,13 @@ namespace DreiZehn {
         if (typeId >= infos.size()) return "<UnknownStruct>";
 
         const auto& info = infos[typeId];
+        const auto& flat = getFlatCallbacks();
         std::string result = std::string(info.name ? info.name : "Struct") + " { ";
 
         bool first = true;
         for (const auto& entry : info.fields) {
-            if (!entry.callbacks.get) continue;
+            const auto& cb = flat[entry.flatIndex];
+            if (!cb.get) continue;
 
             if (!first) result += ", ";
             first = false;
@@ -89,7 +100,7 @@ namespace DreiZehn {
             result += ": ";
 
             Value fieldVal;
-            if (entry.callbacks.get(self, entry.callbacks.offset,fieldVal)) {
+            if (cb.get(self, cb.offset, fieldVal)) {
                 result += fieldVal.toString();
             } else {
                 result += "<error>";

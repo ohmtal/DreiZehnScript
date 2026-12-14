@@ -21,29 +21,18 @@ struct StructFieldCallbacks {
     using GetFn = bool(*)(const Value& self, uint32_t offset, Value& outRet);
     using SetFn = bool(*)(const Value& self, uint32_t offset, const Value& newVal);
 
-    GetFn get = nullptr;
-    SetFn set = nullptr;
-    uint32_t offset = 0;
+    GetFn get = nullptr;    // 8
+    SetFn set = nullptr;    // 16
+    uint32_t offset = 0;    // 20
+    uint32_t _pad[3] = {};  // 32
 };
 
-
-// // struct StructTypeInfo {
-// //     uint16_t typeId;
-// //     const char* name;
-// //     std::unordered_map<uint32_t, StructFieldCallbacks> fields;
-// // };
 
 struct StructFieldEntry {
-    uint32_t symbolId;              // 4 Bytes
-    // 4 Bytes Padding
-    const char* name;               // 8 Bytes
-    StructFieldCallbacks callbacks; // 24 Bytes
+    uint32_t symbolId;
+    uint16_t flatIndex;
+    const char* name;
 };
-// struct StructFieldEntry {
-//     uint32_t symbolId;
-//     const char* name;
-//     StructFieldCallbacks callbacks;
-// };
 
 struct StructTypeInfo {
     uint16_t typeId;
@@ -59,6 +48,11 @@ inline bool NativeStructRegistry_shutdown_clean_done = false;
 
 class NativeStructRegistry {
 public:
+    static std::vector<StructFieldCallbacks>& getFlatCallbacks();
+    static inline const StructFieldCallbacks& getFlatCallbackUnchecked(uint16_t flatIndex) {
+        return getFlatCallbacks()[flatIndex];
+    }
+
     static uint16_t allocateTypeId(const char* typeName, IElfStorage* storage);
     static void registerField(uint16_t typeId, uint32_t symbolId, const char* name, StructFieldCallbacks cb);
 
@@ -87,7 +81,9 @@ public:
     static const StructFieldCallbacks* getFieldByIndex(uint16_t typeId, size_t index) {
         auto& infos = getTypeInfos();
         if (typeId >= infos.size() || index >= infos[typeId].fields.size()) return nullptr;
-        return &infos[typeId].fields[index].callbacks;
+
+        uint16_t flatIdx = infos[typeId].fields[index].flatIndex;
+        return &getFlatCallbacks()[flatIdx];
     }
 
     static const StructFieldCallbacks* findField(uint16_t typeId, uint32_t symbolId) {
@@ -95,18 +91,20 @@ public:
         return (index != SIZE_MAX) ? getFieldByIndex(typeId, index) : nullptr;
     }
 
-    static inline const StructFieldCallbacks& getFieldUnchecked(uint16_t typeId, uint16_t index) {
-        return getTypeInfos()[typeId].fields[index].callbacks;
+    static uint16_t findFieldFlatIndex(uint16_t typeId, uint32_t symbolId) {
+        auto& infos = getTypeInfos();
+        if (typeId >= infos.size()) return UINT16_MAX;
+
+        const auto& info = infos[typeId];
+        auto it = info.fieldLookup.find(symbolId);
+        if (it == info.fieldLookup.end()) return UINT16_MAX;
+
+        return info.fields[it->second].flatIndex;
     }
 
-    // // static const StructFieldCallbacks* findField(uint16_t typeId, uint32_t symbolId) {
-    // //     auto& infos = getTypeInfos();
-    // //     if (typeId >= infos.size()) return nullptr;
-    // //
-    // //     auto& fields = infos[typeId].fields;
-    // //     auto fieldIt = fields.find(symbolId);
-    // //     return (fieldIt != fields.end()) ? &fieldIt->second : nullptr;
-    // // }
+    // static inline const StructFieldCallbacks& getFlatCallbackUnchecked(uint16_t flatIndex) {
+        // return getFlatCallbacks()[flatIndex];
+    // }
 
 
     static void retainValue(uint64_t packedPayload) {

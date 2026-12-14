@@ -96,6 +96,12 @@ start implementing the bytecode again.
     - [X] Raylib/RaylibFunctions.cpp
 
 
+- [X] inline std::unordered_map <int,UserObjectDefintion> gUserObjectTypes;
+    - used by `const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId)`
+    - this was designed to lookup the help and not the field and function calls
+    so it need a redesign!
+
+    
 - [ ] testing Native Struct with raylib Color
     - [ ] print should show the values
     - [X] RegisterAutoConst with Color cause `Abort (core dumped)` ==> ShutDown()
@@ -125,10 +131,6 @@ start implementing the bytecode again.
     - [ ] core/ValueObject.h
 
     
-- [ ] inline std::unordered_map <int,UserObjectDefintion> gUserObjectTypes;
-    - used by `const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId)`
-    - this was designed to lookup the help and not the field and function calls
-    so it need a redesign!
     
     
     

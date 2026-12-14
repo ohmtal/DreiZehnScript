@@ -35,6 +35,7 @@ namespace DreiZehn {
         RegisterConstants("rl::RAYLIB_VERSION", Value(std::string(RAYLIB_VERSION)));
         RegisterConstants("rl::DEG2RAD", Value((double)(PI/180.0f)));
 
+        // i rarely use it and for debugging i need me printgc without this ;)
         // REGISTER_AUTO_CONST(LIGHTGRAY);
         // REGISTER_AUTO_CONST(GRAY);
         // REGISTER_AUTO_CONST(DARKGRAY);

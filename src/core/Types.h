@@ -37,5 +37,10 @@ namespace DreiZehn {
     using TokenVector = std::vector<Token>;
 
     // ------------------------------------------
+    struct NativeStructField_Cache {
+        uint16_t typeId = UINT16_MAX;
+        uint16_t fieldIndex = UINT16_MAX;
+    };
+    // ------------------------------------------
 
 } //namespace DreiZehn

@@ -350,6 +350,11 @@ struct ObjectFieldExpression : public Expression {
     Value* mCachedFieldValue = nullptr;
     ValueObject* mCachedObject = nullptr;
 
+
+    // struct cache
+    NativeStructField_Cache mNativeCache;
+
+
     uint32_t mFieldSymbolId = 0;
     ObjectFieldExpression(std::unique_ptr<Expression> varExpr, uint32_t fieldId)
         : mVarExpr(std::move(varExpr)), mFieldSymbolId(fieldId)

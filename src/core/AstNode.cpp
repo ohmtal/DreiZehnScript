@@ -18,9 +18,6 @@
 #include "core/VectorFunctions.h"
 #include "core/ValueMathFunc.h"
 
-// // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
-// // // #include "core/FieldWriteBackPool.h"
-// // // #endif
 
 namespace DreiZehn {
 
@@ -432,7 +429,7 @@ namespace DreiZehn {
         Value varValue = mVarExpr->evaluate(env);
 
 
-        if (varValue.isAnyNativeStruct()) return NativeStructField_get(varValue,mFieldSymbolId);
+        if (varValue.isAnyNativeStruct()) return NativeStructField_get(varValue,mFieldSymbolId,mNativeCache);
 
         if (!varValue.isObjectPointer()) {
             PrintAstRuntimeError( env, this,"RunTime Error: Object %s not found.",varValue.toString());
@@ -456,7 +453,7 @@ namespace DreiZehn {
         Value varValue = mVarExpr->evaluate(env);
 
         if (varValue.isAnyNativeStruct()) {
-            return NativeStructField_set(varValue,mFieldSymbolId,newValue);
+            return NativeStructField_set(varValue,mFieldSymbolId,newValue,mNativeCache);
         }
 
         if (!varValue.isObjectPointer()) {

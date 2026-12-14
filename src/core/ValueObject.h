@@ -89,9 +89,10 @@ struct ValueObject {
     Value* getDynamicFieldPtrByIndex(size_t index);
     bool   SymbolIdByIndex(size_t index, uint32_t& symbolId);
 
-    virtual bool onGetField(uint32_t fieldSymbolId, Value& ret);
-    virtual Value* onGetFieldPtr(uint32_t fieldSymbolId);
-    virtual bool onSetField(uint32_t fieldSymbolId, const Value& value);
+    // 1.0 not longer virtual
+    bool onGetField(uint32_t fieldSymbolId, Value& ret);
+    Value* onGetFieldPtr(uint32_t fieldSymbolId);
+    bool onSetField(uint32_t fieldSymbolId, const Value& value);
 
     // this does not check for insert allowed!
     bool addDynamicField(const std::string & fieldName, const Value& value);

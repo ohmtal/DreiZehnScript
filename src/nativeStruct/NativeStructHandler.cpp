@@ -8,10 +8,10 @@
 
 namespace DreiZehn {
 
-    const char*  NativeStructField_toString(const Value& struct_value) {
+    const std::string NativeStructField_toString(const Value& struct_value) {
         if (struct_value.isAnyNativeStruct()) {
             uint16_t typeId = struct_value.getNativeStructTypeId();
-            return NativeStructRegistry::getTypeName(typeId);
+            return NativeStructRegistry::structToString(typeId, struct_value).c_str();
         } else {
             return "Not a Struct";
         }

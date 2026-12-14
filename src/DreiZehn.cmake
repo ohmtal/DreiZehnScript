@@ -80,8 +80,8 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/functions/StringFunctions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/functions/PointVectorObjectFunctions.h
     ${CMAKE_CURRENT_LIST_DIR}/functions/PointVectorObjectFunctions.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/functions/PixelBufferFunctions.h
-    ${CMAKE_CURRENT_LIST_DIR}/functions/PixelBufferFunctions.cpp
+    # ${CMAKE_CURRENT_LIST_DIR}/functions/PixelBufferFunctions.h
+    # ${CMAKE_CURRENT_LIST_DIR}/functions/PixelBufferFunctions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/functions/SysFunctions.cpp
 
 
@@ -94,8 +94,8 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/fluxStr.h
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/SysTools.h
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/SysTools.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/toolbox/PixelBuffer.h
-    ${CMAKE_CURRENT_LIST_DIR}/toolbox/PixelBuffer.cpp
+    # ${CMAKE_CURRENT_LIST_DIR}/toolbox/PixelBuffer.h
+    # ${CMAKE_CURRENT_LIST_DIR}/toolbox/PixelBuffer.cpp
 
     # Bytecode compiler
     ${CMAKE_CURRENT_LIST_DIR}/bytecode/CompilerScope.h

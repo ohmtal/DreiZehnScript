@@ -404,7 +404,7 @@ while core::breath && Audio
         end
 
         value *= Audio.vol
-        Audio->set i value
+        if (!isNaN(value)) Audio->set(i,value);;
         t++
     end
     Audio->write

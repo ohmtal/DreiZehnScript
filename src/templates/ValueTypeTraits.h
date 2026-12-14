@@ -53,10 +53,11 @@ template<typename T>
 struct ValueConverter<T, std::enable_if_t<std::is_floating_point_v<T>>> {
     static constexpr std::string_view typeName = "float";
     static bool check(const Value& v) {
-        return v.isNumber();
+        return true; // ACCEPT ALL!
+        // return v.isNumber();
     }
     static T fromValue(const Value& v) {
-        return static_cast<T>(v.getFloat());
+        return static_cast<T>(v.getDouble());
     }
     static Value toValue(T val) {
         return Value(static_cast<double>(val));
@@ -69,10 +70,11 @@ template<>
 struct ValueConverter<bool> {
     static constexpr std::string_view typeName = "bool";
     static bool check(const Value& v) {
-        return v.isInt();
+        return true; //ACCEPT ALL
+        // return v.isInt();
     }
     static bool fromValue(const Value& v) {
-        return v.getInt() != 0;
+        return v.getBool();
     }
     static Value toValue(bool val) {
         return Value(val);
@@ -85,7 +87,8 @@ struct ValueConverter<T, std::enable_if_t<std::is_integral_v<T> && !std::is_same
     static constexpr std::string_view typeName = "int";
 
     static bool check(const Value& v) {
-        return v.isInt() || v.isDouble();
+        return true; // ACCEPT ALL!
+        // return v.isInt() || v.isDouble();
     }
 
     static T fromValue(const Value& v) {
@@ -113,28 +116,6 @@ struct ValueConverter<T, std::enable_if_t<std::is_integral_v<T> && !std::is_same
     }
 };
 
-// // // template<typename T>
-// // // struct ValueConverter<T, std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool>>> {
-// // //     static constexpr std::string_view typeName = "int";
-// // //     static bool check(const Value& v) { return v.isInt(); }
-// // //     static T fromValue(const Value& v) {
-// // //         if constexpr (std::is_unsigned_v<T>) {
-// // //             return static_cast<T>(static_cast<uint32_t>(v.getInt()));
-// // //         } else {
-// // //             return static_cast<T>(v.getInt());
-// // //         }
-// // //     }
-// // //     static Value toValue(T val) {
-// // //         if constexpr (std::is_same_v<T, uint8_t> || std::is_same_v<T, uint32_t>) {
-// // //             return Value(val);
-// // //         } else if constexpr (std::is_unsigned_v<T>) {
-// // //             return Value(static_cast<uint32_t>(val));
-// // //         } else {
-// // //             return Value(static_cast<int32_t>(val));
-// // //         }
-// // //     }
-// // // };
-
 // ------------- String ----------------
 template<>
 struct ValueConverter<std::string> {
@@ -161,24 +142,6 @@ struct ValueConverter<const char*> {
     static const char* fromValue(const Value& v) { return v.getStringChars(); }
     static Value toValue(const char* val) { return val ? Value(std::string(val)) : Value(std::string("")); }
 };
-
-
-// ------------- Raw pointer  ----------------
-// template<>
-// struct ValueConverter<void*> {
-//     static bool check(const Value& v) { return v.isRawPointer(); }
-//     static void* fromValue(const Value& v) { return v.getPointer(); }
-//     static Value toValue(void* ptr) { return Value(ptr); }
-// };
-
-// ------------- Raw pointer again ;)  ----------------
-// // TAG_RAW_PTR
-// template<typename T>
-// struct ValueConverter<T*, std::enable_if_t<!std::is_base_of_v<ValueObject, T> && !std::is_same_v<std::remove_const_t<T>, char>>> {
-//     static bool check(const Value& v) { return v.isRawPointer(); }
-//     static T* fromValue(const Value& v) { return static_cast<T*>(v.getPointer()); }
-//     static Value toValue(T* ptr) { return Value(static_cast<void*>(ptr)); }
-// };
 
 
 // -----------------------------------------------------------------------------

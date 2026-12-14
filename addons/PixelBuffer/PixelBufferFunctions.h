@@ -17,7 +17,7 @@
 #include "core/FunctionMap.h"
 #include "Globals.h"
 
-#include "toolbox/PixelBuffer.h"
+#include "PixelBuffer.h"
 #include "templates/Trampolin.h"
 
 
@@ -35,9 +35,7 @@ namespace DreiZehn {
         pixel_buffer mBuffer;
 
         PixelBufferObject(int w, int h) : ValueObject(TypePixelBuffer){
-            mBuffer.width = w;
-            mBuffer.height = h;
-            mBuffer.buffer = new uint32_t[w * h]();
+            initBuffer(w,h);
         }
         ~PixelBufferObject();
 
@@ -45,6 +43,11 @@ namespace DreiZehn {
         static PixelBufferObject* Construct(uint32_t width, uint32_t heigth);
 
     protected:
+        PixelBufferObject(int w, int h, int type) : ValueObject(type){
+            initBuffer(w,h);
+        }
+        void initBuffer(int w, int h);
+        void freeBuffer();
         uint32_t setGet(uint32_t index,TypedRangeArray<Value,0,1> args);
         bool clear(uint32_t color);
         bool pbLine(uint32_t x1,uint32_t y1,uint32_t x2,uint32_t y2,uint32_t color);

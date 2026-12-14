@@ -1,0 +1,30 @@
+// -----------------------------------------------------------------------------
+//  DreiZehn MiniFB
+// -----------------------------------------------------------------------------
+define WINDOW_W     = 320
+define WINDOW_H     = 160
+define WINDOW_SCALE = 3.5
+define FONT_SCALE   = 2.0
+define DEG2RAD      = math::pi / 180.0f
+
+miniFB = 0
+global Game   = 0
+Audio  = 0
+
+
+// -----------------------------------------------------------------------------
+// Main
+// -----------------------------------------------------------------------------
+backcolor = 0x000CDD
+
+miniFB = MiniFB::new "MiniFB DreiZehn" WINDOW_W WINDOW_H WINDOW_SCALE
+miniFB->clear backcolor
+
+while miniFB->loop == MFB_STATE_OK
+
+    if !core::breath; break;;
+end
+
+print "finished...."
+miniFB->close
+miniFB = 0

@@ -24,6 +24,7 @@
 #include "src/functions/PixelBufferFunctions.h"
 #include "src/toolbox/PixelBuffer.h"
 #include "core/Value.h"
+#include "templates/Trampolin.h"
 
 #include <MiniFB.h>
 
@@ -106,54 +107,27 @@
 namespace DreiZehn
 {
     inline const int TypeMiniFBObject = RegisterUserObjectType("MiniFB");
-    // ......................... FensterObject
+    // ......................... MiniFBObject
 
-    struct MiniFBObject : public ValueObject {
+    struct MiniFBObject : public PixelBufferObject {
         struct mfb_window *mWindow = nullptr;
         mfb_update_state mState;
-        pixel_buffer mPixelBuffer; // the pixel we write to
         size_t mPixelCount;
-        int64_t mLastTime = 0;
-        double  mFrameTime = 0.0;
-
-
-
-        // Methods
-        inline static ValueObjectProperty loopProp, setPixelProp, pixelProp, isKeyDownProp;
-        inline static ValueObjectProperty closeProp, clearProp, lineProp;
-        inline static ValueObjectProperty rectProp, circleProp, fillProp;
-        inline static ValueObjectProperty textProp, sleepProp, exportProp;
-        inline static ValueObjectProperty drawBufferProp;
-
-        // Fields (read only)
-        inline static ValueObjectProperty titleProp, widthProp, heightProp;
-        inline static ValueObjectProperty mouseXProp, mouseYProp, mouseDownProp;
-        inline static ValueObjectProperty timeProp, keymodProp;
-
-
 
         MiniFBObject(const char* title, U32 bufferW, U32 bufferH,
                      U32 WindowW, U32 WindowH, U32 flags)
-                    : ValueObject(TypeMiniFBObject) {
+                    : PixelBufferObject(bufferW,bufferH, TypeMiniFBObject) {
 
             mWindow = mfb_open_ex(title, WindowW, WindowH, flags);
             if (!mWindow) {
                 mState = MFB_STATE_INVALID_WINDOW;
                 return;
             } ;
-            mPixelBuffer.width = bufferW;
-            mPixelBuffer.height = bufferH;
             mPixelCount = bufferW * bufferH;
-            mPixelBuffer.buffer = new uint32_t[mPixelCount]();
-            if (!mPixelBuffer.buffer) {
+            if (!mBuffer.buffer) {
                 mState = MFB_STATE_INVALID_BUFFER;
                 return ;
             }
-            mPixelBuffer.width = bufferW;
-            mPixelBuffer.height = bufferH;
-            mPixelBuffer.buffer = new uint32_t[bufferW * bufferH]();
-
-            // mLastTime = fenster_time();
         }
 
         void unloadBuffers() {
@@ -161,310 +135,332 @@ namespace DreiZehn
                 mfb_close(mWindow);
                 mWindow = nullptr;
             }
-            if (mPixelBuffer.buffer) {
-                delete[] mPixelBuffer.buffer;
-                mPixelBuffer.buffer = nullptr;
-            }
+            freeBuffer();
         }
 
         ~MiniFBObject() {
             unloadBuffers();
             mWindow = nullptr;
         }
+        // ---------------------------------------------------------------------
+        // Input
+        // ---------------------------------------------------------------------
+        S32 getMouseX() const {
+            U32 win_w = mfb_get_window_width(mWindow);
+            if (win_w == 0 || mBuffer.width == 0) {
+                return 0;
+            }
+            S32 win_x = mfb_get_mouse_x(mWindow);
+            S32 px = (win_x * static_cast<S32>(mBuffer.width)) / static_cast<S32>(win_w);
+            if (px < 0) px = 0;
+            else if (px >= static_cast<S32>(mBuffer.width)) px = static_cast<S32>(mBuffer.width) - 1;
+            return px;
+        }
+        S32 getMouseY() const {
+            U32 win_h = mfb_get_window_height(mWindow);
+            if (win_h == 0 || mBuffer.height == 0) {
+                return 0;
+            }
+            S32 win_y = mfb_get_mouse_y(mWindow);
+            S32 py = (win_y * static_cast<S32>(mBuffer.height)) / static_cast<S32>(win_h);
+            if (py < 0) py = 0;
+            else if (py >= static_cast<S32>(mBuffer.height)) py = static_cast<S32>(mBuffer.height) - 1;
+            return py;
+        }
+        U8 getMouseDown(U8 button = MFB_MOUSE_BTN_1) const {
+            if (button > MFB_MOUSE_BTN_7) return 0;
+            const U8* buttons = mfb_get_mouse_button_buffer(mWindow);
+            return (buttons ? buttons[button] : static_cast<U8>(0));
+        }
+        U8 isKeyDown(int keyCode) {
+            if (keyCode >= 0 && keyCode < 256) {
+                const uint8_t *keys = mfb_get_key_buffer(mWindow);
+                return(keys[keyCode]);
+            }
+            return false;
+        }
+        // ---------------------------------------------------------------------
+        // Window
+        // ---------------------------------------------------------------------
+        S32 doLoop() {
+            if ( !mBuffer.buffer ) return (S32)MFB_STATE_INVALID_BUFFER;
+            if (!mfb_wait_sync(mWindow) ) {
+                mState = MFB_STATE_EXIT;
+                return (static_cast<int32_t>(mState));
+            }
+            mState =  mfb_update_ex(mWindow, mBuffer.buffer
+            , mBuffer.width, mBuffer.height);
+
+            return (static_cast<int32_t>(mState));
+        }
+
+        // const char* getTitle() {return ...;}
+        int getHeight() {return mBuffer.height;}
+        int getWidth() {return mBuffer.width;}
+        // ---------------------------------------------------------------------
+        bool drawBuffer(int x, int y,PixelBufferObject* pb) {
+            if (!pb || !pb->mBuffer.buffer) return false;
+            mBuffer.blit(x,y,pb->mBuffer);
+            return true;
+        }
+        // ---------------------------------------------------------------------
+
 
         static void RegisterSymbols() {
-            static bool mSymbolsLoaded = false;
-            if (mSymbolsLoaded) return;
+            static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
 
-            loopProp = ValueObjectProperty("loop", 0,1
-            , "call the loop"
-            , TypeMiniFBObject);
-
-            setPixelProp = ValueObjectProperty("setPixel", 3,3
-            , "set one pixel. @param int x int y uint color"
-            , TypeMiniFBObject);
-
-            pixelProp = ValueObjectProperty("pixel", 1,2
-            , "set or get one pixel. @param index [color]"
-            , TypeMiniFBObject);
-
-            isKeyDownProp = ValueObjectProperty("isKeyDown", 1,1
-            , "return if the given ASCII code key is pressed. @params int keycode"
-            , TypeMiniFBObject);
-
-            closeProp = ValueObjectProperty("close", 0,1
-            , "close the window "
-            , TypeMiniFBObject);
-
-            clearProp = ValueObjectProperty("clear", 0,1
-            , "clear the buffer with a color. @params [uint color] default COLOR_WHITE "
-            , TypeMiniFBObject);
-
-            lineProp = ValueObjectProperty("line", 5,5
-            , "flood fill at point. @param int x0 int y0 int x1 int y1 uint color"
-            , TypeMiniFBObject);
-
-            rectProp = ValueObjectProperty("rect", 5,5
-            , "flood fill at point. @param int x int y int width int height uint color"
-            , TypeMiniFBObject);
-
-            circleProp = ValueObjectProperty("circle", 4,4
-            , "flood fill at point. @param int x int y int radius uint color"
-            , TypeMiniFBObject);
-
-            fillProp = ValueObjectProperty("fill", 4,4
-            , "flood fill at point. @param int x int y uint oldcolor uint color"
-            , TypeMiniFBObject);
-
-            textProp = ValueObjectProperty("text", 5,5
-            , "print a text, @param int x int y string text int scale uint color"
-            , TypeMiniFBObject);
-
-            sleepProp = ValueObjectProperty("sleep", 1,1
-            , "sleep for x ms , @param int ms", TypeMiniFBObject);
-
-            exportProp = ValueObjectProperty("export", 1,1
-            , "export the picture to file, @param filename", TypeMiniFBObject);
-
-            drawBufferProp = ValueObjectProperty("drawBuffer", 3,3
-            , "draw a pixel buffer object at position", TypeMiniFBObject);
+            // Register Parent Functions with own id!
+            RegisterAutoMethod(TypeMiniFBObject, "setPixel",&MiniFBObject::mBuffer, &pixel_buffer::set,{},"Set a pixel at x,y with color");
+            RegisterAutoMethod(TypeMiniFBObject, "setPixelAt",&MiniFBObject::mBuffer, &pixel_buffer::setAt,{},"Set a pixel at index with color");
+            RegisterAutoMethod(TypeMiniFBObject, "pixel",&MiniFBObject::setGet,{},"get and optional set a pixel at index with color");
+            RegisterAutoMethod(TypeMiniFBObject, "clear",&MiniFBObject::clear,std::make_tuple(0xFFFFFFFF),"clear the buffer with color");
+            RegisterAutoMethod(TypeMiniFBObject, "line",&MiniFBObject::pbLine,std::make_tuple(0xFFFFFFFF),"draw a line");
+            RegisterAutoMethod(TypeMiniFBObject, "rect",&MiniFBObject::pbRect,std::make_tuple(0xFFFFFFFF),"draw a rect");
+            RegisterAutoMethod(TypeMiniFBObject, "circle",&MiniFBObject::pbCircle,std::make_tuple(0xFFFFFFFF),"draw a circle");
+            RegisterAutoMethod(TypeMiniFBObject, "fill",&MiniFBObject::pbFill,{},"flood fill at position from old color to new color");
+            RegisterAutoMethod(TypeMiniFBObject, "text",&MiniFBObject::pbText,std::make_tuple(1,0xFFFFFFFF),"draw text");
+            RegisterAutoMethod(TypeMiniFBObject, "export",&MiniFBObject::pbToBmp,{},"save as bitmap");
+            RegisterAutoMethod(TypeMiniFBObject, "print",&MiniFBObject::print,{},"print data (handle with care)");
+            RegisterAutoMethod(TypeMiniFBObject, "save",&MiniFBObject::pbToTga,{},"save as uncompressed tga file.");
+            RegisterAutoMethod(TypeMiniFBObject, "load",&MiniFBObject::pbFromTga,{},"load uncompressed tga file.");
+            RegisterAutoMethod(TypeMiniFBObject, "setData",&MiniFBObject::pbSetData,{},"create a small image with parameter");
+            RegisterAutoMethod(TypeMiniFBObject, "cloneRotate90",&MiniFBObject::rot90,{},"rotate the current image clockwise 90° and return the new image.");
+            RegisterAutoMethod(TypeMiniFBObject, "cloneRotateFree",&MiniFBObject::rotFree,{},"rotate the current image by angle and return the new image.");
 
 
-            titleProp     = ValueObjectProperty("getTitle",0,0,"get the window title", TypeMiniFBObject);
-            widthProp     = ValueObjectProperty("getWidth",0,0,"get the window with", TypeMiniFBObject);
-            heightProp    = ValueObjectProperty("getHeight",0,0,"get the window height", TypeMiniFBObject);
-            mouseXProp    = ValueObjectProperty("getMouseX",0,0,"get mouseX", TypeMiniFBObject);
-            mouseYProp    = ValueObjectProperty("getMouseY",0,0,"get mouseY", TypeMiniFBObject);
-            mouseDownProp = ValueObjectProperty("getMouseDown",0,1,"get is mouse button down", TypeMiniFBObject);
-            timeProp      = ValueObjectProperty("getTime",0,0,"get the tome", TypeMiniFBObject);
-            keymodProp    = ValueObjectProperty("getKeymod",0,0,"get: mod is 4 bits mask, ctrl=1, shift=2, alt=4, meta=8", TypeMiniFBObject);
-            mSymbolsLoaded = true;
+            // ------
+            // TODO RegisterAutoMethod(TypeMiniFBObject, "getTitle", &MiniFBObject::getTitle,{},"get the window title");
+            RegisterAutoMethod(TypeMiniFBObject, "loop", &MiniFBObject::doLoop,{},"run the main loop with rendering");
+            RegisterAutoMethod(TypeMiniFBObject, "close", &MiniFBObject::unloadBuffers,{},"close the window");
+            RegisterAutoMethod(TypeMiniFBObject, "drawBuffer", &MiniFBObject::drawBuffer,{},"blit a pixel buffer objext at postion");
+
+            RegisterAutoMethod(TypeMiniFBObject, "getWidth",&MiniFBObject::getWidth, {},"get the window with");
+            RegisterAutoMethod(TypeMiniFBObject, "getHeight",&MiniFBObject::getHeight, {},"get the window height");
+
+            RegisterAutoMethod(TypeMiniFBObject, "getMouseX", &MiniFBObject::getMouseX,{},"get mouse X positon");
+            RegisterAutoMethod(TypeMiniFBObject, "getMouseY", &MiniFBObject::getMouseY,{},"get mouse X positon");
+            RegisterAutoMethod(TypeMiniFBObject, "getMouseDown", &MiniFBObject::getMouseDown,std::make_tuple(MFB_MOUSE_BTN_1),"get mouse button down");
+            RegisterAutoMethod(TypeMiniFBObject, "isKeyDown", &MiniFBObject::isKeyDown,{},"get a key is down");
+
+
+
         }
         // -------------------------------------------------------------------------
-        bool onMethodCall(Environment& env,uint32_t methodId, std::span<Value> args, Value& ret) override {
-            if ( !mPixelBuffer.buffer ) {
-                Tools::errorf("MiniFB Object is closed! Method: %s ignored.\n", SymbolTable::getName(methodId).c_str());
-                return true; // return false says method not found!
-            }
-
-
-            // ------- loop
-            if (loopProp.matchMethod( methodId , args) == 1) {
-
-                if (!mfb_wait_sync(mWindow) ) {
-                    mState = MFB_STATE_EXIT;
-                    ret = Value(static_cast<int32_t>(mState));
-                    return true;
-                }
-                mState =  mfb_update_ex(mWindow, mPixelBuffer.buffer
-                    , mPixelBuffer.width, mPixelBuffer.height);
-
-                ret = Value(static_cast<int32_t>(mState));
-                return true;
-            }
-            // ------- setPixel
-            else if (setPixelProp.matchMethod( methodId , args) == 1) {
-                int32_t x = args[0].getInt();
-                int32_t y = args[1].getInt();
-
-                uint32_t color = args[2].getUInt();
-
-                if (x >= 0 && x < mPixelBuffer.width && y >= 0 && y < mPixelBuffer.height) {
-                    mPixelBuffer.set(x,y,color);
-                }
-                return true;
-            }
-            // ------- pixel
-            else if (pixelProp.matchMethod( methodId , args) == 1) {
-                U32 index = args[0].getInt();
-                if ( args.size() > 0 ) {
-                    U32 color = args[1].getUInt();
-                    if (!mPixelBuffer.setAt(index, color)) return false;
-                    ret = args[1];
-                    return true;
-                }
-                U32 resultColor = 0;
-                if (!mPixelBuffer.getAt(index, resultColor)) return false;
-                ret = Value(resultColor);
-                return true;
-            }
-            // ------- isKeyDown
-            else if (isKeyDownProp.matchMethod( methodId , args) == 1) {
-
-                int32_t keyCode = args[0].getInt();
-
-                if (keyCode >= 0 && keyCode < 256) {
-                    const uint8_t *keys = mfb_get_key_buffer(mWindow);
-                    ret = Value(keys[keyCode]);
-                    return true;
-                }
-                ret = NumberNullValue;
-                return true;
-            }
-            // ------- close
-            else if (closeProp.matchMethod( methodId , args) == 1) {
-                unloadBuffers();
-                ret = Value(1);
-                return true;
-            }
-
-            else
-            // ------- clear
-            if (clearProp.matchMethod( methodId , args) == 1) {
-                if (!mPixelBuffer.buffer  ) {
-                    ret = NumberNullValue;
-                    return true;
-                }
-                uint32_t color = 0xFFFFFFFF;
-                if (args.size() > 0) {
-                    color = args[0].getUInt();
-                }
-                std::fill_n(mPixelBuffer.buffer, mPixelBuffer.width * mPixelBuffer.height, color);
-                return true;
-            }
-            else
-            // ------- line
-            if (lineProp.matchMethod( methodId , args) == 1) {
-                line(&mPixelBuffer, args[0].getInt(), args[1].getInt(), args[2].getInt(), args[3].getInt(),args[4].getUInt());
-                return true;
-            }
-            else
-            // ------- rect
-            if (rectProp.matchMethod( methodId , args) == 1) {
-                int x = args[0].getInt(); if (x < 0) {
-                    return true; //no error message here!
-                }
-                int y = args[1].getInt(); if (y < 0) {
-                    return true; //no error message here!
-                }
-                int w = args[2].getInt(); if (w < 0 || x+w > mPixelBuffer.width) {
-                    return false;
-                }
-                int h = args[3].getInt(); if (h < 0 || y+h > mPixelBuffer.height) {
-                    return false;
-                }
-                uint32_t c = args[4].getUInt();
-
-                rect(&mPixelBuffer, x,y,w,h,c);
-                return true;
-            }
-            else
-            // ------- circle
-            if (circleProp.matchMethod( methodId , args) == 1) {
-                circle(&mPixelBuffer, args[0].getInt(), args[1].getInt(), args[2].getInt(), args[3].getUInt());
-                return true;
-            }
-            else
-            // ------- fill
-            if (fillProp.matchMethod( methodId , args) == 1) {
-                fill(&mPixelBuffer, args[0].getInt(), args[1].getInt(), args[2].getUInt(), args[3].getUInt());
-                return true;
-            }
-            else
-            // ------- text
-            if (textProp.matchMethod( methodId , args) == 1) {
-                text(&mPixelBuffer,
-                                     args[0].getInt(), args[1].getInt(),
-                                     args[2].getStringRef().c_str(),
-                                     args[3].getInt(), args[4].getUInt());
-                return true;
-            }
-            // TODO ?
-            // else
-            // // ------- sleep
-            // if (sleepProp.matchMethod( methodId , args) == 1) {
-            //     fenster_sleep(static_cast<int64_t>(args[0].getDouble()));
-            //     return true;
-            // }
-            // else
-            // ------- export
-            else if (exportProp.matchMethod( methodId , args) == 1) {
-                save_to_bmp(args[0].getStringRef().c_str(), &mPixelBuffer);
-                return true;
-            }
-            // ------- drawBufferProp
-            else if (drawBufferProp.matchMethod( methodId , args) == 1) {
-                if (!args[2].isObjectPointer()) return false;
-                //FIXME check it's pixelbuffer and static_cast
-                PixelBufferObject* pb = dynamic_cast<PixelBufferObject*>(args[2].asPointerObject());
-                if (!pb) return false;
-                int x = args[0].getInt();
-                int y = args[1].getInt();
-
-                mPixelBuffer.blit(x,y,pb->mBuffer);
-
-                return true;
-            }
-
-    //TODO ?!
-            // // no parameter can use matchField
-            // if (titleProp.matchField( methodId)) {
-            //     ret = Value(std::string(mFenster.title));
-            //     return true;
-            // }
-            else if (mouseXProp.matchField(methodId)) {
-                U32 win_w = mfb_get_window_width(mWindow);
-                if (win_w == 0 || mPixelBuffer.width == 0) {
-                    ret = Value(static_cast<S32>(0));
-                    return true;
-                }
-                S32 win_x = mfb_get_mouse_x(mWindow);
-                S32 px = (win_x * static_cast<S32>(mPixelBuffer.width)) / static_cast<S32>(win_w);
-                if (px < 0) px = 0;
-                else if (px >= static_cast<S32>(mPixelBuffer.width)) px = static_cast<S32>(mPixelBuffer.width) - 1;
-                ret = Value(px);
-                return true;
-            }
-            else if (mouseYProp.matchField(methodId)) {
-                U32 win_h = mfb_get_window_height(mWindow);
-                if (win_h == 0 || mPixelBuffer.height == 0) {
-                    ret = Value(static_cast<S32>(0));
-                    return true;
-                }
-                S32 win_y = mfb_get_mouse_y(mWindow);
-                S32 py = (win_y * static_cast<S32>(mPixelBuffer.height)) / static_cast<S32>(win_h);
-                if (py < 0) py = 0;
-                else if (py >= static_cast<S32>(mPixelBuffer.height)) py = static_cast<S32>(mPixelBuffer.height) - 1;
-                ret = Value(py);
-                return true;
-            }
-            else if (mouseDownProp.matchField(methodId)) {
-                U8 button = MFB_MOUSE_BTN_1; // Default: Linke Maustaste
-                if (args.size() > 0) {
-                    U32 raw = args[0].getUInt();
-                    if (raw >= MFB_MOUSE_BTN_1 && raw <= MFB_MOUSE_BTN_7) {
-                        button = static_cast<U8>(raw);
-                    }
-                }
-                const U8* buttons = mfb_get_mouse_button_buffer(mWindow);
-                ret = Value(buttons ? buttons[button] : static_cast<U8>(0));
-                return true;
-            }
-            else if ( widthProp.matchField(methodId)) {
-                ret = Value(static_cast<int32_t>(mPixelBuffer.width));
-                return true;
-            }
-            else if ( heightProp.matchField(methodId)) {
-                ret = Value(static_cast<int32_t>(mPixelBuffer.height));
-                return true;
-            }
-            // else
-            // if ( timeProp.matchField(methodId)) {
-            //     ret = Value(static_cast<double>(fenster_time()));
-            //     return true;
-            // }
-            // else
-            // if ( keymodProp.matchField(methodId)) {
-            //     ret = Value(static_cast<uint32_t>(mFenster.mod));
-            //     return true;
-            // }
-            //
-
-            return ValueObject::onMethodCall(env,methodId, args, ret);
-        }
+        // // // bool onMethodCall(Environment& env,uint32_t methodId, std::span<Value> args, Value& ret) override {
+        // // //     if ( !mBuffer.buffer ) {
+        // // //         Tools::errorf("MiniFB Object is closed! Method: %s ignored.\n", SymbolTable::getName(methodId).c_str());
+        // // //         return true; // return false says method not found!
+        // // //     }
+        // // //     print();
+        // // //     return true;
+        // // //
+        // // // };
+    // // //         // // ------- loop
+    // // //         // if (loopProp.matchMethod( methodId , args) == 1) {
+    // // //         //
+    // // //         //     if (!mfb_wait_sync(mWindow) ) {
+    // // //         //         mState = MFB_STATE_EXIT;
+    // // //         //         ret = Value(static_cast<int32_t>(mState));
+    // // //         //         return true;
+    // // //         //     }
+    // // //         //     mState =  mfb_update_ex(mWindow, mBuffer.buffer
+    // // //         //         , mBuffer.width, mBuffer.height);
+    // // //         //
+    // // //         //     ret = Value(static_cast<int32_t>(mState));
+    // // //         //     return true;
+    // // //         // }
+    // // //         // // // ------- setPixel
+    // // //         // // else if (setPixelProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     int32_t x = args[0].getInt();
+    // // //         // //     int32_t y = args[1].getInt();
+    // // //         // //
+    // // //         // //     uint32_t color = args[2].getUInt();
+    // // //         // //
+    // // //         // //     if (x >= 0 && x < mBuffer.width && y >= 0 && y < mBuffer.height) {
+    // // //         // //         mBuffer.set(x,y,color);
+    // // //         // //     }
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // // // ------- pixel
+    // // //         // // else if (pixelProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     U32 index = args[0].getInt();
+    // // //         // //     if ( args.size() > 0 ) {
+    // // //         // //         U32 color = args[1].getUInt();
+    // // //         // //         if (!mBuffer.setAt(index, color)) return false;
+    // // //         // //         ret = args[1];
+    // // //         // //         return true;
+    // // //         // //     }
+    // // //         // //     U32 resultColor = 0;
+    // // //         // //     if (!mBuffer.getAt(index, resultColor)) return false;
+    // // //         // //     ret = Value(resultColor);
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // // ------- isKeyDown
+    // // //         // else if (isKeyDownProp.matchMethod( methodId , args) == 1) {
+    // // //         //
+    // // //         //     int32_t keyCode = args[0].getInt();
+    // // //         //
+    // // //         //     if (keyCode >= 0 && keyCode < 256) {
+    // // //         //         const uint8_t *keys = mfb_get_key_buffer(mWindow);
+    // // //         //         ret = Value(keys[keyCode]);
+    // // //         //         return true;
+    // // //         //     }
+    // // //         //     ret = NumberNullValue;
+    // // //         //     return true;
+    // // //         // }
+    // // //         // // ------- close
+    // // //         // else if (closeProp.matchMethod( methodId , args) == 1) {
+    // // //         //     unloadBuffers();
+    // // //         //     ret = Value(1);
+    // // //         //     return true;
+    // // //         // }
+    // // //         //
+    // // //         // else
+    // // //         // // // ------- clear
+    // // //         // // if (clearProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     if (!mBuffer.buffer  ) {
+    // // //         // //         ret = NumberNullValue;
+    // // //         // //         return true;
+    // // //         // //     }
+    // // //         // //     uint32_t color = 0xFFFFFFFF;
+    // // //         // //     if (args.size() > 0) {
+    // // //         // //         color = args[0].getUInt();
+    // // //         // //     }
+    // // //         // //     std::fill_n(mBuffer.buffer, mBuffer.width * mBuffer.height, color);
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // // else
+    // // //         // // // ------- line
+    // // //         // // if (lineProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     line(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getInt(), args[3].getInt(),args[4].getUInt());
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // // else
+    // // //         // // // ------- rect
+    // // //         // // if (rectProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     int x = args[0].getInt(); if (x < 0) {
+    // // //         // //         return true; //no error message here!
+    // // //         // //     }
+    // // //         // //     int y = args[1].getInt(); if (y < 0) {
+    // // //         // //         return true; //no error message here!
+    // // //         // //     }
+    // // //         // //     int w = args[2].getInt(); if (w < 0 || x+w > mBuffer.width) {
+    // // //         // //         return false;
+    // // //         // //     }
+    // // //         // //     int h = args[3].getInt(); if (h < 0 || y+h > mBuffer.height) {
+    // // //         // //         return false;
+    // // //         // //     }
+    // // //         // //     uint32_t c = args[4].getUInt();
+    // // //         // //
+    // // //         // //     rect(&mBuffer, x,y,w,h,c);
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // // else
+    // // //         // // // ------- circle
+    // // //         // // if (circleProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     circle(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getInt(), args[3].getUInt());
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // // else
+    // // //         // // // ------- fill
+    // // //         // // if (fillProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     fill(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getUInt(), args[3].getUInt());
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // // else
+    // // //         // // // ------- text
+    // // //         // // if (textProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     text(&mBuffer,
+    // // //         // //                          args[0].getInt(), args[1].getInt(),
+    // // //         // //                          args[2].getStringRef().c_str(),
+    // // //         // //                          args[3].getInt(), args[4].getUInt());
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // TODO ?
+    // // //         // else
+    // // //         // // ------- sleep
+    // // //         // if (sleepProp.matchMethod( methodId , args) == 1) {
+    // // //         //     fenster_sleep(static_cast<int64_t>(args[0].getDouble()));
+    // // //         //     return true;
+    // // //         // }
+    // // //         // else
+    // // //         // // // ------- export
+    // // //         // // else if (exportProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     save_to_bmp(args[0].getStringRef().c_str(), &mBuffer);
+    // // //         // //     return true;
+    // // //         // // }
+    // // //         // ------- drawBufferProp
+    // // //         // // else if (drawBufferProp.matchMethod( methodId , args) == 1) {
+    // // //         // //     if (!args[2].isObjectPointer()) return false;
+    // // //         // //     //FIXME check it's pixelbuffer and static_cast
+    // // //         // //     PixelBufferObject* pb = dynamic_cast<PixelBufferObject*>(args[2].asPointerObject());
+    // // //         // //     if (!pb) return false;
+    // // //         // //     int x = args[0].getInt();
+    // // //         // //     int y = args[1].getInt();
+    // // //         // //
+    // // //         // //     mBuffer.blit(x,y,pb->mBuffer);
+    // // //         // //
+    // // //         // //     return true;
+    // // //         // // }
+    // // //
+    // // // //TODO ?!
+    // // //         // // no parameter can use matchField
+    // // //         // if (titleProp.matchField( methodId)) {
+    // // //         //     ret = Value(std::string(mFenster.title));
+    // // //         //     return true;
+    // // //         // }
+    // // //         // else if (mouseXProp.matchField(methodId)) {
+    // // //         //     U32 win_w = mfb_get_window_width(mWindow);
+    // // //         //     if (win_w == 0 || mBuffer.width == 0) {
+    // // //         //         ret = Value(static_cast<S32>(0));
+    // // //         //         return true;
+    // // //         //     }
+    // // //         //     S32 win_x = mfb_get_mouse_x(mWindow);
+    // // //         //     S32 px = (win_x * static_cast<S32>(mBuffer.width)) / static_cast<S32>(win_w);
+    // // //         //     if (px < 0) px = 0;
+    // // //         //     else if (px >= static_cast<S32>(mBuffer.width)) px = static_cast<S32>(mBuffer.width) - 1;
+    // // //         //     ret = Value(px);
+    // // //         //     return true;
+    // // //         // }
+    // // //         // else if (mouseYProp.matchField(methodId)) {
+    // // //         //     U32 win_h = mfb_get_window_height(mWindow);
+    // // //         //     if (win_h == 0 || mBuffer.height == 0) {
+    // // //         //         ret = Value(static_cast<S32>(0));
+    // // //         //         return true;
+    // // //         //     }
+    // // //         //     S32 win_y = mfb_get_mouse_y(mWindow);
+    // // //         //     S32 py = (win_y * static_cast<S32>(mBuffer.height)) / static_cast<S32>(win_h);
+    // // //         //     if (py < 0) py = 0;
+    // // //         //     else if (py >= static_cast<S32>(mBuffer.height)) py = static_cast<S32>(mBuffer.height) - 1;
+    // // //         //     ret = Value(py);
+    // // //         //     return true;
+    // // //         // }
+    // // //         // else if (mouseDownProp.matchField(methodId)) {
+    // // //         //     U8 button = MFB_MOUSE_BTN_1; // Default: Linke Maustaste
+    // // //         //     if (args.size() > 0) {
+    // // //         //         U32 raw = args[0].getUInt();
+    // // //         //         if (raw >= MFB_MOUSE_BTN_1 && raw <= MFB_MOUSE_BTN_7) {
+    // // //         //             button = static_cast<U8>(raw);
+    // // //         //         }
+    // // //         //     }
+    // // //         //     const U8* buttons = mfb_get_mouse_button_buffer(mWindow);
+    // // //         //     ret = Value(buttons ? buttons[button] : static_cast<U8>(0));
+    // // //         //     return true;
+    // // //         // }
+    // // //         else if ( widthProp.matchField(methodId)) {
+    // // //             ret = Value(static_cast<int32_t>(mBuffer.width));
+    // // //             return true;
+    // // //         }
+    // // //         else if ( heightProp.matchField(methodId)) {
+    // // //             ret = Value(static_cast<int32_t>(mBuffer.height));
+    // // //             return true;
+    // // //         }
+    // // //
+    // // //         return ValueObject::onMethodCall(env,methodId, args, ret);
+    // // //     }
         // -------------------------------------------------------------------------
-    }; //  struct FensterObject
-
+    }; //  struct
+    IMPLEMENT_CLASS(MiniFBObject,TypeMiniFBObject)
     // -------------------------------------------------------------------------
     void RegisterMiniFBFunctions(Environment& env) {
         static bool registered = false; if (registered) return; registered = true;
@@ -513,7 +509,6 @@ namespace DreiZehn
 
         // --------------------
         MiniFBObject::RegisterSymbols();
-        PixelBufferObject::RegisterSymbols();
         // --------------------
 
 

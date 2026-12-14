@@ -127,6 +127,10 @@ if (BUILD_WITH_FENSTER)
        message(FATAL_ERROR "Sorry, Fenster does not support your OS: " ${CMAKE_SYSTEM_NAME})
     endif()
 
+    include("${DREIZEHN_DIR}/addons/PixelBuffer/PixelBuffer.cmake")
+    list(APPEND PROJECT_SRC "${DREIZEHN_PB_SRC}")
+
+    list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/Fenster/FensterFunctions.cpp")
     list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/Fenster/FensterFunctions.cpp")
     list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/Fenster/FensterAudioFunctions.cpp")
     add_compile_definitions(DREIZEHN_FENSTER)

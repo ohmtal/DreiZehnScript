@@ -81,7 +81,7 @@ start implementing the bytecode again.
     which can NOT be cached any more. The problem are the optional or flexible 
     parameters. 
     - Methods can be cached when i remove the vitual calls and replace it with 
-    registered methods. 
+    registered methods.
     - Struct fields index can be cached - need to replace the maps with lookup/index
     - Dynamic fields index can be cached 
     - Static fields index can be cached 
@@ -105,18 +105,18 @@ start implementing the bytecode again.
         - [X] ArrayObject::onMethodCall
     - [X] functions/PointVectorObjectFunctions.h
     - [X] functions/PixelBufferFunctions.h 
+    - [X] Fenster/FensterFunctions.cpp 
+    - [X] Fenster/FensterAudioFunctions.cpp
+    - [X] Miniaudio/MiniAudioFunctions.cpp
+    - [ ] minifb/MinifbFunctions.cpp
     
     - [ ] functions/FileFunctions.h
     - [ ] core/VectorFunctions.cpp
     - [ ] core/VectorFunctions.h
     
-    - [ ] Miniaudio/MiniAudioFunctions.cpp
     
     - both are close to PixelBufferObject so they should be childs !!!!
-    - [ ] minifb/MinifbFunctions.cpp
-    - [ ] Fenster/FensterFunctions.cpp
     
-    - [ ] Fenster/FensterAudioFunctions.cpp
 
 - [ ] remove the virtuals 
     - [ ] core/ValueObject.cpp

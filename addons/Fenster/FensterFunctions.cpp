@@ -20,9 +20,11 @@
 #include "src/core/FunctionMap.h"
 #include "src/Globals.h"
 
-#include "src/functions/PixelBufferFunctions.h"
-#include "src/toolbox/PixelBuffer.h"
+#include "addons/PixelBuffer/PixelBufferFunctions.h"
+#include "addons/PixelBuffer/PixelBuffer.h"
 #include "core/Value.h"
+
+#include "templates/Trampolin.h"
 
 namespace DreiZehn::Fenster {
     #include "fenster/fenster.h"
@@ -84,11 +86,9 @@ namespace DreiZehn {
     inline const int TypeFensterObject = RegisterUserObjectType("Fenster");
     // ......................... FensterObject
 
-    struct FensterObject : public ValueObject {
+    struct FensterObject : public PixelBufferObject {
         struct fenster mFenster = {0};
         float mScale = 1.0;
-        // this is for scaling we have 2 buffers
-        pixel_buffer mBuffer; // the pixel we write to
         int64_t mLastTime = 0;
         double  mFrameTime = 0.0;
 
@@ -99,34 +99,19 @@ namespace DreiZehn {
             scale_buffer_to_window(&mFenster, &mBuffer );
         }
 
-
-
-        // Methods
-        inline static ValueObjectProperty loopProp, setPixelProp, isKeyDownProp;
-        inline static ValueObjectProperty closeProp, clearProp, lineProp;
-        inline static ValueObjectProperty rectProp, circleProp, fillProp;
-        inline static ValueObjectProperty textProp, sleepProp, exportProp;
-        inline static ValueObjectProperty drawBufferProp;
-
-        // Fields (read only)
-        inline static ValueObjectProperty titleProp, widthProp, heightProp;
-        inline static ValueObjectProperty mouseXProp, mouseYProp, mouseDownProp;
-        inline static ValueObjectProperty timeProp, keymodProp;
+        inline bool isA(int type) override {
+            return (type==0 || type==TypeFensterObject || type == TypePixelBuffer);
+        }
 
 
 
-        FensterObject(const char* title, int w, int h, float scale) : ValueObject(TypeFensterObject) {
+        FensterObject(const char* title, int w, int h, float scale) : PixelBufferObject(w,h,TypeFensterObject) {
             mFenster.title = title;
             if (scale < 0.f) scale = 1.f;
             mFenster.width =  (int)(w * scale);
             mFenster.height = (int)(h * scale);
             mScale = scale;
             mFenster.buf = new uint32_t[mFenster.width * mFenster.height]();
-
-            mBuffer.width = w;
-            mBuffer.height = h;
-            mBuffer.buffer = new uint32_t[w * h]();
-
             fenster_open(&mFenster);
             mLastTime = fenster_time();
         }
@@ -137,268 +122,96 @@ namespace DreiZehn {
                 delete[] mFenster.buf;
                 mFenster.buf = nullptr;
             }
-            if (mBuffer.buffer) {
-                delete[] mBuffer.buffer;
-                mBuffer.buffer = nullptr;
-            }
+            freeBuffer();
         }
 
         ~FensterObject() {
             unloadBuffers();
         }
+        // ---------------------------------------------------------------------
+        // Input
+        // ---------------------------------------------------------------------
+        int getMouseX() const { return static_cast<int>(mFenster.x / mScale); }
+        int getMouseY() const { return static_cast<int>(mFenster.y / mScale); }
+        int getMouseDown() const { return mFenster.mouse; }
+        int getKeymod() const { return mFenster.mod; }
+        bool isKeyDown(int keyCode) {
+            if (keyCode >= 0 && keyCode < 256) {
+                int pressed = mFenster.keys[keyCode];
+                return (pressed != 0);
+            }
+            return false;
+        }
+        // ---------------------------------------------------------------------
+        // Window
+        // ---------------------------------------------------------------------
+        bool doLoop() {
+            Draw();
+            int result = fenster_loop(&mFenster);
+
+            static int64_t elapsed = 0;
+            elapsed = fenster_time() - mLastTime;
+            if (elapsed < 16) {
+                fenster_sleep(16 - elapsed);
+            }
+            mLastTime = fenster_time();
+
+            return (result == 0);
+        }
+
+        void doSleep(int ms) {
+            fenster_sleep(ms);
+        }
+        double getTime() {return fenster_time();}
+        const char* getTitle() {return mFenster.title;}
+        int getHeight() {return mBuffer.height;}
+        int getWidth() {return mBuffer.width;}
+        // ---------------------------------------------------------------------
+        bool drawBuffer(int x, int y,PixelBufferObject* pb) {
+            if (!pb || !pb->mBuffer.buffer) return false;
+            mBuffer.blit(x,y,pb->mBuffer);
+            return true;
+        }
+        // ---------------------------------------------------------------------
 
         static void RegisterSymbols() {
-            static bool mSymbolsLoaded = false;
-            if (mSymbolsLoaded) return;
+            static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return;mSymbolsLoaded = true;
 
-            loopProp = ValueObjectProperty("loop", 0,1
-            , "call the fenster loop"
-            , TypeFensterObject);
+            // Register Parent Functions with own id!
+            RegisterAutoMethod(TypeFensterObject, "setPixel",&FensterObject::mBuffer, &pixel_buffer::set,{},"Set a pixel at x,y with color");
+            RegisterAutoMethod(TypeFensterObject, "setPixelAt",&FensterObject::mBuffer, &pixel_buffer::setAt,{},"Set a pixel at index with color");
+            RegisterAutoMethod(TypeFensterObject, "pixel",&FensterObject::setGet,{},"get and optional set a pixel at index with color");
+            RegisterAutoMethod(TypeFensterObject, "clear",&FensterObject::clear,std::make_tuple(0xFFFFFFFF),"clear the buffer with color");
+            RegisterAutoMethod(TypeFensterObject, "line",&FensterObject::pbLine,std::make_tuple(0xFFFFFFFF),"draw a line");
+            RegisterAutoMethod(TypeFensterObject, "rect",&FensterObject::pbRect,std::make_tuple(0xFFFFFFFF),"draw a rect");
+            RegisterAutoMethod(TypeFensterObject, "circle",&FensterObject::pbCircle,std::make_tuple(0xFFFFFFFF),"draw a circle");
+            RegisterAutoMethod(TypeFensterObject, "fill",&FensterObject::pbFill,{},"flood fill at position from old color to new color");
+            RegisterAutoMethod(TypeFensterObject, "text",&FensterObject::pbText,std::make_tuple(1,0xFFFFFFFF),"draw text");
+            RegisterAutoMethod(TypeFensterObject, "export",&FensterObject::pbToBmp,{},"save as bitmap");
+            RegisterAutoMethod(TypeFensterObject, "print",&FensterObject::print,{},"print data (handle with care)");
+            RegisterAutoMethod(TypeFensterObject, "save",&FensterObject::pbToTga,{},"save as uncompressed tga file.");
+            RegisterAutoMethod(TypeFensterObject, "load",&FensterObject::pbFromTga,{},"load uncompressed tga file.");
+            RegisterAutoMethod(TypeFensterObject, "setData",&FensterObject::pbSetData,{},"create a small image with parameter");
+            RegisterAutoMethod(TypeFensterObject, "cloneRotate90",&FensterObject::rot90,{},"rotate the current image clockwise 90° and return the new image.");
+            RegisterAutoMethod(TypeFensterObject, "cloneRotateFree",&FensterObject::rotFree,{},"rotate the current image by angle and return the new image.");
 
-            setPixelProp = ValueObjectProperty("setPixel", 3,3
-            , "set one pixel. @param int x int y uint color"
-            , TypeFensterObject);
+            // ------
+            RegisterAutoMethod(TypeFensterObject, "getTitle", &FensterObject::getTitle,{},"get the window title");
+            RegisterAutoMethod(TypeFensterObject, "loop", &FensterObject::doLoop,{},"run the main loop with rendering");
+            RegisterAutoMethod(TypeFensterObject, "close", &FensterObject::unloadBuffers,{},"close the window");
+            RegisterAutoMethod(TypeFensterObject, "sleep", &FensterObject::doSleep, {},"sleep for ms.");
+            RegisterAutoMethod(TypeFensterObject, "drawBuffer", &FensterObject::drawBuffer,{},"blit a pixel buffer objext at postion");
 
-            isKeyDownProp = ValueObjectProperty("isKeyDown", 1,1
-            , "return if the given ASCII code key is pressed. @params int keycode"
-            , TypeFensterObject);
+            RegisterAutoMethod(TypeFensterObject, "getWidth",&FensterObject::getWidth, {},"get the window with");
+            RegisterAutoMethod(TypeFensterObject, "getHeight",&FensterObject::getHeight, {},"get the window height");
+            RegisterAutoMethod(TypeFensterObject, "getTime",&FensterObject::getTime, {},"get the time");
 
-            closeProp = ValueObjectProperty("close", 0,1
-            , "close the window "
-            , TypeFensterObject);
+            RegisterAutoMethod(TypeFensterObject, "getMouseX", &FensterObject::getMouseX,{},"get mouse X positon");
+            RegisterAutoMethod(TypeFensterObject, "getMouseY", &FensterObject::getMouseY,{},"get mouse X positon");
+            RegisterAutoMethod(TypeFensterObject, "getMouseDown", &FensterObject::getMouseDown,{},"get mouse X positon");
+            RegisterAutoMethod(TypeFensterObject, "isKeyDown", &FensterObject::isKeyDown,{},"get a key is down");
+            RegisterAutoMethod(TypeFensterObject, "getKeymod", &FensterObject::getKeymod,{},"get: mod is 4 bits mask, ctrl=1, shift=2, alt=4, meta=8");
 
-            clearProp = ValueObjectProperty("clear", 0,1
-            , "clear the buffer with a color. @params [uint color] default COLOR_WHITE "
-            , TypeFensterObject);
-
-            lineProp = ValueObjectProperty("line", 5,5
-            , "flood fill at point. @param int x0 int y0 int x1 int y1 uint color"
-            , TypeFensterObject);
-
-            rectProp = ValueObjectProperty("rect", 5,5
-            , "flood fill at point. @param int x int y int width int height uint color"
-            , TypeFensterObject);
-
-            circleProp = ValueObjectProperty("circle", 4,4
-            , "flood fill at point. @param int x int y int radius uint color"
-            , TypeFensterObject);
-
-            fillProp = ValueObjectProperty("fill", 4,4
-            , "flood fill at point. @param int x int y uint oldcolor uint color"
-            , TypeFensterObject);
-
-            textProp = ValueObjectProperty("text", 5,5
-            , "print a text, @param int x int y string text int scale uint color"
-            , TypeFensterObject);
-
-            sleepProp = ValueObjectProperty("sleep", 1,1
-            , "sleep for x ms , @param int ms", TypeFensterObject);
-
-            exportProp = ValueObjectProperty("export", 1,1
-            , "export the picture to file, @param filename", TypeFensterObject);
-
-            drawBufferProp = ValueObjectProperty("drawBuffer", 3,3
-            , "draw a pixel buffer object at position", TypeFensterObject);
-
-
-            titleProp     = ValueObjectProperty("getTitle",0,0,"get the window title", TypeFensterObject);
-            widthProp     = ValueObjectProperty("getWidth",0,0,"get the window with", TypeFensterObject);
-            heightProp    = ValueObjectProperty("getHeight",0,0,"get the window height", TypeFensterObject);
-            mouseXProp    = ValueObjectProperty("getMouseX",0,0,"get mouseX", TypeFensterObject);
-            mouseYProp    = ValueObjectProperty("getMouseY",0,0,"get mouseY", TypeFensterObject);
-            mouseDownProp = ValueObjectProperty("getMouseDown",0,0,"get is mouse button down", TypeFensterObject);
-            timeProp      = ValueObjectProperty("getTime",0,0,"get the tome", TypeFensterObject);
-            keymodProp    = ValueObjectProperty("getKeymod",0,0,"get: mod is 4 bits mask, ctrl=1, shift=2, alt=4, meta=8", TypeFensterObject);
-            mSymbolsLoaded = true;
-        }
-        // -------------------------------------------------------------------------
-        bool onMethodCall(Environment& env,uint32_t methodId, std::span<Value> args, Value& ret) override {
-            if (!mFenster.buf || !mBuffer.buffer ) {
-                Tools::errorf("Fenster Object is closed! Method: %s ignored.\n", SymbolTable::getName(methodId).c_str());
-                return true; // return false says method not found!
-            }
-
-
-            // ------- loop
-            if (loopProp.matchMethod( methodId , args) == 1) {
-                Draw();
-                int result = fenster_loop(&mFenster);
-
-                static int64_t elapsed = 0;
-                elapsed = fenster_time() - mLastTime;
-                if (elapsed < 16) {
-                    fenster_sleep(16 - elapsed);
-                }
-                mLastTime = fenster_time();
-
-                ret = Value(static_cast<int32_t>(result == 0));
-                return true;
-            }
-            else
-            // ------- setPixel
-            if (setPixelProp.matchMethod( methodId , args) == 1) {
-                int32_t x = args[0].getInt();
-                int32_t y = args[1].getInt();
-
-                uint32_t color = args[2].getUInt();
-
-                if (x >= 0 && x < mFenster.width && y >= 0 && y < mFenster.height) {
-                    mBuffer.set(x,y,color);
-                }
-                return true;
-            }
-            else
-            // ------- isKeyDown
-            if (isKeyDownProp.matchMethod( methodId , args) == 1) {
-
-                int32_t keyCode = args[0].getInt();
-
-                if (keyCode >= 0 && keyCode < 256) {
-                    int pressed = mFenster.keys[keyCode];
-                    ret = Value(static_cast<int32_t>(pressed != 0));
-                    return true;
-                }
-                ret = NumberNullValue;
-                return true;
-            }
-            // ------- close
-            else
-            if (closeProp.matchMethod( methodId , args) == 1) {
-                unloadBuffers();
-                ret = Value(1);
-                return true;
-            }
-
-            else
-            // ------- clear
-            if (clearProp.matchMethod( methodId , args) == 1) {
-                if (!mBuffer.buffer || !mFenster.buf ) {
-                    ret = NumberNullValue;
-                    return true;
-                }
-                uint32_t color = 0xFFFFFFFF;
-                if (args.size() > 0) {
-                    color = args[0].getUInt();
-                }
-                std::fill_n(mBuffer.buffer, mBuffer.width * mBuffer.height, color);
-                return true;
-            }
-            else
-            // ------- line
-            if (lineProp.matchMethod( methodId , args) == 1) {
-                line(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getInt(), args[3].getInt(),args[4].getUInt());
-                return true;
-            }
-            else
-            // ------- rect
-            if (rectProp.matchMethod( methodId , args) == 1) {
-                int x = args[0].getInt(); if (x < 0) {
-                    return true; //no error message here!
-                }
-                int y = args[1].getInt(); if (y < 0) {
-                    return true; //no error message here!
-                }
-                int w = args[2].getInt(); if (w < 0 || x+w > mFenster.width) {
-                    return false;
-                }
-                int h = args[3].getInt(); if (h < 0 || y+h > mFenster.height) {
-                    return false;
-                }
-                uint32_t c = args[4].getUInt();
-
-                rect(&mBuffer, x,y,w,h,c);
-                return true;
-            }
-            else
-            // ------- circle
-            if (circleProp.matchMethod( methodId , args) == 1) {
-                circle(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getInt(), args[3].getUInt());
-                return true;
-            }
-            else
-            // ------- fill
-            if (fillProp.matchMethod( methodId , args) == 1) {
-                fill(&mBuffer, args[0].getInt(), args[1].getInt(), args[2].getUInt(), args[3].getUInt());
-                return true;
-            }
-            else
-            // ------- text
-            if (textProp.matchMethod( methodId , args) == 1) {
-                text(&mBuffer,
-                                     args[0].getInt(), args[1].getInt(),
-                                     args[2].getStringRef().c_str(),
-                                     args[3].getInt(), args[4].getUInt());
-                return true;
-            }
-            else
-            // ------- sleep
-            if (sleepProp.matchMethod( methodId , args) == 1) {
-                fenster_sleep(static_cast<int64_t>(args[0].getDouble()));
-                return true;
-            }
-            else
-            // ------- export
-            if (exportProp.matchMethod( methodId , args) == 1) {
-                save_to_bmp(args[0].getStringRef().c_str(), &mBuffer);
-                return true;
-            }
-            // ------- drawBufferProp
-            if (drawBufferProp.matchMethod( methodId , args) == 1) {
-                if (!args[2].isObjectPointer()) return false;
-                //FIXME check it's pixelbuffer and static_cast
-                PixelBufferObject* pb = dynamic_cast<PixelBufferObject*>(args[2].asPointerObject());
-                if (!pb) return false;
-                int x = args[0].getInt();
-                int y = args[1].getInt();
-
-                mBuffer.blit(x,y,pb->mBuffer);
-
-                return true;
-            }
-
-            // no parameter can use matchField
-            if (titleProp.matchField( methodId)) {
-                ret = Value(std::string(mFenster.title));
-                return true;
-            }
-            else
-            if (mouseXProp.matchField(methodId)) {
-                ret = Value(static_cast<int32_t>(mFenster.x / mScale));
-                return true;
-            }
-            else
-            if ( mouseYProp.matchField(methodId)) {
-                ret = Value(static_cast<int32_t>(mFenster.y / mScale));
-                return true;
-            }
-            else
-            if ( mouseDownProp.matchField(methodId)) {
-                ret = Value(static_cast<int32_t>(mFenster.mouse));
-                return true;
-            }
-            else
-            if ( widthProp.matchField(methodId)) {
-                ret = Value(static_cast<int32_t>(mBuffer.width));
-                return true;
-            }
-            else
-            if ( heightProp.matchField(methodId)) {
-                ret = Value(static_cast<int32_t>(mBuffer.height));
-                return true;
-            }
-            else
-            if ( timeProp.matchField(methodId)) {
-                ret = Value(static_cast<double>(fenster_time()));
-                return true;
-            }
-            else
-            if ( keymodProp.matchField(methodId)) {
-                ret = Value(static_cast<uint32_t>(mFenster.mod));
-                return true;
-            }
-
-
-            return ValueObject::onMethodCall(env,methodId, args, ret);
         }
         // -------------------------------------------------------------------------
     }; //  struct FensterObject
@@ -457,7 +270,6 @@ namespace DreiZehn {
 
         // --------------------
         FensterObject::RegisterSymbols();
-        PixelBufferObject::RegisterSymbols();
         // --------------------
 
 
@@ -468,10 +280,8 @@ namespace DreiZehn {
                 Tools::errorf("Usage: Fenster:new \"Window Title\" width height float scale\n");
                 return false;
             }
-
             FensterObject* f = new FensterObject(args[0].getStringRef().c_str(),
                                 args[1].getInt(), args[2].getInt(), args[3].getFloat());
-            // if (args.size() == 5) f->mSleepMS = args[4].getInt();
 
             ret = Value(f);
             return true;
@@ -504,4 +314,5 @@ namespace DreiZehn {
 
 
     }
+    IMPLEMENT_CLASS(FensterObject, TypeFensterObject)
 } //namespace

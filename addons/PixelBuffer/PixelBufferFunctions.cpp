@@ -16,6 +16,17 @@
 namespace DreiZehn {
 
     PixelBufferObject::~PixelBufferObject() {
+        freeBuffer();
+    }
+
+    void PixelBufferObject::initBuffer(int w, int h) {
+        if (mBuffer.buffer) freeBuffer();
+        mBuffer.width = w;
+        mBuffer.height = h;
+        mBuffer.buffer = new uint32_t[w * h]();
+    }
+
+    void PixelBufferObject::freeBuffer() {
         if (mBuffer.buffer) {
             delete[] mBuffer.buffer;
             mBuffer.buffer = nullptr;

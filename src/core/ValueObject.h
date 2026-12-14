@@ -140,6 +140,7 @@ struct ValueObject {
 
     const int getType() const;
     const int getAssigned() const;
+
 private:
     ValueObject* setClassName(const std::string& name);
     const std::string& getClassName() const;

@@ -129,7 +129,7 @@ function Audio::process this
             -- mix
             this->set i (float_value  * this.vol)
         end
-        this->write n
+        this->write
     end
 end
 
@@ -193,7 +193,7 @@ while miniFB->loop == MFB_STATE_OK
 
    Audio->process
 
-  if !core::breath; break;;
+//   if !core::breath; break;;
 end
 
 print "finished...."

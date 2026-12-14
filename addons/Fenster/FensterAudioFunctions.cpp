@@ -18,6 +18,8 @@
 #include "src/core/FunctionMap.h"
 #include "src/Globals.h"
 
+#include "templates/Trampolin.h"
+
 
 
 namespace DreiZehn::Fenster {
@@ -44,12 +46,6 @@ namespace DreiZehn {
         float mAudioBuffer[FENSTER_AUDIO_BUFSZ];
         bool mClosed = false;
 
-        // methods
-        inline static ValueObjectProperty closeProp, writeProp, setProp, getProp;
-
-        // fields
-        inline static ValueObjectProperty availableProp;
-        inline static ValueObjectProperty sampleRateProp;
 
 
         FensterAudioObject() : ValueObject(TypeFensterAudioObject) {
@@ -65,99 +61,66 @@ namespace DreiZehn {
         }
 
          static void RegisterSymbols() {
-            static bool mSymbolsLoaded = false;
-            if (mSymbolsLoaded) return;
-
+            static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
             // Methods
-            closeProp = ValueObjectProperty("close", 0,0
-            , "call the auto object" , TypeFensterAudioObject);
-
-            writeProp = ValueObjectProperty("write", 1,1
-            , "write the buffer. @params uint count" , TypeFensterAudioObject);
-
-            setProp = ValueObjectProperty("set", 2,2
-            , "set a float value at index to the buffer. @params uint index float value" , TypeFensterAudioObject);
-
-            getProp = ValueObjectProperty("get", 1,1
-            , "get the float value at index. @params uint index" , TypeFensterAudioObject);
-
-
-
-            availableProp  = ValueObjectProperty("getAvail",0,0,"floats avaiable", TypeFensterAudioObject);
-            sampleRateProp = ValueObjectProperty("getSampleRate",0,0,"get the samplerate", TypeFensterAudioObject);
-            mSymbolsLoaded = true;
+            RegisterAutoMethod(TypeFensterAudioObject, "close", &FensterAudioObject::doClose);
+            RegisterAutoMethod(TypeFensterAudioObject, "write", &FensterAudioObject::doWrite);
+            RegisterAutoMethod(TypeFensterAudioObject, "set", &FensterAudioObject::doSet);
+            RegisterAutoMethod(TypeFensterAudioObject, "get", &FensterAudioObject::doGet);
+            RegisterAutoMethod(TypeFensterAudioObject, "getAvail", &FensterAudioObject::getAvail);
+            RegisterAutoMethod(TypeFensterAudioObject, "getSampleRate", &FensterAudioObject::getSampleRate);
         }
         // -------------------------------------------------------------------------
-         bool onMethodCall(Environment& env,uint32_t methodId, std::span<Value> args, Value& ret) override {
-
-            if (mClosed) {
-                ret = NumberNullValue;
-                return true;
+        // ------- close
+        void doClose() {
+            if (!mClosed) {
+                fenster_audio_close(&mFensterAudio);
+                mClosed = true;
             }
-
-            // ------- close
-            if (closeProp.matchMethod( methodId , args) == 1) {
-                if (!mClosed) {
-                    fenster_audio_close(&mFensterAudio);
-                    mClosed = true;
-                }
-                ret = Value(1);
-                return true;
-            }
-            else
-            // ------- write
-            if (writeProp.matchMethod( methodId , args) == 1) {
-                 size_t n =  static_cast<size_t>(args[0].getUInt());
-                 size_t avail = fenster_audio_available(&mFensterAudio);
-                 if (n > avail) {
-                     Tools::errorf("FensterAudioObject->write buffer overflow! n=%zu avail=%zu \n", n, avail);
-                     ret = NumberNullValue;
-                     return true;
-                }
-                fenster_audio_write(&mFensterAudio, mAudioBuffer,n);
-                ret = Value(1);
-                return true;
-            }
-            else
-            // ------- set
-            if (setProp.matchMethod( methodId , args) == 1) {
-                uint32_t n =  args[0].getUInt();
-                if (n >= FENSTER_AUDIO_BUFSZ) {
-                    Tools::errorf("FensterAudioObject->set buffer overflow!\n");
-                    ret = NumberNullValue;
-                    return true;
-                }
-                float value = args[1].getFloat();
-                mAudioBuffer[n] = value;
-                ret = Value(1);
-                return true;
-            }
-            // ------- get
-            else
-            if (getProp.matchMethod( methodId , args) == 1) {
-                uint32_t n =  args[0].getUInt();
-                if (n >= FENSTER_AUDIO_BUFSZ) {
-                    Tools::errorf("FensterAudioObject->set buffer overflow!");
-                    ret = NumberNullValue;
-                    return true;
-                }
-                ret = Value (static_cast<double>(mAudioBuffer[n]));
-                return true;
-            }
-            else
-            if (availableProp.matchField( methodId)) {
-                ret = Value(fenster_audio_available(&mFensterAudio));
-                return true;
-            }
-            else
-            if (sampleRateProp.matchField( methodId)) {
-                ret = Value(static_cast<uint32_t>(FENSTER_SAMPLE_RATE));
-                return true;
-            }
-             return ValueObject::onMethodCall(env,methodId, args, ret);
         }
+        // ------- write
+        bool doWrite(size_t n)  {
+            if (mClosed) return false;
+            size_t avail = fenster_audio_available(&mFensterAudio);
+            if (n > avail) {
+                Tools::errorf("FensterAudioObject->write buffer overflow! n=%zu avail=%zu \n", n, avail);
+                return false;
+            }
+            fenster_audio_write(&mFensterAudio, mAudioBuffer,n);
+            return true;
+        }
+                // ------- set
+        bool doSet(uint32_t n,float f){
+            if (mClosed) return false;
+            if (n >= FENSTER_AUDIO_BUFSZ) {
+                Tools::errorf("FensterAudioObject->set buffer overflow!\n");
+                return false;
+            }
+            mAudioBuffer[n] = f;
+            return true;
+        }
+        // ------- get
+        float doGet(uint32_t n){
+            if (mClosed) return 0.f;
+            if (n >= FENSTER_AUDIO_BUFSZ) {
+                Tools::errorf("FensterAudioObject->set buffer overflow!");
+                return 0.f;
+            }
+            return mAudioBuffer[n];
+        }
+        // ------- getAvail
+        int getAvail()  {
+            if (mClosed) return 0;
+            return fenster_audio_available(&mFensterAudio);
+        }
+        // ------- getSampleRate
+        int getSampleRate()  {
+            return FENSTER_SAMPLE_RATE;
+        }
+
         // -------------------------------------------------------------------------
     }; //  struct FensterAudioObject
+    IMPLEMENT_CLASS(FensterAudioObject,TypeFensterAudioObject);
 
     // -------------------------------------------------------------------------
     void RegisterFensterAudioFunctions(Environment& env) {

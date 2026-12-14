@@ -20,6 +20,8 @@ backcolor = 0x000CDD
 miniFB = MiniFB::new "MiniFB DreiZehn" WINDOW_W WINDOW_H WINDOW_SCALE
 miniFB->clear backcolor
 
+miniFB->print
+
 while miniFB->loop == MFB_STATE_OK
 
     if !core::breath; break;;

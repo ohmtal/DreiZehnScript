@@ -204,6 +204,11 @@ namespace DreiZehn
             return true;
         }
         // ---------------------------------------------------------------------
+        // NOTE: do NOT forget isA :P
+        // ---------------------------------------------------------------------
+        inline bool isA(int type) override {
+            return (type==0 || type==TypeMiniFBObject || type == TypePixelBuffer);
+        }
 
 
         static void RegisterSymbols() {
@@ -460,7 +465,9 @@ namespace DreiZehn
     // // //     }
         // -------------------------------------------------------------------------
     }; //  struct
-    IMPLEMENT_CLASS(MiniFBObject,TypeMiniFBObject)
+
+    IMPLEMENT_CLASS(MiniFBObject,TypeMiniFBObject);
+
     // -------------------------------------------------------------------------
     void RegisterMiniFBFunctions(Environment& env) {
         static bool registered = false; if (registered) return; registered = true;

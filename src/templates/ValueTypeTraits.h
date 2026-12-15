@@ -4,6 +4,7 @@
 //-----------------------------------------------------------------------------
 #pragma once
 #include <tuple>
+#include <array>
 #include <utility>
 #include <type_traits>
 #include <string_view>

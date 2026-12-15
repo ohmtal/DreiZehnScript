@@ -409,7 +409,7 @@ namespace DreiZehn {
             FunctionMap::ScriptFunction* sf;
             sf = getScriptMethod(methodNameSymbolId);
             if (sf) {
-                ret = FunctionMap::CallScriptFunction(env,sf,args);
+                ret = FunctionMap::CallScriptMethod(env,this,sf,args);
                 return true;
             }
         }

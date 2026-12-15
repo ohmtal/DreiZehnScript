@@ -105,6 +105,7 @@ namespace DreiZehn::FunctionMap {
     // Register an empty Script function
     ScriptFunction* RegisterScriptFunctionStub(const std::string& funcName, const std::vector<std::string>& parameters = {} );
 
+    Value CallScriptMethod(Environment& env, ValueObject* self, const ScriptFunction* sf,ValueSpan args );
     Value CallScriptFunction(Environment& env, const ScriptFunction* sf,ValueSpan args );
 
     bool ValidateLambda( const Value& arg, size_t minParams, const char* usageMsg, FunctionMap::ScriptFunction*& outSf);

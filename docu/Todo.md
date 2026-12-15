@@ -107,6 +107,8 @@ start implementing the bytecode again.
     - [X] RegisterAutoConst with Color cause `Abort (core dumped)` ==> ShutDown()
     - [X] Native Struct inline cacheing
 
+- [X] TODO: ->fill does not clone Native Structs
+
 - onMethod
     - [X] core/BaseObjects.cpp / core/BaseObjects.h
         - [X] KeyValueObject::onMethodCall + KeyValueObject::onMethodCallGetAssignPtr
@@ -121,7 +123,7 @@ start implementing the bytecode again.
     - [X] functions/FileFunctions.h
     
     - [ ] core/VectorFunctions.cpp/.h << the hardest at least :P
-        - stuck a bit since i dont have the Enviroment on method/function calls
+        - about 30% done
     
     
 
@@ -140,7 +142,6 @@ start implementing the bytecode again.
     - ScriptMethod,
     
     
-- [ ] TODO: ->fill does not clone Native Structs
     
 
 ## Upgrade Syntax - ideas:

@@ -2,7 +2,9 @@ define screenWidth  800
 define screenHeight 450
 -- global screenWidth  = 800
 -- global screenHeight = 450
-global bgColor = rl::Color(10, 30, 10, 255)
+define bgColor = rl::Color(10, 30, 10, 255)
+define color::LIGHTGRAY = rl::Color(160, 160, 160, 255)
+
 global myText = 0;
 
 function ModuleCreate()
@@ -28,7 +30,7 @@ function ModuleDelete()
 end
 
 function MyText::draw(this)
-    rl::DrawText(this.text, this.x, this.y, this.fontSize, rl::LIGHTGRAY)
+    rl::DrawText(this.text, this.x, this.y, this.fontSize, color::LIGHTGRAY)
 end
 
 function ModuleLoop()

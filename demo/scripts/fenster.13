@@ -16,6 +16,7 @@ define FONT_SCALE 1.5
 fenster = Fenster::new "DreiZehn Fenster" WINDOW_W WINDOW_H WINDOW_SCALE
 -- fenster = Fenster::new "DreiZehn Fenster" 320 240 2
 
+if (!fenster) return;;
 
 print fenster
 backcolor = 0x000CDD
@@ -24,6 +25,7 @@ fenster->clear(backcolor);print "CLEAR0"
 
 
 pb = PixelBuffer::new 8 8
+if (!pb) return;;
 pb->circle 4 4 4 COLOR_RED
 pb->print
 
@@ -69,6 +71,7 @@ fireWidth = int::cast WINDOW_W / fireParts
 fire = PixelFire::new fireWidth 20 32 0
 
 print "------------- GOT FIRE:" fire "-----------------------------"
+
 
 fenster->text 16 (WINDOW_H - 30) \
     (str::concat "fire pixels: " fireWidth * 20 " parts: " fireParts) \

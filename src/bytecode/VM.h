@@ -5,6 +5,7 @@
 // NOTE changed from global functions to class but still hace the redundant
 //      variables
 //--------------------------------------------------------------------------
+//--------------------------------------------------------------------------
 
 
 #pragma once

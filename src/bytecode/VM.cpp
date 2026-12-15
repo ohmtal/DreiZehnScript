@@ -14,6 +14,11 @@
 // #define DREIZEHN_VM_STATS
 // <<<<
 
+// TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+
+//  i renamed handle_ already to TARGET() to continue see also ElfScript
+//  or DLS .. but' it's disabled anyway.
+
 //-----------------------------------------------------------------------------
 #include <vector>
 #include <iostream>
@@ -267,23 +272,23 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     DISPATCH();
 
     // -------------------------------
-    handle_OP_CONST: {
+    TARGET(OP_CONST) {
         PUSH_STACK(chunk.mConstants[ADVANCE_U32()]);
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_PUSH_VALUE: {
+    TARGET(OP_PUSH_VALUE) {
         // PUSH_STACK(ADVANCE_VALUE());
         PUSH_STACK(advance_value(code, ip));
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_JUMP: {
+    TARGET(OP_JUMP) {
         ip = PEEK_U32();
         DISPATCH();
     }
 
-    handle_OP_JUMP_CLEAN_STACK:{
+    TARGET(OP_JUMP_CLEAN_STACK){
         U32 count = ADVANCE_U32();
         ip = PEEK_U32();
         for (U32 i = 0; i < count; i++ ) {
@@ -292,7 +297,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_JUMP_IF_TRUE_NO_POP: {
+    TARGET(OP_JUMP_IF_TRUE_NO_POP) {
         Value condition = PEEK_STACK(0);
 
         if (condition.getBool() ) {
@@ -303,7 +308,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_JUMP_IF_FALSE_NO_POP: {
+    TARGET(OP_JUMP_IF_FALSE_NO_POP) {
         Value condition = PEEK_STACK(0);
 
         if (!condition.getBool()) {
@@ -315,7 +320,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------
-    handle_OP_JUMP_IF_FALSE: {
+    TARGET(OP_JUMP_IF_FALSE) {
         Value condition = POP_STACK();
 
         if (!condition.getBool()) {
@@ -326,7 +331,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_JUMP_IF_TRUE: {
+    TARGET(OP_JUMP_IF_TRUE) {
         Value condition = POP_STACK();
         if (condition.getBool()) {
             ip = PEEK_U32();
@@ -336,7 +341,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_LESS: {
+    TARGET(OP_LESS) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doCompare<TokenType::Less>(a,b);
@@ -345,7 +350,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------------------------------------------------
-    handle_OP_LESS_EQUAL: {
+    TARGET(OP_LESS_EQUAL) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doCompare<TokenType::LowerEqual>(a,b);
@@ -354,7 +359,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------
-    handle_OP_GREATER: {
+    TARGET(OP_GREATER) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doCompare<TokenType::Greater>(a,b);
@@ -364,7 +369,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------------------------------------------------
-    handle_OP_GREATER_EQUAL: {
+    TARGET(OP_GREATER_EQUAL) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doCompare<TokenType::GreaterEqual>(a,b);
@@ -373,7 +378,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------
-    handle_OP_EQUAL: {
+    TARGET(OP_EQUAL) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doEqual<false>(a,b);
@@ -381,7 +386,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     }
     // -------------------------------
-    handle_OP_NOT_EQUAL: {
+    TARGET(OP_NOT_EQUAL) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doEqual<true>(a,b);
@@ -389,7 +394,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     }
     // // -------------------------------
-    handle_OP_BIT_AND: {
+    TARGET(OP_BIT_AND) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doBitwiseOp<TokenType::BitAnd>(a,b);
@@ -397,7 +402,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     }
     // -------------------------------
-    handle_OP_BIT_OR: {
+    TARGET(OP_BIT_OR) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doBitwiseOp<TokenType::BitOr>(a,b);
@@ -405,7 +410,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     }
     // -------------------------------
-    handle_OP_BIT_XOR: {
+    TARGET(OP_BIT_XOR) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doBitwiseOp<TokenType::BitXOr>(a,b);
@@ -413,7 +418,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     }
     // -------------------------------
-    handle_OP_SHL: {
+    TARGET(OP_SHL) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doBitwiseOp<TokenType::SHL>(a,b);
@@ -421,7 +426,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     }
     // -------------------------------
-    handle_OP_SHR: {
+    TARGET(OP_SHR) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doBitwiseOp<TokenType::SHR>(a,b);
@@ -430,7 +435,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------
-    handle_OP_MODULO: {
+    TARGET(OP_MODULO) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
         a = doModulo(a,b);
@@ -439,19 +444,19 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------------------------------------------------
     // Global variable
     // -------------------------------------------------------------------------
-    handle_OP_LOAD_VAR:{
+    TARGET(OP_LOAD_VAR){
         U32 varRegister = ADVANCE_U32();
         PUSH_STACK(env.getGlobal(varRegister));
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_PUSHPTR_VAR: {
+    TARGET(OP_PUSHPTR_VAR) {
         U32 varRegister = ADVANCE_U32();
         PUSH_STACK(&env.getGlobal(varRegister));
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_SAVE_VAR:{
+    TARGET(OP_SAVE_VAR){
         U32 varRegister = ADVANCE_U32();
         Value& a = env.getGlobal(varRegister);
         _set_var_pointer_value(&a, PEEK_STACK(0));
@@ -460,7 +465,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------------------------------------------------
     // Object Field
     // -------------------------------------------------------------------------
-    handle_OP_LOAD_OBJECT_FIELD: {
+    TARGET(OP_LOAD_OBJECT_FIELD) {
 
         U32 fieldSymId = ADVANCE_U32();
         U32 saveObjPtrPos = ip;
@@ -519,7 +524,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
 
-    handle_OP_LOAD_OBJECT_FIELD_GENERIC: {
+    TARGET(OP_LOAD_OBJECT_FIELD_GENERIC) {
 
         U32 fieldSymId = ADVANCE_U32();
         SKIP_PTR();
@@ -561,7 +566,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_PUSHPTR_OBJECT_FIELD: {
+    TARGET(OP_PUSHPTR_OBJECT_FIELD) {
 
         U32 fieldSymId = ADVANCE_U32();
         U32 saveObjPtrPos = ip;
@@ -621,7 +626,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
 
-    handle_OP_PUSHPTR_OBJECT_FIELD_GENERIC: {
+    TARGET(OP_PUSHPTR_OBJECT_FIELD_GENERIC) {
 
         U32 fieldSymId = ADVANCE_U32();
         SKIP_PTR();
@@ -663,7 +668,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_SAVE_OBJECT_FIELD: {
+    TARGET(OP_SAVE_OBJECT_FIELD) {
 
         U32 fieldSymId = ADVANCE_U32();
         U32 saveObjPtrPos = ip;
@@ -723,7 +728,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_SAVE_OBJECT_FIELD_GENERIC: {
+    TARGET(OP_SAVE_OBJECT_FIELD_GENERIC) {
 
         U32 fieldSymId = ADVANCE_U32();
         SKIP_PTR();
@@ -936,7 +941,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // -------------------------------------------------------------------------
     // Array variable
     // -------------------------------------------------------------------------
-    handle_OP_LOAD_ARRAY: {
+    TARGET(OP_LOAD_ARRAY) {
         Value indexValue = POP_STACK();
         Value varValue = POP_STACK();
 
@@ -968,7 +973,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // ---------------------
-    handle_OP_LOAD_ARRAY_INDEX: {
+    TARGET(OP_LOAD_ARRAY_INDEX) {
         U32 index = ADVANCE_U32();
         Value varValue = POP_STACK();
 
@@ -989,7 +994,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // ---------------------
-    handle_OP_LOAD_ARRAY_SYMID: {
+    TARGET(OP_LOAD_ARRAY_SYMID) {
         U32 symId = ADVANCE_U32();
         Value varValue = POP_STACK();
 
@@ -1009,7 +1014,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // ---------------------
-    handle_OP_PUSHPTR_ARRAY_INDEX: {
+    TARGET(OP_PUSHPTR_ARRAY_INDEX) {
         U32 index = ADVANCE_U32();
         Value varValue = POP_STACK();
 
@@ -1024,7 +1029,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // ---------------------
-    handle_OP_PUSHPTR_ARRAY_SYMID: {
+    TARGET(OP_PUSHPTR_ARRAY_SYMID) {
         U32 symId = ADVANCE_U32();
         Value varValue = POP_STACK();
 
@@ -1039,7 +1044,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // ---------------------
-    handle_OP_PUSHPTR_ARRAY: {
+    TARGET(OP_PUSHPTR_ARRAY) {
         Value indexValue = POP_STACK();
         Value varValue = POP_STACK();
 
@@ -1058,7 +1063,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // ---------------------
-    handle_OP_SAVE_ARRAY: {
+    TARGET(OP_SAVE_ARRAY) {
         Value indexValue = POP_STACK();
         Value varValue = POP_STACK();
         Value assignValue = PEEK_STACK(0);
@@ -1088,7 +1093,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     // Local variable
     // -------------------------------------------------------------------------
 
-    handle_OP_GET_LOCAL: {
+    TARGET(OP_GET_LOCAL) {
         // frame pointer for call stack
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex ;
         PUSH_STACK(mLocals[slot]);
@@ -1096,13 +1101,13 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
     // -------------------------------
     //NOTE NEW
-    handle_OP_PUSHPRT_LOCAL: {
+    TARGET(OP_PUSHPRT_LOCAL) {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex ;
         PUSH_STACK(&mLocals[slot]);
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_SET_LOCAL: {
+    TARGET(OP_SET_LOCAL) {
         U32 idx = curFrame->mLocalsStartIndex;
         U32 slot = ADVANCE_U32() + idx;
         Value* val = nullptr;
@@ -1129,7 +1134,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_CALL_C_FUNC_VOID: {
+    TARGET(OP_CALL_C_FUNC_VOID) {
 
         // pull function name id
         U32 symID = ADVANCE_U32();
@@ -1175,7 +1180,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_CALL_C_FUNCTION: {
+    TARGET(OP_CALL_C_FUNCTION) {
         // pull function name id
         U32 symID = ADVANCE_U32();
         U32 ptrPOS = ip;
@@ -1220,7 +1225,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_CALL_SF_FUNCTION: {
+    TARGET(OP_CALL_SF_FUNCTION) {
         U32 argCount = ADVANCE_U32();
         U32 symId = ADVANCE_U32();
 
@@ -1265,7 +1270,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_CALL_LAMBDA_FUNCTION: {
+    TARGET(OP_CALL_LAMBDA_FUNCTION) {
         U32 argCount = ADVANCE_U32();
         Value stackValue = POP_STACK();
         if (!stackValue.isFunctionId()) [[unlikely]] {
@@ -1305,7 +1310,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_INC_LOCAL: {
+    TARGET(OP_INC_LOCAL) {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         S32 inc = ADVANCE_S32();
 
@@ -1323,7 +1328,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_INC_PTR: {
+    TARGET(OP_INC_PTR) {
         S32 inc = ADVANCE_S32();
 
         Value* varPTR = POP_STACK().asValuePointer();
@@ -1344,7 +1349,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_UNARY_INC_LOCAL: {
+    TARGET(OP_UNARY_INC_LOCAL) {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         S32 inc = ADVANCE_S32();
 
@@ -1362,7 +1367,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_UNARY_INC_PTR: {
+    TARGET(OP_UNARY_INC_PTR) {
         S32 inc = ADVANCE_S32();
 
         Value* varPTR = POP_STACK().asValuePointer();
@@ -1383,7 +1388,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_ADD_LOCAL: {
+    TARGET(OP_ADD_LOCAL) {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         Value& b = PEEK_STACK(0);
         Value& val = mLocals[slot];
@@ -1393,7 +1398,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_ASSIGN_PTR: {
+    TARGET(OP_ASSIGN_PTR) {
         Value* varPTR = POP_STACK().asValuePointer();
         Value b = PEEK_STACK(0);
         if (!varPTR) [[unlikely]] {
@@ -1405,7 +1410,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_ADD_PTR: {
+    TARGET(OP_ADD_PTR) {
         Value b = POP_STACK();
         Value& varVal = PEEK_STACK(0);
         Value* varPTR = varVal.asValuePointer();
@@ -1420,7 +1425,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_SUB_LOCAL: {
+    TARGET(OP_SUB_LOCAL) {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         Value& b = PEEK_STACK(0);
         Value& val = mLocals[slot];
@@ -1430,7 +1435,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_SUB_PTR: {
+    TARGET(OP_SUB_PTR) {
         Value b = POP_STACK();
         Value& varValue = PEEK_STACK(0);
         Value* varPTR = varValue.asValuePointer();
@@ -1445,7 +1450,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_MUL_LOCAL: {
+    TARGET(OP_MUL_LOCAL) {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         Value& b = PEEK_STACK(0);
         Value& val = mLocals[slot];
@@ -1454,7 +1459,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_MUL_PTR: {
+    TARGET(OP_MUL_PTR) {
         Value b = POP_STACK();
         Value& varVal = PEEK_STACK(0);
         Value* varPTR = varVal.asValuePointer();
@@ -1469,7 +1474,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_DIV_LOCAL: {
+    TARGET(OP_DIV_LOCAL) {
         U32 slot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         Value& b = PEEK_STACK(0);
         Value& val = mLocals[slot];
@@ -1478,7 +1483,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_DIV_PTR: {
+    TARGET(OP_DIV_PTR) {
         Value b = POP_STACK();
         Value& varVal = PEEK_STACK(0);
         Value* varPTR = varVal.asValuePointer();
@@ -1492,7 +1497,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_ADD: {
+    TARGET(OP_ADD) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
 
@@ -1500,7 +1505,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_SUB: {
+    TARGET(OP_SUB) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
 
@@ -1508,7 +1513,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_MUL: {
+    TARGET(OP_MUL) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
 
@@ -1516,7 +1521,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_DIV: {
+    TARGET(OP_DIV) {
         Value b = POP_STACK();
         Value& a = PEEK_STACK(0);
 
@@ -1525,19 +1530,19 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------
-    handle_OP_NOT: {
+    TARGET(OP_NOT) {
         Value& a = PEEK_STACK(0);
         a = doUnAryMath<TokenType::Not>(a);
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_BIT_NOT: {
+    TARGET(OP_BIT_NOT) {
         Value& a = PEEK_STACK(0);
         a = doUnAryMath<TokenType::Tilde>(a);
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_FOR_RANGE: {
+    TARGET(OP_FOR_RANGE) {
         U32 exitIP = ADVANCE_U32();
         U32 iterSlot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         // // get count
@@ -1556,7 +1561,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_FOR_STEP_INIT: {
+    TARGET(OP_FOR_STEP_INIT) {
         U32 exitIP = ADVANCE_U32();
         U32 incrementCodePos = ADVANCE_U32();
         U32 iterSlot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
@@ -1584,7 +1589,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------
-    handle_OP_LOOP_INCREMENT_JUMP: {
+    TARGET(OP_LOOP_INCREMENT_JUMP) {
         U32 iterSlot = ADVANCE_U32() + curFrame->mLocalsStartIndex; // variable
         U32 targetIP = ADVANCE_U32(); // body start
         S32 increment = ADVANCE_S32(); // increment
@@ -1607,7 +1612,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_FOR_EACH_INIT:{
+    TARGET(OP_FOR_EACH_INIT){
         U32 exitIP = ADVANCE_U32();
         U32 iterSlot = ADVANCE_U32() + curFrame->mLocalsStartIndex;
         Value objectValue = POP_STACK();
@@ -1630,7 +1635,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH(); //jump to body
     }
     // -------------------------------
-    handle_OP_FOR_EACH_INCREMENT_JUMP:{
+    TARGET(OP_FOR_EACH_INCREMENT_JUMP){
         U32 iterSlot = ADVANCE_U32() + curFrame->mLocalsStartIndex; // variable
         U32 targetIP = ADVANCE_U32(); // body start
 
@@ -1658,7 +1663,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
 
     // -------------------------------
-    handle_OP_CREATE_KEYVALUE: {
+    TARGET(OP_CREATE_KEYVALUE) {
         Value valueVal = POP_STACK();
         Value keyVal = POP_STACK();
 
@@ -1675,7 +1680,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_CONSTRUCT_VECTOR: {
+    TARGET(OP_CONSTRUCT_VECTOR) {
         U32 argCount = ADVANCE_U32();
         Value arr = ConstructVector(&PEEK_STACK(argCount-1), argCount);
         _STK -= argCount;
@@ -1683,7 +1688,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_CONSTRUCT_ARRAY: {
+    TARGET(OP_CONSTRUCT_ARRAY) {
         U32 argCount = ADVANCE_U32();
         Value arr = ConstructArray(&PEEK_STACK(argCount-1), argCount);
         _STK -= argCount;
@@ -1691,7 +1696,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_STR_CONCAT: {
+    TARGET(OP_STR_CONCAT) {
         Value b = POP_STACK();
         Value a = POP_STACK();
 
@@ -1700,7 +1705,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
     // -------------------------------
     // used by print (*foo)
-    handle_OP_VALUE_PTR_PTR_TO_VALUE_PTR: {
+    TARGET(OP_VALUE_PTR_PTR_TO_VALUE_PTR) {
         // get Value pointer to pointer
         if (!PEEK_STACK(0).isValuePointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_VALUE_PTR_PTR_TO_VALUE,"Value is not a pointer");
@@ -1720,7 +1725,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
     }
     // -------------------------------
     // used by print (*foo)
-    handle_OP_VALUE_PTR_PTR_TO_VALUE: {
+    TARGET(OP_VALUE_PTR_PTR_TO_VALUE) {
         // get Value pointer to pointer
         if (!PEEK_STACK(0).isValuePointer()) [[unlikely]] {
             THROW_VM_ERROR(ip, OP_VALUE_PTR_PTR_TO_VALUE,"Value is not a pointer");
@@ -1739,7 +1744,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
 
     }
     // -------------------------------
-    handle_OP_TUPLE_PROXY: {
+    TARGET(OP_TUPLE_PROXY) {
         U32 count = ADVANCE_U32();
         Value rightSide = POP_STACK();
         {
@@ -1769,12 +1774,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_POP_STACK: {
+    TARGET(OP_POP_STACK) {
         (void) POP_STACK();
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_RETURN: {
+    TARGET(OP_RETURN) {
 
         if (callFrame.size() <  2) {
             DISPATCH_OPCODE(OP_EXIT);
@@ -1804,7 +1809,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_EXIT: {
+    TARGET(OP_EXIT) {
         #ifdef DEBUG_TRACE_EXECUTION
         Tools::printf("*** STACK COUNT: %zu\n", STACK_SIZE());
         #endif
@@ -1839,12 +1844,12 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         return _STK == 0 ? NaNValue : PEEK_STACK(0);
     }
     // -------------------------------
-    handle_OP_DUP: {
+    TARGET(OP_DUP) {
         PUSH_STACK(PEEK_STACK(0));
         DISPATCH();
     }
     // -------------------------------
-    handle_OP_INVALID: {
+    TARGET(OP_INVALID) {
         // assert(false && "RUNTIME ERROR IN VM INVALID BYTE CODE!");
         env.assignByteCodeInstance(false);
         return Value();

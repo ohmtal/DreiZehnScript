@@ -5,7 +5,6 @@
 // Value Object
 //-----------------------------------------------------------------------------
 #include <vector>
-
 #include <string.h>
 
 #include "Value.h"

@@ -123,7 +123,8 @@ start implementing the bytecode again.
     - [X] functions/FileFunctions.h
     
     - [ ] core/VectorFunctions.cpp/.h << the hardest at least :P
-        - about 30% done
+        - about 45% done
+        - fill and lambda stuff is left 
     
     
 

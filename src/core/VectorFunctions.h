@@ -37,7 +37,7 @@ namespace DreiZehn {
 
 
         // push
-        bool pushElement(const Value& value);
+        VectorValueObject* pushElement(const Value& value);
         Value popElement();
         U32 getSize();
         Value* atElement(U32 index); // same as get
@@ -56,7 +56,7 @@ namespace DreiZehn {
         // -------------------------------------------------------------------------
         ValueObject* clone() override;
         // -------------------------------------------------------------------------
-        Value* onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) override;
+        // // Value* onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) override;
         inline size_t onGetArraySize() override;
         inline Value* onGetArrayIndexPtr(size_t arrayIndex) override;
         // -------------------------------------------------------------------------
@@ -65,17 +65,17 @@ namespace DreiZehn {
 
 
     private:
-        inline static ValueObjectProperty mPushProp;
-        inline static ValueObjectProperty mPopProp;
-        inline static ValueObjectProperty mShiftProp;
-        inline static ValueObjectProperty mSizeProp;
-        inline static ValueObjectProperty mGetProp;
-        inline static ValueObjectProperty mAtProp;
-        inline static ValueObjectProperty mSetProp;
-        inline static ValueObjectProperty mBackProp;
-        inline static ValueObjectProperty mFrontProp;
-        inline static ValueObjectProperty mAppendProp;
-        inline static ValueObjectProperty mClearProp;
+        // inline static ValueObjectProperty mPushProp;
+        // inline static ValueObjectProperty mPopProp;
+        // inline static ValueObjectProperty mShiftProp;
+        // inline static ValueObjectProperty mSizeProp;
+        // inline static ValueObjectProperty mGetProp;
+        // inline static ValueObjectProperty mAtProp;
+        // inline static ValueObjectProperty mSetProp;
+        // inline static ValueObjectProperty mBackProp;
+        // inline static ValueObjectProperty mFrontProp;
+        // inline static ValueObjectProperty mAppendProp;
+        // inline static ValueObjectProperty mClearProp;
         inline static ValueObjectProperty mFillProp;
         // Lambda methods:
         inline static ValueObjectProperty mMapProp;
@@ -91,6 +91,8 @@ namespace DreiZehn {
         size_t findFirstMatch( Environment& env, FunctionMap::ScriptFunction* sf, bool targetState);
 
     };
+
+
     // -------------------------------------------------------------------------
     void RegisterVectorFunctions(Environment& env);
 

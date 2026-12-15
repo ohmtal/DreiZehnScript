@@ -385,7 +385,8 @@ namespace DreiZehn {
     }
     // -------------------------------------------------------------------------
     // TODO add ObjectProperyCache& cache
-    Value* ValueObject::onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args) {
+    Value* ValueObject::onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) {
+        this->mEnvPtr = &env; // HACK fest
 
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, methodNameSymbolId)) {
@@ -400,42 +401,19 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // TODO add ObjectProperyCache& cache
     bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args, Value& ret) {
+        this->mEnvPtr = &env; // Trampolin HACK fest
 
         // ----- User defined methods first ----
-        //FIXME THIS SHOULD BE NOT HERE !
+        // byteCode call it directly!
         if (!env.isByteCodeRunning() ) {
             FunctionMap::ScriptFunction* sf;
-            // // if (Globals::gCurEnv)
-            {
-                sf = getScriptMethod(methodNameSymbolId);
-                if (sf) {
-
-                    const size_t totalArgs = args.size() + 1;
-                    if (totalArgs <= 12) {
-                        Value newArgsStack[12];
-                        newArgsStack[0] = Value(this);
-                        for (size_t i = 0; i < args.size(); ++i) {
-                            newArgsStack[i + 1] = args[i];
-                        }
-                        ret = FunctionMap::CallScriptFunction(env, sf, ValueSpan(newArgsStack, totalArgs));
-                    }
-                    else {
-                        ValueVector fallbackArgs;
-                        fallbackArgs.reserve(totalArgs);
-                        fallbackArgs.push_back(Value(this));
-                        fallbackArgs.insert(fallbackArgs.end(), args.begin(), args.end());
-
-                        ret = FunctionMap::CallScriptFunction(env, sf, fallbackArgs);
-                    }
-
-                    return true;
-                }
-
+            sf = getScriptMethod(methodNameSymbolId);
+            if (sf) {
+                ret = FunctionMap::CallScriptFunction(env,sf,args);
+                return true;
             }
         }
-
         // ------ Base methods ----------
-
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, methodNameSymbolId)) {
             if (prop->mCallback) return prop->mCallback(this, args, ret);

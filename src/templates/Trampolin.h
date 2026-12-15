@@ -167,11 +167,11 @@ namespace DreiZehn {
     template<typename Class, typename Ret, typename... Args, typename... Defaults, size_t... Is>
     bool invokeMethodTrampoline(
         Ret(Class::*method)(Args...),
-                                ValueObject* self,
-                                ValueSpan args,
-                                Value& ret,
-                                const std::tuple<Defaults...>& defaults,
-                                std::index_sequence<Is...>
+        ValueObject* self,
+        ValueSpan args,
+        Value& ret,
+        const std::tuple<Defaults...>& defaults,
+        std::index_sequence<Is...>
     ) {
         using VInfo = VariadicInfo<Args...>;
         constexpr size_t baseArgs    = VInfo::has_variadic ? (sizeof...(Args) - 1) : sizeof...(Args);

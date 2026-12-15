@@ -38,7 +38,7 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
     for (int i = 0; i < argc; i++) {
         // snprintf(buffer, sizeof(buffer), "%d" , i);
         // obj->insertUpdateDynamicField(SymbolTable::insert(buffer), Value(std::string(argv[i])));
-        obj->addElement(Value(std::string(argv[i])));
+        obj->pushElement(Value(std::string(argv[i])));
     }
 
 

@@ -671,7 +671,7 @@ namespace DreiZehn {
             if (argExpr) evaluatedArgs.push_back(argExpr->evaluate(env));
         }
 
-        Value* valPtr = obj->onMethodCallGetAssignPtr(mMethodNameSymbolId, evaluatedArgs);
+        Value* valPtr = obj->onMethodCallGetAssignPtr(env,mMethodNameSymbolId, evaluatedArgs);
         if (valPtr) {
             *valPtr = newValue;
             return true;
@@ -790,7 +790,7 @@ namespace DreiZehn {
             for (auto& argExpr: mArguments) {
                 if (!argExpr) continue;
                 auto arg = argExpr->evaluate(env);
-                arr->addElement(arg);
+                arr->pushElement(arg);
             }
 
             return Value(arr);
@@ -2576,7 +2576,7 @@ namespace DreiZehn {
                     mVarExprList[i].get()->evaluateAssign(env,curVal);
                 }
             }
-            resultObject->addElement(curVal);
+            resultObject->pushElement(curVal);
         }
 
         return Value(resultObject);

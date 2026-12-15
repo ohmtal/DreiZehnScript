@@ -14,6 +14,7 @@
 #include <vector>
 #include "ValueObject.h"
 #include "Value.h"
+#include "templates/ValueTypeTraits.h"
 
 namespace DreiZehn {
 
@@ -33,19 +34,21 @@ namespace DreiZehn {
         inline const ValueVector& getElements() const { return mElements;}
         inline ValueVector& getElementsRef()  { return mElements;}
         inline void reserveElements(size_t count) { mElements.reserve(count);}
-        inline bool addElement(const Value& value) {
-            if (value.isObjectPointer()) {
-                if (value.asPointerObject() == this) [[unlikely]] {
-                    // Silent ?! FIXME error?
-                    // env.PrintRuntimeError("Can NOT add myself to me!");
-                    return false;
-                }
-            }
-            value.Assign();
 
-            mElements.push_back(value);
-            return true;
-        }
+
+        // push
+        bool pushElement(const Value& value);
+        Value popElement();
+        U32 getSize();
+        Value* atElement(U32 index); // same as get
+        ValueObject* setElement(U32 index,const Value& value);
+        Value* frontElement(); // get the first
+        Value shiftElement(); // return the first and remove it
+        Value* backElement(); // get the last
+        ValueObject* appendElements(TypedRangeArray<Value,1,32> values);
+        void clearElements(); // remove all elements
+        // FILL NEED THE ENV! ==> onFillMethod
+        // lambda methods also need thr current env!
         // -------------------------------------------------------------------------
         static void RegisterSymbols();
         std::string toString() override;
@@ -53,7 +56,7 @@ namespace DreiZehn {
         // -------------------------------------------------------------------------
         ValueObject* clone() override;
         // -------------------------------------------------------------------------
-        Value* onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args) override;
+        Value* onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) override;
         inline size_t onGetArraySize() override;
         inline Value* onGetArrayIndexPtr(size_t arrayIndex) override;
         // -------------------------------------------------------------------------

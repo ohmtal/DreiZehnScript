@@ -16,11 +16,13 @@
 #include "core/GarbageCollection.h"
 #include "Environment.h"
 #include "Globals.h"
+#include "core/engineApi.h"
 
 #include "VectorFunctions.h"
 
 namespace DreiZehn {
 
+        // -------------------------------------------------------------------------
         VectorValueObject::~VectorValueObject() {
             // GarbageCollection: cleanup assigned flags for object members
             if (!Globals::shutDownRUNNING)
@@ -32,12 +34,88 @@ namespace DreiZehn {
             }
             mElements.clear();
         }
+        // -------------------------------------------------------------------------
+
         ValueObject* VectorValueObject::clone()  {
             VectorValueObject* clone = new VectorValueObject();
             ValueObject::cloneBase(clone);
             clone->mElements = this->mElements;
             return clone;
         }
+        // -------------------------------------------------------------------------
+        bool VectorValueObject::pushElement(const Value& value) {
+            if (value.isObjectPointer()) {
+                if (value.asPointerObject() == this) [[unlikely]] {
+                    //silent env.PrintRuntimeError("Can NOT add myself to me!");
+                    return false;
+                }
+            }
+            value.Assign();
+
+            mElements.push_back(value);
+            return true;
+        }
+        // -------------------------------------------------------------------------
+        Value VectorValueObject::popElement() {
+            if (mElements.size() ==  0) return NaNValue;
+            Value ret;
+            ret = Value(mElements.back());
+            ret.Release();
+            mElements.pop_back();
+            return ret;
+        }
+        // -------------------------------------------------------------------------
+        U32 VectorValueObject::getSize() {
+            return (static_cast<U32>(mElements.size()));
+        }
+        // -------------------------------------------------------------------------
+        Value* VectorValueObject::atElement(U32 index) {
+            if (index >= mElements.size()) return nullptr;
+            return &mElements[index];
+        }
+        // -------------------------------------------------------------------------
+        ValueObject* VectorValueObject::setElement(U32 index,const Value& value) {
+            if (index >= mElements.size()) return nullptr;
+            mElements[index].Release();
+            value.Assign();
+            mElements[index] = value;
+            return this;
+        }
+        // -------------------------------------------------------------------------
+        Value* VectorValueObject::frontElement() {
+            if (mElements.size() == 0) return nullptr;
+            return &mElements.front();
+        }
+        // -------------------------------------------------------------------------
+        Value VectorValueObject::shiftElement() {
+            if (mElements.size() == 0) return NaNValue;
+            Value ret = mElements.front();
+            ret.Release();
+            mElements.erase(mElements.begin());
+            return ret;
+        } // return the first and remove it
+        // -------------------------------------------------------------------------
+        Value* VectorValueObject::backElement() {
+            if (mElements.size() == 0) return nullptr;
+            return &mElements.back();
+        } // get the last
+        // -------------------------------------------------------------------------
+        ValueObject* VectorValueObject::appendElements(TypedRangeArray<Value,1,32> args) {
+            for (const Value& value: args) {
+                value.Assign();
+                mElements.push_back(value);
+            }
+            return this;
+        } // append one and return this
+        // -------------------------------------------------------------------------
+        void VectorValueObject::clearElements() {
+            for (Value& value: mElements){
+                value.Release();
+            }
+            mElements.clear();
+        } // remove all elements
+
+        // -------------------------------------------------------------------------
 
         void VectorValueObject::RegisterSymbols() {
             static bool mSymbolsLoaded = false;
@@ -112,7 +190,7 @@ namespace DreiZehn {
             Tools::printf("\n");
         }
         // -------------------------------------------------------------------------
-        Value* VectorValueObject::onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args)
+        Value* VectorValueObject::onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args)
         {
 
             // TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO !
@@ -134,7 +212,7 @@ namespace DreiZehn {
                 return nullptr;
             }
 
-            return ValueObject::onMethodCallGetAssignPtr(methodNameSymbolId, args);
+            return ValueObject::onMethodCallGetAssignPtr(env,methodNameSymbolId, args);
         }
         // -------------------------------------------------------------------------
         inline size_t VectorValueObject::onGetArraySize(){
@@ -239,7 +317,7 @@ namespace DreiZehn {
                         return false;
                     }
 
-                    addElement(clone);
+                    pushElement(clone);
                 }
             }
             else if (isLambda && sf) {
@@ -253,7 +331,7 @@ namespace DreiZehn {
                             p[1] = Value(this);
                         }
                     }
-                    addElement( FunctionMap::CallScriptFunction(env,sf,p));
+                    pushElement( FunctionMap::CallScriptFunction(env,sf,p));
                 }
             }
             else {
@@ -277,7 +355,7 @@ namespace DreiZehn {
             }
 
             if ( mPushProp.matchMethod(methodId, args)) {
-                if (!addElement(args[0])) return false;
+                if (!pushElement(args[0])) return false;
                 ret= Value(this);
                 return true;
             }
@@ -469,7 +547,7 @@ namespace DreiZehn {
             if (count > 0) {
                 arr->reserveElements(count);
                 for (auto& arg: args) {
-                    arr->addElement(arg);
+                    arr->pushElement(arg);
                 }
             }
             return true;

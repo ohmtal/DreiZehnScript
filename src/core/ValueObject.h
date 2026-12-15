@@ -125,7 +125,7 @@ struct ValueObject {
     bool addDynamicField(const std::string & fieldName, const Value& value);
 
     virtual bool onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args, Value& ret);
-    virtual Value* onMethodCallGetAssignPtr(uint32_t methodNameSymbolId,  ValueSpan args);
+    virtual Value* onMethodCallGetAssignPtr(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args);
 
     virtual inline size_t onGetArraySize() {
         return 0;
@@ -181,6 +181,7 @@ private:
 
 protected:
     ValueObject(int t);
+    Environment* mEnvPtr = nullptr;
 };
 
 

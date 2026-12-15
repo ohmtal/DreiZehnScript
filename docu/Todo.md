@@ -120,7 +120,8 @@ start implementing the bytecode again.
     - [X] minifb/MinifbFunctions.cpp
     - [X] functions/FileFunctions.h
     
-    - [ ] core/VectorFunctions.cpp/.h
+    - [ ] core/VectorFunctions.cpp/.h << the hardest at least :P
+        - stuck a bit since i dont have the Enviroment on method/function calls
     
     
 

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Thomas Hühn (XXTH)
 // SPDX-License-Identifier: MIT
 //-----------------------------------------------------------------------------
+// Native Structs
 // -----------------------------------------------------------------------------
 #pragma once
 #include <cinttypes>
@@ -10,8 +11,9 @@
 #include "templates/BaseTypeTraits.h"
 #include "templates/ValueTypeTraits.h"
 #include "core/Value.h"
-#include "toolbox/ElfStorage.h"
 #include "toolbox/SymbolTable.h"
+
+#include "NativeStructStorage.h"
 #include "NativeStructRegistry.h"
 #include "core/VectorFunctions.h"
 
@@ -104,10 +106,12 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
 
     using StorageT = std::conditional_t<isDirectHandle, T, CleanStructType<T>>;
 
+    // -------------------------------------------------------------------------
     static bool check(const Value& v) {
         return v.isNativeStruct(NativeStructTraits<StorageT>::getTypeID());
     }
 
+    // -------------------------------------------------------------------------
     static Value toValue(const StorageT& item) {
         if constexpr (isDirectHandle) {
             if (!item) return NaNValue; // Null-Pointer to NaN
@@ -116,6 +120,7 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
         return Value(NativeStructTraits<StorageT>::getTypeID(), id);
     }
 
+    // -------------------------------------------------------------------------
     static T fromValue(const Value& v) {
         uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
         StorageT* storedPtr = NativeStructTraits<StorageT>::getStorage().get(id);
@@ -131,6 +136,7 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
         }
     }
 
+    // -------------------------------------------------------------------------
     static std::string getTypeName() {
         if constexpr (requires { NativeStructTraits<StorageT>::getTypeName(); }) {
             return std::string(NativeStructTraits<StorageT>::getTypeName());
@@ -141,6 +147,23 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
             return "NativeStruct";
         }
     }
+    // -------------------------------------------------------------------------
+    static bool clone(const Value& v, Value& result) {
+        if constexpr (isDirectHandle) {
+            return false;
+        } else {
+            uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
+            StorageT* storedPtr = NativeStructTraits<StorageT>::getStorage().get(id);
+
+            if (!storedPtr) {
+                return false;
+            }
+
+            result =  toValue(*storedPtr);
+            return true;
+        }
+    }
+
 };
 
 //------------------------------------------------------------------------------
@@ -148,7 +171,7 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
 template<typename T>
 struct ValueConverter<std::vector<T>> {
     static std::string getTypeName() {
-        return getScriptTypeName<T>() + "[]"; // Ergibt z.B. "SDL_FPoint[]" in der Hilfe
+        return getScriptTypeName<T>() + "[]";
     }
 
     static bool check(const Value& v) {
@@ -238,8 +261,8 @@ struct DreiZehn::NativeStructTraits<type> { \
         static uint16_t id = DreiZehn::NativeStructRegistry::allocateTypeId(#type, &getStorage()); \
         return id; \
     } \
-    static DreiZehn::ElfStorage<type>& getStorage() { \
-        static DreiZehn::ElfStorage<type> storage; \
+    static DreiZehn::NativeStructStorage<type>& getStorage() { \
+        static DreiZehn::NativeStructStorage<type> storage; \
         return storage; \
     } \
 };
@@ -252,8 +275,8 @@ struct NativeStructTraits<type> { \
         static uint16_t id = NativeStructRegistry::allocateTypeId(#type, &getStorage()); \
         return id; \
     } \
-    static ElfStorage<type>& getStorage() { \
-        static ElfStorage<type> storage; \
+    static NativeStructStorage<type>& getStorage() { \
+        static NativeStructStorage<type> storage; \
         return storage; \
     } \
 };
@@ -270,8 +293,8 @@ struct DreiZehn::NativeStructTraits<ptrType> { \
         static uint16_t id = DreiZehn::NativeStructRegistry::allocateTypeId(#ptrType, &getStorage()); \
         return id; \
     } \
-    static DreiZehn::ElfStorage<ptrType, &DreiZehn::destroyHandleWrapper<ptrType, destroyFn>>& getStorage() { \
-        static DreiZehn::ElfStorage<ptrType, &DreiZehn::destroyHandleWrapper<ptrType, destroyFn>> storage; \
+    static DreiZehn::NativeStructStorage<ptrType, &DreiZehn::destroyHandleWrapper<ptrType, destroyFn>>& getStorage() { \
+        static DreiZehn::NativeStructStorage<ptrType, &DreiZehn::destroyHandleWrapper<ptrType, destroyFn>> storage; \
         return storage; \
     } \
 };
@@ -285,11 +308,13 @@ struct NativeStructTraits<ptrType> { \
         static uint16_t id = NativeStructRegistry::allocateTypeId(#ptrType, &getStorage()); \
         return id; \
     } \
-    static ElfStorage<ptrType, &destroyHandleWrapper<ptrType, destroyFn>>& getStorage() { \
-        static ElfStorage<ptrType, &destroyHandleWrapper<ptrType, destroyFn>> storage; \
+    static NativeStructStorage<ptrType, &destroyHandleWrapper<ptrType, destroyFn>>& getStorage() { \
+        static NativeStructStorage<ptrType, &destroyHandleWrapper<ptrType, destroyFn>> storage; \
         return storage; \
     } \
 };
+
+
 // -----------------------------------------------------------------------------
 // DOCU :
 // -----------------------------------------------------------------------------

@@ -8,8 +8,8 @@
 #include <string>
 #include <unordered_map>
 #include <functional>
-#include "toolbox/ElfStorage.h"
 #include "core/FunctionMap.h"
+#include "ElfStorage.h"
 
 namespace DreiZehn {
 
@@ -18,7 +18,7 @@ namespace DreiZehn {
         return flat;
     }
 
-    uint16_t NativeStructRegistry::allocateTypeId(const char* typeName, IElfStorage* storage) {
+    uint16_t NativeStructRegistry::allocateTypeId(const char* typeName, INativeStructStorage* storage) {
         if (getStorages().size() == 0) getStorages().push_back({}); // 0 is reserved
         uint16_t id = getStorages().size();
         getStorages().push_back(storage);
@@ -111,6 +111,30 @@ namespace DreiZehn {
         return result;
     }
 
+
+     // -------------- cloning -----------------------------
+     bool NativeStructRegistry::canClone(const Value& v) {
+         uint16_t typeId = v.getNativeStructTypeId();
+         auto& storages = getStorages();
+
+         if (typeId > 0 && typeId < storages.size() && storages[typeId]) {
+             return storages[typeId]->canClone();
+         }
+         return false;
+     }
+
+    Value NativeStructRegistry::clone(const Value& v) {
+        uint16_t typeId = v.getNativeStructTypeId();
+        auto& storages = getStorages();
+
+        if (typeId > 0 && typeId < storages.size() && storages[typeId]) {
+            uint32_t newId = storages[typeId]->clone(v.getNativeStructInstanceId());
+            if (newId != INVALID_ID) {
+                return Value(typeId, newId);
+            }
+        }
+        return NaNValue;
+    }
 
 
 }

@@ -45,22 +45,23 @@ function Init
     Event = SDL_CreateEvent
 
     Points = Vector::new
-    forRange i STAR_COUNT
-        p = Point3F();
+
+// //     forRange i STAR_COUNT
+// //         p = Point3F();
+// //         p.x =  math::random minW maxW
+// //         p.y =  math::random minH maxH
+// //         p.z =  math::randomf
+// //         Points->push(p);
+// //     end
+
+    // fill and native struct is currently not working!
+    Points->fill(STAR_COUNT,Point3F());
+    forEach p Points
         p.x =  math::random minW maxW
         p.y =  math::random minH maxH
         p.z =  math::randomf
-        Points->push(p);
+        print p
     end
-
-    // fill and native struct is currently not working!
-// // //     Points->fill(STAR_COUNT,Point3F());
-// // //     forEach p Points
-// // //         p.x =  math::random minW maxW
-// // //         p.y =  math::random minH maxH
-// // //         p.z =  math::randomf
-// // //         print p
-// // //     end
 
 
     return true

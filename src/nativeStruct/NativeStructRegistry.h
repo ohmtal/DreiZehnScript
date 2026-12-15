@@ -8,7 +8,7 @@
 #include <string>
 #include <functional>
 #include <unordered_map>
-#include "toolbox/ElfStorage.h"
+#include "NativeStructStorage.h"
 
 namespace DreiZehn {
 
@@ -48,12 +48,14 @@ inline bool NativeStructRegistry_shutdown_clean_done = false;
 
 class NativeStructRegistry {
 public:
+
+
     static std::vector<StructFieldCallbacks>& getFlatCallbacks();
     static inline const StructFieldCallbacks& getFlatCallbackUnchecked(uint16_t flatIndex) {
         return getFlatCallbacks()[flatIndex];
     }
 
-    static uint16_t allocateTypeId(const char* typeName, IElfStorage* storage);
+    static uint16_t allocateTypeId(const char* typeName, INativeStructStorage* storage);
     static void registerField(uint16_t typeId, uint32_t symbolId, const char* name, StructFieldCallbacks cb);
 
     static void registerTypeName(uint16_t requestedTypeId, const char* name);
@@ -138,17 +140,19 @@ public:
         }
     }
 
+    static bool canClone(const Value& v);
+    static Value clone(const Value& v);
 
 private:
 
-    static IElfStorage* findStorage(uint16_t typeId) {
+    static INativeStructStorage* findStorage(uint16_t typeId) {
         auto& map = getStorages();
         if (typeId >= map.size()) return nullptr;
         return map[typeId];
     }
 
-    static std::vector<IElfStorage*>& getStorages() {
-        static std::vector<IElfStorage*> storages;
+    static std::vector<INativeStructStorage*>& getStorages() {
+        static std::vector<INativeStructStorage*> storages;
 
         // NOTE or on shutdown !
         struct CleanupGuard {
@@ -162,6 +166,7 @@ private:
         static std::vector<StructTypeInfo> typeInfos;
         return typeInfos;
     }
+
 };
 
 

@@ -264,6 +264,8 @@ namespace DreiZehn {
         }
 
         // -------------------------------------------------------------------------
+        // TODO : should split this!
+        // -------------------------------------------------------------------------
         bool VectorValueObject::onFillMethod(Environment& env, ValueSpan args, Value& ret) {
             // set GarbageCollection lock/unlock
             GarbageCollectionLockGuard guard;
@@ -294,6 +296,21 @@ namespace DreiZehn {
                     ret = NumberNullValue;
                     return true;
                 }
+            }
+            else if (fillValue.isAnyNativeStruct()) {
+                if (!NativeStructRegistry::canClone(fillValue)) {
+                    return false;
+                }
+                 uint32_t count = countValue.getUInt();
+                for (uint32_t i = 0; i < count; i++){
+                    Value structClone = NativeStructRegistry::clone(fillValue);
+                    if (structClone == NaNValue)  return false;
+                    pushElement(structClone);
+                }
+
+                // early out
+                ret = Value(this);
+                return true;
             }
             else if(fillValue.isFunctionId()) {
                 if (!FunctionMap::ValidateLambda(fillValue, 0, "Usage: ->fill(count,fn([index], [this]))", sf))[[unlikely]]

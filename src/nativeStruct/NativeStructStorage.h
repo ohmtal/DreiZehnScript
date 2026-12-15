@@ -2,29 +2,32 @@
 // Copyright (c) 2026 Thomas Hühn (XXTH)
 // SPDX-License-Identifier: MIT
 //-----------------------------------------------------------------------------
-// ElfStorage
-// from ElfScript but completly redesigned with vector instead of unordered_map
-// and generations.
+// StructStorage
 //-----------------------------------------------------------------------------
 #pragma once
 #include <cinttypes>
 #include <vector>
 #include <type_traits>
-#include "Tools.h"
+#include "toolbox/Tools.h"
+#include "core/Types.h"
 
 namespace DreiZehn {
 
-    struct IElfStorage {
-        virtual ~IElfStorage() = default;
+    struct INativeStructStorage {
+        virtual ~INativeStructStorage() = default;
         virtual void retain(uint32_t id) = 0;
         virtual void release(uint32_t id) = 0;
         virtual void sweep(uint64_t curTime, uint64_t maxAgeMs) = 0;
         virtual void clear() = 0;
         virtual void printStats(const char* typeName, uint16_t typeId) const = 0;
+        virtual uint32_t clone(uint32_t instanceId) {
+            return INVALID_ID;
+        }
+        virtual bool canClone() const { return false; }
     };
 
     template <typename T, void (*UnloadFunc)(T&) = nullptr>
-    struct ElfStorage : public IElfStorage {
+    struct NativeStructStorage : public INativeStructStorage {
         struct Entry {
             T data;
             int32_t refCount = 0;
@@ -156,5 +159,23 @@ namespace DreiZehn {
                               fullId, index, entry.generation, ptr, entry.refCount);
             }
         }
-    };
+
+        // --------------- Cloning -----------------------
+        bool canClone() const override {
+            return (UnloadFunc == nullptr && !std::is_pointer_v<T>);
+        }
+
+        uint32_t clone(uint32_t instanceId) override {
+            if constexpr (UnloadFunc != nullptr || std::is_pointer_v<T>) {
+                return INVALID_ID;
+            } else {
+                T* item = get(instanceId);
+                if (!item) return INVALID_ID;
+
+                T copy = *item;
+                return add(copy);
+            }
+        }
+
+    }; // Class
 }

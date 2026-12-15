@@ -10,6 +10,7 @@
 #include <cinttypes>
 
 #define U32_MAX UINT32_MAX
+#define INVALID_ID UINT32_MAX
 
 namespace DreiZehn {
     // ------------------------------------------

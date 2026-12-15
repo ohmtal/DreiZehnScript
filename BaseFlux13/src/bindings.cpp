@@ -50,7 +50,7 @@ Value getPointFieldValue(const Value& struct_value, std::string fieldName) {
     if (struct_value.isAnyNativeStruct()) {
         uint16_t typeId = struct_value.getNativeStructTypeId();
         const auto* fieldCb = DreiZehn::NativeStructRegistry::findField(typeId, symId);
-        if (!fieldCb || !fieldCb->get(struct_value, result)) {
+        if (!fieldCb || !fieldCb->get(struct_value,fieldCb->offset, result)) {
             Tools::errorf("Load Struct Field::Unknown Field: %s in struct: %s\n", SymbolTable::getName(symId).c_str(),
                             NativeStructRegistry::getTypeName(typeId));
         }
@@ -66,7 +66,7 @@ Value setPointFieldValue(const Value& struct_value, std::string fieldName, const
         uint16_t typeId = struct_value.getNativeStructTypeId();
         const auto* fieldCb = DreiZehn::NativeStructRegistry::findField(typeId, symId);
 
-        if (!fieldCb || !fieldCb->set(struct_value, value)) {
+        if (!fieldCb || !fieldCb->set(struct_value, fieldCb->offset,value)) {
             Tools::errorf("Save Struct Field::Unknown Field: %s in struct: %s\n", SymbolTable::getName(symId).c_str(),
                           NativeStructRegistry::getTypeName(typeId));
             return result;
@@ -102,85 +102,85 @@ DEFINE_NS_FUNCTION(Point,dump,void,(SDL_FPoint p),(),"dump values of a  Point") 
 //     p.y = y;
 // }
 
-// -----------------------------------------------------------------------------
-struct SDL_BaseObject: public ValueObject {
-    bool onGetField(uint32_t fieldSymbolId, Value& ret) override {
-        Value* shadow = onGetFieldPtr(fieldSymbolId);
-        if (!shadow) return false;
-        ret = *shadow;
-        return true;
-    }
-
-
-    bool onSetField(uint32_t fieldSymbolId, const Value& value) override {
-        Value* shadow = onGetFieldPtr(fieldSymbolId);
-        if (!shadow) return false;
-        *shadow = value;
-        return true;
-    }
-protected:
-    SDL_BaseObject(int t): ValueObject(t) { }
-
-};
-// ---------------------
-inline const int TypeSDL_FRect =  RegisterUserObjectType("SDL_FRect");
-struct SDL_FRect_Object: public SDL_BaseObject {
-    static constexpr uint32_t sSymCount = 4;
-    inline static uint32_t sSymList[4];
-
-    std::unordered_map<uint32_t, Value> mShadows;
-
-    SDL_FRect_Object() : SDL_BaseObject(TypeSDL_FRect) {
-        mAutoCreateDynamicFields = false;
-        for (int i = 0 ; i <  sSymCount; i++) {
-            mShadows[sSymList[i]] = Value(0.f);
-        }
-    }
-
-    Value* onGetFieldPtr(uint32_t fieldSymbolId) override{
-        return &mShadows[fieldSymbolId];
-    }
-
-    void Dump() override {
-        for (size_t i = 0;  i < sSymCount; i++){
-            const Value& val = mShadows[sSymList[i]];
-            Tools::printf("%s => %s\n",SymbolTable::getName( sSymList[i]).c_str(), val.toString().c_str()) ;
-        }
-    }
-
-    // here i would need my offset marshall !
-    void get(SDL_FRect& rect) {
-        rect.x = mShadows[sSymList[0]].getFloat();
-        rect.y = mShadows[sSymList[1]].getFloat();
-        rect.w = mShadows[sSymList[2]].getFloat();
-        rect.h = mShadows[sSymList[3]].getFloat();
-    }
-    void set(const SDL_FRect& rect) {
-        mShadows[sSymList[0]] = Value(rect.x);
-        mShadows[sSymList[1]] = Value(rect.y);
-        mShadows[sSymList[2]] = Value(rect.w);
-        mShadows[sSymList[3]] = Value(rect.h);
-    }
-
-    static void RegisterSymbols() {
-        std::string fieldnames[4] = {"x","y","w","h"};
-        for (int i = 0 ; i <  sSymCount; i++) {
-            sSymList[i] = SymbolTable::insert(fieldnames[i]);
-            // only for help
-            ValueObjectProperty(fieldnames[i], "property " + fieldnames[i], TypeSDL_FRect);
-        }
-    }
-
-
-    static bool Construct(std::span<Value> args, Value& ret) {
-        auto obj = new SDL_FRect_Object();
-        ret =  Value(obj);
-        for (size_t i = 0; i < args.size() && i < sSymCount; i++){
-            obj->mShadows[obj->sSymList[i]] = args[i];
-        }
-        return true;
-    }
-};
+// // // // -----------------------------------------------------------------------------
+// // // struct SDL_BaseObject: public ValueObject {
+// // //     bool onGetField(uint32_t fieldSymbolId, Value& ret) override {
+// // //         Value* shadow = onGetFieldPtr(fieldSymbolId);
+// // //         if (!shadow) return false;
+// // //         ret = *shadow;
+// // //         return true;
+// // //     }
+// // //
+// // //
+// // //     bool onSetField(uint32_t fieldSymbolId, const Value& value) override {
+// // //         Value* shadow = onGetFieldPtr(fieldSymbolId);
+// // //         if (!shadow) return false;
+// // //         *shadow = value;
+// // //         return true;
+// // //     }
+// // // protected:
+// // //     SDL_BaseObject(int t): ValueObject(t) { }
+// // //
+// // // };
+// // // // ---------------------
+// // // inline const int TypeSDL_FRect =  RegisterUserObjectType("SDL_FRect");
+// // // struct SDL_FRect_Object: public SDL_BaseObject {
+// // //     static constexpr uint32_t sSymCount = 4;
+// // //     inline static uint32_t sSymList[4];
+// // //
+// // //     std::unordered_map<uint32_t, Value> mShadows;
+// // //
+// // //     SDL_FRect_Object() : SDL_BaseObject(TypeSDL_FRect) {
+// // //         mAutoCreateDynamicFields = false;
+// // //         for (int i = 0 ; i <  sSymCount; i++) {
+// // //             mShadows[sSymList[i]] = Value(0.f);
+// // //         }
+// // //     }
+// // //
+// // //     Value* onGetFieldPtr(uint32_t fieldSymbolId) override{
+// // //         return &mShadows[fieldSymbolId];
+// // //     }
+// // //
+// // //     void Dump() override {
+// // //         for (size_t i = 0;  i < sSymCount; i++){
+// // //             const Value& val = mShadows[sSymList[i]];
+// // //             Tools::printf("%s => %s\n",SymbolTable::getName( sSymList[i]).c_str(), val.toString().c_str()) ;
+// // //         }
+// // //     }
+// // //
+// // //     // here i would need my offset marshall !
+// // //     void get(SDL_FRect& rect) {
+// // //         rect.x = mShadows[sSymList[0]].getFloat();
+// // //         rect.y = mShadows[sSymList[1]].getFloat();
+// // //         rect.w = mShadows[sSymList[2]].getFloat();
+// // //         rect.h = mShadows[sSymList[3]].getFloat();
+// // //     }
+// // //     void set(const SDL_FRect& rect) {
+// // //         mShadows[sSymList[0]] = Value(rect.x);
+// // //         mShadows[sSymList[1]] = Value(rect.y);
+// // //         mShadows[sSymList[2]] = Value(rect.w);
+// // //         mShadows[sSymList[3]] = Value(rect.h);
+// // //     }
+// // //
+// // //     static void RegisterSymbols() {
+// // //         std::string fieldnames[4] = {"x","y","w","h"};
+// // //         for (int i = 0 ; i <  sSymCount; i++) {
+// // //             sSymList[i] = SymbolTable::insert(fieldnames[i]);
+// // //             // only for help
+// // //             ValueObjectProperty(fieldnames[i], "property " + fieldnames[i], TypeSDL_FRect);
+// // //         }
+// // //     }
+// // //
+// // //
+// // //     static bool Construct(std::span<Value> args, Value& ret) {
+// // //         auto obj = new SDL_FRect_Object();
+// // //         ret =  Value(obj);
+// // //         for (size_t i = 0; i < args.size() && i < sSymCount; i++){
+// // //             obj->mShadows[obj->sSymList[i]] = args[i];
+// // //         }
+// // //         return true;
+// // //     }
+// // // };
 // -----------------------------------------------------------------------------
 VectorValueObject* GetVectorObject(const Value& value, size_t minSize ){
     if (!value.isObjectPointer()
@@ -231,10 +231,10 @@ void RegisterBaseFluxFunctions(Environment& env) {
     static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
 
 
-    SDL_FRect_Object::RegisterSymbols();
-    FunctionMap::RegisterFunction("flux::rect", [](std::span<Value> args, Value& ret) -> bool {
-        return SDL_FRect_Object::Construct(args,ret);
-    }, "return an new SDL_FRect");
+    // // // SDL_FRect_Object::RegisterSymbols();
+    // // // FunctionMap::RegisterFunction("flux::rect", [](std::span<Value> args, Value& ret) -> bool {
+    // // //     return SDL_FRect_Object::Construct(args,ret);
+    // // // }, "return an new SDL_FRect");
 
     FunctionMap::RegisterFunction("flux::size", [](std::span<Value> args, Value& ret) -> bool {
         int logiX = 0;
@@ -261,10 +261,10 @@ void RegisterBaseFluxFunctions(Environment& env) {
          SDL_RendererLogicalPresentation mode;
         SDL_GetRenderLogicalPresentation(app.getRenderer(),&logiX, &logiY, &mode);
         auto obj = new VectorValueObject();
-        obj->addElement(Value(app.getSettings().ScreenSize.x));
-        obj->addElement(Value(app.getSettings().ScreenSize.y));
-        obj->addElement(Value(logiX));
-        obj->addElement(Value(logiY));
+        (void)obj->pushElement(Value(app.getSettings().ScreenSize.x));
+        (void)obj->pushElement(Value(app.getSettings().ScreenSize.y));
+        (void)obj->pushElement(Value(logiX));
+        (void)obj->pushElement(Value(logiY));
         ret = Value (obj);
 
         return true;

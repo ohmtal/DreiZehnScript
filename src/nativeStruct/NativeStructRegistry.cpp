@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <functional>
 #include "core/FunctionMap.h"
-#include "ElfStorage.h"
+#include "NativeStructStorage.h"
 
 namespace DreiZehn {
 

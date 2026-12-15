@@ -118,8 +118,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
 
     void VectorValueObject::RegisterSymbols() {
-        static bool mSymbolsLoaded = false;
-        if (mSymbolsLoaded) return;
+        static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
 
         RegisterAutoMethod(TypeVectorObject,"push",&VectorValueObject::pushElement,{},"push a value to the end of the Vector and return the Vector");
         RegisterAutoMethod(TypeVectorObject,"pop",&VectorValueObject::popElement,{},"pop the last value and return it");
@@ -129,50 +128,35 @@ namespace DreiZehn {
         RegisterAutoMethod(TypeVectorObject,"set",&VectorValueObject::setElement,{},"set a value at index and return the Vector");
         RegisterAutoAssignMethod(TypeVectorObject,"front",&VectorValueObject::frontElement,{},"get the first Element (assignable)");
         RegisterAutoAssignMethod(TypeVectorObject,"back",&VectorValueObject::backElement,{},"get the last Element (assignable)");
-        RegisterAutoMethod(TypeVectorObject,"back",&VectorValueObject::shiftElement,{},"get the first value and remove it");
+        RegisterAutoMethod(TypeVectorObject,"shift",&VectorValueObject::shiftElement,{},"get the first value and remove it");
         RegisterAutoMethod(TypeVectorObject,"append",&VectorValueObject::appendElements,{},"append up to 32 elements");
         RegisterAutoMethod(TypeVectorObject,"clear",&VectorValueObject::clearElements,{},"clear the list ");
 
-        //  ValueObjectProperty(std::string name,  uint32_t minParams, uint32_t maxParams, std::string help)
-        // mPushProp  = ValueObjectProperty("push", 1,1, "push a value to the end of the Vector and return the Vector. @param Value", TypeVectorObject);
-        // mPopProp   = ValueObjectProperty("pop", 0,0,  "pop the last value and return it", TypeVectorObject);
-        // mSizeProp  = ValueObjectProperty("size", 0,0, "get to size (count)", TypeVectorObject);
-        // mGetProp   = ValueObjectProperty("get", 1,1,  "get a value at index. @param index", TypeVectorObject);
-        // mAtProp    = ValueObjectProperty("at", 1,1,   "get a value at index. @param index", TypeVectorObject);
-        // mSetProp   = ValueObjectProperty("set", 2,2,  "set a value at index. @param index, @param Value and return the Vector if not failed", TypeVectorObject);
-        // mFrontProp   = ValueObjectProperty("front", 0,0,  "get the first value", TypeVectorObject);
-        // mShiftProp  = ValueObjectProperty("shift", 0,0,  "get the first value and remove it", TypeVectorObject);
-        // mBackProp   = ValueObjectProperty("back", 0,0,  "get the last value", TypeVectorObject);
-        // mAppendProp   = ValueObjectProperty("append", 1,256,  "append up to 256 arguments to the end and return the Vector", TypeVectorObject);
-        // mClearProp   = ValueObjectProperty("clear", 0,0,  "clear the list. and return the Vector", TypeVectorObject);
+        RegisterAutoMethod(TypeVectorObject,"fill",&VectorValueObject::doFill,{},"(count, value | fn([index],[this]) )fill the vector with count values and return the vector");
 
-        mFillProp   = ValueObjectProperty("fill", 2,2,  "(count, value | fn([index],[this]) )fill the vector with count values and return the vector", TypeVectorObject);
+        RegisterAutoMethod(TypeVectorObject,"map",&VectorValueObject::doMap,{},
+            "(fn(value, [index], [this]): boolean) return a new Vector object with values modified by the lambda function"
+        );
 
-        mMapProp   = ValueObjectProperty("map", 1,1,
-                " (fn(value, [index], [this]): boolean) return a new Vector object with values modified by the lambda function"
-                , TypeVectorObject);
+        RegisterAutoMethod(TypeVectorObject,"filter",&VectorValueObject::doFilter,{},
+            "(fn(value, [index], [this]): boolean) return a new Vector object filtered by the lambda function"
+        );
+        RegisterAutoMethod(TypeVectorObject,"reduce",&VectorValueObject::doReduce,std::make_tuple(NaNValue),
+            "(fn(accumulator, currentValue, [index], [this]): value), initialValue) reduce the list to one value"
+        );
 
-        mFilterProp   = ValueObjectProperty("filter", 1,1,
-                " (fn(value, [index], [this]): boolean) return a new Vector object filtered by the lambda function"
-                , TypeVectorObject);
+        RegisterAutoMethod(TypeVectorObject,"find",&VectorValueObject::doFind,std::make_tuple(0),
+            "(fn(value, [index], [this], offset = 0): boolean) return the first match Value filtered by the lambda function condition"
+        );
 
-        mReduceProp   = ValueObjectProperty("reduce", 1,2,
-                        "(fn(accumulator, currentValue, [index], [this]): value), initialValue) reduce the list to one value"
-                        , TypeVectorObject);
+        RegisterAutoMethod(TypeVectorObject,"some",&VectorValueObject::doSome,std::make_tuple(NaNValue),
+                "(fn(value, [index], [this]): boolean) return true if some values match the  lambda function condition"
+        );
 
-        mFindProp   = ValueObjectProperty("find", 1,1,
-                " (fn(value, [index], [this]): boolean) return the first match Value filtered by the lambda function condition"
-                , TypeVectorObject);
+        RegisterAutoMethod(TypeVectorObject,"every",&VectorValueObject::doEvery,{},
+            "(fn(value, [index], [this]): boolean) return true if every values match the  lambda function condition"
+        );
 
-        mSomeProp   = ValueObjectProperty("some", 1,1,
-                " (fn(value, [index], [this]): boolean) return true if some values match the  lambda function condition"
-                , TypeVectorObject);
-
-        mEveryProp   = ValueObjectProperty("every", 1,1,
-                " (fn(value, [index], [this]): boolean) return true if every values match the  lambda function condition"
-                , TypeVectorObject);
-
-        mSymbolsLoaded = true;
     }
 
     // -------------------------------------------------------------------------
@@ -250,13 +234,15 @@ namespace DreiZehn {
         }
     }
 
-    size_t VectorValueObject::findFirstMatch( Environment& env, FunctionMap::ScriptFunction* sf, bool targetState)
+    size_t VectorValueObject::findFirstMatch( Environment& env
+                , FunctionMap::ScriptFunction* sf
+                , bool targetState, size_t offset )
     {
         GarbageCollectionLockGuard guard;
         const size_t paramCount = sf->parameterNames.size();
         ValueVector p(paramCount);
 
-        for (size_t i = 0; i < mElements.size(); ++i) {
+        for (size_t i = offset; i < mElements.size(); ++i) {
             p[0] = mElements[i];
             if (paramCount > 1) p[1] = Value(static_cast<U32>(i));
             if (paramCount > 2) p[2] = Value(this);
@@ -272,60 +258,51 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // TODO : should split this!
     // -------------------------------------------------------------------------
-    bool VectorValueObject::onFillMethod(Environment& env, ValueSpan args, Value& ret) {
+    // bool VectorValueObject::onFillMethod(Environment& env, ValueSpan args, Value& ret) {
+    Value VectorValueObject::doFill(U32 count,  const Value& fillValue) {
+
+        if (!mEnvPtr) return NaNValue;
+
         // set GarbageCollection lock/unlock
         GarbageCollectionLockGuard guard;
 
-        const Value& countValue = args[0];
-        if (!countValue.isNumber()) {
-            Tools::errorf("Usage ->fill count value or lambda");
-            ret = NumberNullValue;
-            return true;
-        }
-
         bool isLambda = false;
         FunctionMap::ScriptFunction* sf = nullptr;
-
-        const Value& fillValue = args[1];
 
         ValueObject* cloneParent = nullptr;
         if (fillValue.isObjectPointer()) {
             cloneParent = fillValue.asPointerObject();
             if (cloneParent == this) {
                 Tools::errorf("Sorry cant fill myself as a clone\n");
-                ret = NumberNullValue;
-                return true;
+                return NaNValue;
             }
             if (!cloneParent->mSupportClone) {
                 Tools::errorf("Sorry the object %s does not support cloneing!\n"
                 , cloneParent->mClassName.c_str());
-                ret = NumberNullValue;
-                return true;
+                return NaNValue;
             }
         }
         else if (fillValue.isAnyNativeStruct()) {
             if (!NativeStructRegistry::canClone(fillValue)) {
-                return false;
+                return NaNValue;
             }
-                uint32_t count = countValue.getUInt();
+            mElements.clear();
+            mElements.reserve(count);
             for (uint32_t i = 0; i < count; i++){
                 Value structClone = NativeStructRegistry::clone(fillValue);
-                if (structClone == NaNValue)  return false;
+                if (structClone == NaNValue)  return NaNValue;
                 pushElement(structClone);
             }
 
             // early out
-            ret = Value(this);
-            return true;
+            return Value(this);
         }
         else if(fillValue.isFunctionId()) {
             if (!FunctionMap::ValidateLambda(fillValue, 0, "Usage: ->fill(count,fn([index], [this]))", sf))[[unlikely]]
-                return false;
+                return NaNValue;
 
             isLambda = true;
         }
-
-        uint32_t count = countValue.getUInt();
 
         mElements.clear();
         mElements.reserve(count);
@@ -336,8 +313,7 @@ namespace DreiZehn {
                 if (!clone) {
                     Tools::errorf("Runtime Error: fill Vector: Cloning of %s failed!"
                     , cloneParent->mClassName.c_str());
-                    ret = NumberNullValue;
-                    return false;
+                    return NaNValue;
                 }
 
                 pushElement(clone);
@@ -354,7 +330,7 @@ namespace DreiZehn {
                         p[1] = Value(this);
                     }
                 }
-                pushElement( FunctionMap::CallScriptFunction(env,sf,p));
+                pushElement( FunctionMap::CallScriptFunction(*mEnvPtr,sf,p));
             }
         }
         else {
@@ -363,193 +339,288 @@ namespace DreiZehn {
             }
         }
 
-        ret = Value(this);
-        return true;
+        return Value(this);
 
     }
 
     // -------------------------------------------------------------------------
-    bool VectorValueObject::onMethodCall(Environment& env, uint32_t methodId
-                ,  ValueSpan args, Value& ret)
-    {
+    VectorValueObject* VectorValueObject::doMap(const Value& lambdaValue) {
+        if (!mEnvPtr) return nullptr;
+        FunctionMap::ScriptFunction* sf = nullptr;
+        if (!FunctionMap::ValidateLambda(lambdaValue, 1, "Usage: ->map(fn(value, [index], [this]))", sf))[[unlikely]]
+            return nullptr;
 
-        // if ( mPushProp.matchMethod(methodId, args)) {
-        //     if (!pushElement(args[0])) return false;
-        //     ret= Value(this);
-        //     return true;
-        // }
-        // else
-        // if (mPopProp.matchMethod(methodId,args)) {
-        //     if (mElements.size() > 0) {
-        //         ret = Value(mElements.back());
-        //         // if (ret.isObjectPointer()) ret.asPointerObject()->setAssigned(false);
-        //         ret.Release();
-        //         mElements.pop_back();
-        //     } else {
-        //         ret= Value();
-        //     }
-        //     return true;
-        // }
-        // else if (mSizeProp.matchMethod(methodId, args)) {
-        //     ret = Value(static_cast<int>(mElements.size()));
-        //     return true;
-        // }
-        // else if (methodId == mGetProp.mSymbolId|| methodId == mAtProp.mSymbolId) {
-        //     if (!mGetProp.ValidateArgs(args)) return false;
-        //     if (mElements.size() > args[0].getInt()) {
-        //         ret = Value(mElements.at(args[0].getInt()));
-        //     }
-        //     return true;
-        // }
-        // else if (mSetProp.matchMethod(methodId,args))  {
-        //     // slowdown a bit but need it for GarbageCollection
-        //     Value pre = mElements[args[0].getInt()];
-        //     // if (pre.isObjectPointer()) pre.asPointerObject()->setAssigned(false);
-        //     pre.Release();
-        //     mElements[args[0].getInt()] = args[1];
-        //     const Value& newValue =  args[1];
-        //
-        //     if (newValue.isObjectPointer()) {
-        //         if (newValue.asPointerObject() == this) {
-        //             env.PrintRuntimeError("Can NOT add myself to me!");
-        //             ret = NumberNullValue;
-        //             return false;
-        //         }
-        //         // NOTE need also nativ struct! newValue.asPointerObject()->setAssigned(true);
-        //     }
-        //     newValue.Assign();
-        //
-        //     ret = Value(this);
-        //     return true;
-        // }
-        // else if (methodId == mFrontProp.mSymbolId) {
-        //     if (!mFrontProp.ValidateArgs(args)) return false;
-        //     ret = Value(mElements.front());
-        //     return true;
-        // }
-        // else if (mShiftProp.matchMethod(methodId, args) == 1) {
-        //     if (mElements.empty()) {
-        //         ret = NumberNullValue;
-        //         return true;
-        //     }
-        //     ret = Value(mElements.front());
-        //     mElements.erase(mElements.begin());
-        //     return true;
-        // }
-        // else if (mBackProp.matchMethod(methodId,args)) {
-        //     ret = Value(mElements.back());
-        //     return true;
-        // }
-        // else if (mAppendProp.matchMethod(methodId,args)) {
-        //     for (auto& arg: args) {
-        //         this->mElements.push_back(arg);
-        //     }
-        //     ret = Value(this);
-        //     return true;
-        // }
-        // else if (mClearProp.matchMethod(methodId,args)) {
-        //     this->mElements.clear();
-        //     ret = Value(this);
-        //     return true;
-        // }
-        // else
-        if (mFillProp.matchMethod(methodId, args) == 1) {
-            return onFillMethod(env,args,ret);
-        }
-        else if (mMapProp.matchMethod(methodId, args) == 1) {
-            FunctionMap::ScriptFunction* sf = nullptr;
-            if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->map(fn(value, [index], [this]))", sf))[[unlikely]]
-                return false;
+        VectorValueObject* result = new VectorValueObject();
+        result->mElements.resize(mElements.size());
 
-            VectorValueObject* result = new VectorValueObject();
-            result->mElements.resize(mElements.size());
+        iterateWithLambda(*mEnvPtr, sf, 0, [&](const Value&, Value& res, size_t i) {
+            res.Assign();
+            result->mElements[i] = res;
+        });
 
-            iterateWithLambda(env, sf, 0, [&](const Value&, Value& res, size_t i) {
-                // if (res.isObjectPointer()) res.asPointerObject()->setAssigned(true);
-                res.Assign();
-                result->mElements[i] = res;
-            });
-
-            ret = Value(result);
-            return true;
-        }
-        else if (mFilterProp.matchMethod(methodId, args) == 1 ) {
-            FunctionMap::ScriptFunction* sf = nullptr;
-            if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->filter(fn(value, [index], [this]))", sf))[[unlikely]]
-                return false;
-
-            VectorValueObject* result = new VectorValueObject();
-            result->mElements.reserve(mElements.size());
-
-            iterateWithLambda(env, sf, 0, [&](const Value& elem, Value& res, size_t) {
-                if (res.getBool()) {
-                    // if (elem.isObjectPointer()) elem.asPointerObject()->setAssigned(true);
-                    elem.Assign();
-                    result->mElements.push_back(elem);
-                }
-            });
-
-            ret = Value(result);
-            return true;
-        }
-        else if (mReduceProp.matchMethod(methodId, args) == 1) {
-            FunctionMap::ScriptFunction* sf = nullptr;
-            if (!FunctionMap::ValidateLambda(args[0], 2,
-                "Usage: ->reduce(fn(accumulator, currentValue, [index], [this]),[initialValue])", sf)) [[unlikely]]
-                return false;
-
-            Value result;
-            size_t startIndex = 0;
-            if (args.size() > 1) {
-                result = args[1];
-            } else {
-                if (mElements.empty()) [[unlikely]] {
-                    ret = NaNValue;
-                    return true;
-                }
-                result = mElements[0];
-                startIndex = 1;
-            }
-            U32 paramCount = sf->parameterNames.size();
-            GarbageCollectionLockGuard guard;
-            ValueVector p(paramCount);
-            for (size_t i = startIndex; i < mElements.size(); i++) {
-                p[0] = result;
-                p[1] = mElements[i];
-                if (paramCount > 2 ) {
-                    p[2] = Value(static_cast<U32>(i));
-                    if (paramCount > 3) {
-                        p[3] = Value(this);
-                    }
-                }
-                result  = FunctionMap::CallScriptFunction(env,sf,p);
-            }
-
-            ret = result;
-            return true;
-        }
-        else if (mFindProp.matchMethod(methodId, args)== 1) {
-            FunctionMap::ScriptFunction* sf = nullptr;
-            if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->find(fn(value, [index], [this]))", sf)) return false;
-            size_t idx = findFirstMatch(env, sf, true);
-            ret = (idx < mElements.size()) ? mElements[idx] : NaNValue;
-            return true;
-        }
-        else if (mSomeProp.matchMethod(methodId, args)== 1) {
-            FunctionMap::ScriptFunction* sf = nullptr;
-            if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->some(fn(value, [index], [this]))", sf)) return false;
-            ret = Value(findFirstMatch(env, sf, true) < mElements.size());
-            return true;
-        }
-        else if (mEveryProp.matchMethod(methodId, args)== 1) {
-            FunctionMap::ScriptFunction* sf = nullptr;
-            if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->every(fn(value, [index], [this]))", sf)) return false;
-            ret = Value(findFirstMatch(env, sf, false) == mElements.size());
-            return true;
-        }
-
-        return ValueObject::onMethodCall(env, methodId, args, ret);
+        return result;
     }
+    // -------------------------------------------------------------------------
+    VectorValueObject* VectorValueObject::doFilter(const Value& lambdaValue) {
+        if (!mEnvPtr) return nullptr;
+        FunctionMap::ScriptFunction* sf = nullptr;
+        if (!FunctionMap::ValidateLambda(lambdaValue, 1, "Usage: ->filter(fn(value, [index], [this]))", sf))[[unlikely]]
+            return nullptr;
+
+        VectorValueObject* result = new VectorValueObject();
+        result->mElements.reserve(mElements.size());
+
+        iterateWithLambda(*mEnvPtr, sf, 0, [&](const Value& elem, Value& res, size_t) {
+            if (res.getBool()) {
+                elem.Assign();
+                result->mElements.push_back(elem);
+            }
+        });
+        return result;
+    }
+    // -------------------------------------------------------------------------
+    Value VectorValueObject::doReduce(const Value& lambdaValue, const Value& initialValue) {
+        if (!mEnvPtr) return NaNValue;
+        FunctionMap::ScriptFunction* sf = nullptr;
+        if (!FunctionMap::ValidateLambda(lambdaValue, 2,
+            "Usage: ->reduce(fn(accumulator, currentValue, [index], [this]),[initialValue])", sf)) [[unlikely]]
+            return NaNValue;
+
+        Value result;
+        size_t startIndex = 0;
+        if (initialValue != NaNValue) {
+            result = initialValue;
+        } else {
+            if (mElements.empty()) [[unlikely]] {
+                return NaNValue;
+            }
+            result = mElements[0];
+            startIndex = 1;
+        }
+        U32 paramCount = sf->parameterNames.size();
+        GarbageCollectionLockGuard guard;
+        ValueVector p(paramCount);
+        for (size_t i = startIndex; i < mElements.size(); i++) {
+            p[0] = result;
+            p[1] = mElements[i];
+            if (paramCount > 2 ) {
+                p[2] = Value(static_cast<U32>(i));
+                if (paramCount > 3) {
+                    p[3] = Value(this);
+                }
+            }
+            result  = FunctionMap::CallScriptFunction(*mEnvPtr,sf,p);
+        }
+
+        return result;
+    }
+    // -------------------------------------------------------------------------
+    Value VectorValueObject::doFind(const Value& lambdaValue,U32 offset) {
+        if (!mEnvPtr) return NaNValue;
+        FunctionMap::ScriptFunction* sf = nullptr;
+        if (!FunctionMap::ValidateLambda(lambdaValue, 1, "Usage: ->find(fn(value, [index], [this]))", sf)) return false;
+        size_t idx = findFirstMatch(*mEnvPtr, sf, true, offset);
+        return (idx < mElements.size()) ? mElements[idx] : NaNValue;
+    }
+    // -------------------------------------------------------------------------
+    bool VectorValueObject::doSome(const Value& lambdaValue) {
+        if (!mEnvPtr) return false;
+        FunctionMap::ScriptFunction* sf = nullptr;
+        if (!FunctionMap::ValidateLambda(lambdaValue, 1, "Usage: ->some(fn(value, [index], [this]))", sf)) return false;
+        return (findFirstMatch(*mEnvPtr, sf, true) < mElements.size());
+    }
+    bool VectorValueObject::doEvery(const Value& lambdaValue) {
+        if (!mEnvPtr) return false;
+        FunctionMap::ScriptFunction* sf = nullptr;
+        if (!FunctionMap::ValidateLambda(lambdaValue, 1, "Usage: ->every(fn(value, [index], [this]))", sf)) return false;
+        return (findFirstMatch(*mEnvPtr, sf, false) == mElements.size());
+    }
+    // -------------------------------------------------------------------------
+    // // // bool VectorValueObject::onMethodCall(Environment& env, uint32_t methodId
+    // // //             ,  ValueSpan args, Value& ret)
+    // // // {
+    // // //
+    // // //     // if ( mPushProp.matchMethod(methodId, args)) {
+    // // //     //     if (!pushElement(args[0])) return false;
+    // // //     //     ret= Value(this);
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else
+    // // //     // if (mPopProp.matchMethod(methodId,args)) {
+    // // //     //     if (mElements.size() > 0) {
+    // // //     //         ret = Value(mElements.back());
+    // // //     //         // if (ret.isObjectPointer()) ret.asPointerObject()->setAssigned(false);
+    // // //     //         ret.Release();
+    // // //     //         mElements.pop_back();
+    // // //     //     } else {
+    // // //     //         ret= Value();
+    // // //     //     }
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else if (mSizeProp.matchMethod(methodId, args)) {
+    // // //     //     ret = Value(static_cast<int>(mElements.size()));
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else if (methodId == mGetProp.mSymbolId|| methodId == mAtProp.mSymbolId) {
+    // // //     //     if (!mGetProp.ValidateArgs(args)) return false;
+    // // //     //     if (mElements.size() > args[0].getInt()) {
+    // // //     //         ret = Value(mElements.at(args[0].getInt()));
+    // // //     //     }
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else if (mSetProp.matchMethod(methodId,args))  {
+    // // //     //     // slowdown a bit but need it for GarbageCollection
+    // // //     //     Value pre = mElements[args[0].getInt()];
+    // // //     //     // if (pre.isObjectPointer()) pre.asPointerObject()->setAssigned(false);
+    // // //     //     pre.Release();
+    // // //     //     mElements[args[0].getInt()] = args[1];
+    // // //     //     const Value& newValue =  args[1];
+    // // //     //
+    // // //     //     if (newValue.isObjectPointer()) {
+    // // //     //         if (newValue.asPointerObject() == this) {
+    // // //     //             env.PrintRuntimeError("Can NOT add myself to me!");
+    // // //     //             ret = NumberNullValue;
+    // // //     //             return false;
+    // // //     //         }
+    // // //     //         // NOTE need also nativ struct! newValue.asPointerObject()->setAssigned(true);
+    // // //     //     }
+    // // //     //     newValue.Assign();
+    // // //     //
+    // // //     //     ret = Value(this);
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else if (methodId == mFrontProp.mSymbolId) {
+    // // //     //     if (!mFrontProp.ValidateArgs(args)) return false;
+    // // //     //     ret = Value(mElements.front());
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else if (mShiftProp.matchMethod(methodId, args) == 1) {
+    // // //     //     if (mElements.empty()) {
+    // // //     //         ret = NumberNullValue;
+    // // //     //         return true;
+    // // //     //     }
+    // // //     //     ret = Value(mElements.front());
+    // // //     //     mElements.erase(mElements.begin());
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else if (mBackProp.matchMethod(methodId,args)) {
+    // // //     //     ret = Value(mElements.back());
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else if (mAppendProp.matchMethod(methodId,args)) {
+    // // //     //     for (auto& arg: args) {
+    // // //     //         this->mElements.push_back(arg);
+    // // //     //     }
+    // // //     //     ret = Value(this);
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else if (mClearProp.matchMethod(methodId,args)) {
+    // // //     //     this->mElements.clear();
+    // // //     //     ret = Value(this);
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else
+    // // //     // if (mFillProp.matchMethod(methodId, args) == 1) {
+    // // //     //     return onFillMethod(env,args,ret);
+    // // //     // }
+    // // //     // else
+    // // //     // if (mMapProp.matchMethod(methodId, args) == 1) {
+    // // //     //     FunctionMap::ScriptFunction* sf = nullptr;
+    // // //     //     if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->map(fn(value, [index], [this]))", sf))[[unlikely]]
+    // // //     //         return false;
+    // // //     //
+    // // //     //     VectorValueObject* result = new VectorValueObject();
+    // // //     //     result->mElements.resize(mElements.size());
+    // // //     //
+    // // //     //     iterateWithLambda(env, sf, 0, [&](const Value&, Value& res, size_t i) {
+    // // //     //         // if (res.isObjectPointer()) res.asPointerObject()->setAssigned(true);
+    // // //     //         res.Assign();
+    // // //     //         result->mElements[i] = res;
+    // // //     //     });
+    // // //     //
+    // // //     //     ret = Value(result);
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else
+    // // //     // if (mFilterProp.matchMethod(methodId, args) == 1 ) {
+    // // //     //     FunctionMap::ScriptFunction* sf = nullptr;
+    // // //     //     if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->filter(fn(value, [index], [this]))", sf))[[unlikely]]
+    // // //     //         return false;
+    // // //     //
+    // // //     //     VectorValueObject* result = new VectorValueObject();
+    // // //     //     result->mElements.reserve(mElements.size());
+    // // //     //
+    // // //     //     iterateWithLambda(env, sf, 0, [&](const Value& elem, Value& res, size_t) {
+    // // //     //         if (res.getBool()) {
+    // // //     //             // if (elem.isObjectPointer()) elem.asPointerObject()->setAssigned(true);
+    // // //     //             elem.Assign();
+    // // //     //             result->mElements.push_back(elem);
+    // // //     //         }
+    // // //     //     });
+    // // //     //
+    // // //     //     ret = Value(result);
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else
+    // // //     // if (mReduceProp.matchMethod(methodId, args) == 1) {
+    // // //     //     FunctionMap::ScriptFunction* sf = nullptr;
+    // // //     //     if (!FunctionMap::ValidateLambda(args[0], 2,
+    // // //     //         "Usage: ->reduce(fn(accumulator, currentValue, [index], [this]),[initialValue])", sf)) [[unlikely]]
+    // // //     //         return false;
+    // // //     //
+    // // //     //     Value result;
+    // // //     //     size_t startIndex = 0;
+    // // //     //     if (args.size() > 1) {
+    // // //     //         result = args[1];
+    // // //     //     } else {
+    // // //     //         if (mElements.empty()) [[unlikely]] {
+    // // //     //             ret = NaNValue;
+    // // //     //             return true;
+    // // //     //         }
+    // // //     //         result = mElements[0];
+    // // //     //         startIndex = 1;
+    // // //     //     }
+    // // //     //     U32 paramCount = sf->parameterNames.size();
+    // // //     //     GarbageCollectionLockGuard guard;
+    // // //     //     ValueVector p(paramCount);
+    // // //     //     for (size_t i = startIndex; i < mElements.size(); i++) {
+    // // //     //         p[0] = result;
+    // // //     //         p[1] = mElements[i];
+    // // //     //         if (paramCount > 2 ) {
+    // // //     //             p[2] = Value(static_cast<U32>(i));
+    // // //     //             if (paramCount > 3) {
+    // // //     //                 p[3] = Value(this);
+    // // //     //             }
+    // // //     //         }
+    // // //     //         result  = FunctionMap::CallScriptFunction(env,sf,p);
+    // // //     //     }
+    // // //     //
+    // // //     //     ret = result;
+    // // //     //     return true;
+    // // //     // }
+    // // //     // else
+    // // //     if (mFindProp.matchMethod(methodId, args)== 1) {
+    // // //         FunctionMap::ScriptFunction* sf = nullptr;
+    // // //         if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->find(fn(value, [index], [this]))", sf)) return false;
+    // // //         size_t idx = findFirstMatch(env, sf, true);
+    // // //         ret = (idx < mElements.size()) ? mElements[idx] : NaNValue;
+    // // //         return true;
+    // // //     }
+    // // //     else if (mSomeProp.matchMethod(methodId, args)== 1) {
+    // // //         FunctionMap::ScriptFunction* sf = nullptr;
+    // // //         if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->some(fn(value, [index], [this]))", sf)) return false;
+    // // //         ret = Value(findFirstMatch(env, sf, true) < mElements.size());
+    // // //         return true;
+    // // //     }
+    // // //     else if (mEveryProp.matchMethod(methodId, args)== 1) {
+    // // //         FunctionMap::ScriptFunction* sf = nullptr;
+    // // //         if (!FunctionMap::ValidateLambda(args[0], 1, "Usage: ->every(fn(value, [index], [this]))", sf)) return false;
+    // // //         ret = Value(findFirstMatch(env, sf, false) == mElements.size());
+    // // //         return true;
+    // // //     }
+    // // //
+    // // //     return ValueObject::onMethodCall(env, methodId, args, ret);
+    // // // }
 // -------------------------------------------------------------------------
 void RegisterVectorFunctions(Environment& env) {
     static bool registered = false;

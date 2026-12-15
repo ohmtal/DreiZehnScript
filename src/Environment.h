@@ -151,9 +151,6 @@ public:
 
         // popped variables must be checked against Object Assign!
         for(size_t i = mLocalOffset; i < mLocalOffset + funcVarCount; i++) {
-            // if (mLocalsRegister[i].isObjectPointer()) {
-            //     mLocalsRegister[i].asPointerObject()->setAssigned(false);
-            // }
             mLocalsRegister[i].Release();
             mLocalsRegister[i] = NumberNullValue;
         }

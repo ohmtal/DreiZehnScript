@@ -64,6 +64,7 @@ namespace DreiZehn::FunctionMap {
 
                 // self
                 if (funcParamCount > 0) {
+                    self->setAssigned(true);
                     env.getLocal(0) = Value(self);
                 }
                 // arguments respect the self parameter before (-1)
@@ -75,16 +76,6 @@ namespace DreiZehn::FunctionMap {
                         env.getLocal(i) = 0;
                     }
                 }
-
-                // // arguments
-                // for (size_t i = 0; i < func.parameterNames.size(); ++i) {
-                //     if (i < args.size()) {
-                //         args[i].Assign();
-                //         env.getLocal(i) = args[i];
-                //     } else {
-                //         env.getLocal(i) = 0;
-                //     }
-                // }
 
                 for (auto& statement : func.body) {
                     FlowStatus status= env.execute(statement.get(), env);

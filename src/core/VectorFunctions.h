@@ -47,8 +47,15 @@ namespace DreiZehn {
         Value* backElement(); // get the last
         ValueObject* appendElements(TypedRangeArray<Value,1,32> values);
         void clearElements(); // remove all elements
-        // FILL NEED THE ENV! ==> onFillMethod
-        // lambda methods also need thr current env!
+
+        Value doFill(U32 count,  const Value& fillValue);
+        VectorValueObject* doMap(const Value& lambdaValue);
+        VectorValueObject* doFilter(const Value& lambdaValue);
+        Value doReduce(const Value& lambdaValue, const Value& initialValue = NaNValue);
+        Value doFind(const Value& lambdaValue,U32 offset = 0);
+        bool doSome(const Value& lambdaValue);
+        bool doEvery(const Value& lambdaValue);
+
         // -------------------------------------------------------------------------
         static void RegisterSymbols();
         std::string toString() override;
@@ -56,12 +63,13 @@ namespace DreiZehn {
         // -------------------------------------------------------------------------
         ValueObject* clone() override;
         // -------------------------------------------------------------------------
-        // // Value* onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) override;
         inline size_t onGetArraySize() override;
         inline Value* onGetArrayIndexPtr(size_t arrayIndex) override;
         // -------------------------------------------------------------------------
-        bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
-        bool onFillMethod(Environment& env, ValueSpan args, Value& ret);
+        // // Value* onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) override;
+        // // // bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
+        // // // bool onFillMethod(Environment& env, ValueSpan args, Value& ret);
+
 
 
     private:
@@ -76,7 +84,7 @@ namespace DreiZehn {
         // inline static ValueObjectProperty mFrontProp;
         // inline static ValueObjectProperty mAppendProp;
         // inline static ValueObjectProperty mClearProp;
-        inline static ValueObjectProperty mFillProp;
+        // inline static ValueObjectProperty mFillProp;
         // Lambda methods:
         inline static ValueObjectProperty mMapProp;
         inline static ValueObjectProperty mFilterProp;
@@ -88,7 +96,8 @@ namespace DreiZehn {
         template<typename Callback>
         void iterateWithLambda( Environment& env, FunctionMap::ScriptFunction* sf
             , size_t startIndex, Callback&& onResult);
-        size_t findFirstMatch( Environment& env, FunctionMap::ScriptFunction* sf, bool targetState);
+        size_t findFirstMatch( Environment& env, FunctionMap::ScriptFunction* sf
+                , bool targetState, size_t offset = 0);
 
     };
 

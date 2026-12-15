@@ -8,6 +8,8 @@ print( "map passed:",  \
 print("filter passed:",{10,20,30}->filter(fn(v,i) => (i % 2 ? true : false))->toString() == "20")
 print "REDUCE passed:" {10,20,30}->reduce(fn(a,b) => a+b,19 ) == 79
 print "find passed:" {10,20,30}->find(fn(a) => a==20 ) == 20
+print "find offset passed:" {10,20,30}->find(fn(a) => a==20, 2 ) == NaN;
+print "find offset :" {10,20,30}->find(fn(a) => a==20, 2 );
 print "some passed:" {10,11,12,20,30}->some(fn(a) => a>10 and a < 20 ) == 1
 print "every passed:" {10,11,12,20,30}->every(fn(a) => a > 0 ) == 1
 

@@ -17,10 +17,10 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 
-option(DREIZEHN_ENABLE_NATIV_FIELDS "DreiZehn: Enable EXPERIMENTAL Nativ field Types in Objects" OFF)
-if (DREIZEHN_ENABLE_NATIV_FIELDS)
-     add_compile_definitions(DREIZEHN_NATIV_FIELD_TYPES)
-endif()
+# # option(DREIZEHN_ENABLE_NATIV_FIELDS "DreiZehn: Enable EXPERIMENTAL Nativ field Types in Objects" OFF)
+# # if (DREIZEHN_ENABLE_NATIV_FIELDS)
+# #      add_compile_definitions(DREIZEHN_NATIV_FIELD_TYPES)
+# # endif()
 
 
 option(DREIZEHN_ENABLE_VM_TRACE_DEBUG "DreiZehn: Enable VM Trace debug - print opcode every time it's executed!" OFF)
@@ -86,7 +86,6 @@ set(DREIZEHN_SRC
 
 
     # ToolBox
-    ${CMAKE_CURRENT_LIST_DIR}/toolbox/ElfStorage.h
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/SymbolTable.h
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/Tools.h
     ${CMAKE_CURRENT_LIST_DIR}/toolbox/Tools.cpp
@@ -120,6 +119,7 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/nativeStruct/NativeStructHandler.cpp
     ${CMAKE_CURRENT_LIST_DIR}/nativeStruct/NativeStructRegistry.h
     ${CMAKE_CURRENT_LIST_DIR}/nativeStruct/NativeStructRegistry.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/nativeStruct/NativeStructStorage.h
 
     # Root
     ${CMAKE_CURRENT_LIST_DIR}/Globals.h

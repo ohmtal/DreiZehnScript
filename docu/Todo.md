@@ -109,6 +109,12 @@ start implementing the bytecode again.
 
 - [X] TODO: ->fill does not clone Native Structs
 
+- [X] GC glitch - abnorm assign on byteBeat.13 running beat object count down on method call.
+    i guess it's my new FunctionMap::CallMethod ... stupid assign/release on 
+    every function/method call
+    
+- [X] check why `NaN == NaN` is not working. `print isNaN(NaN)` is ok.
+
 - onMethod
     - [X] core/BaseObjects.cpp / core/BaseObjects.h
         - [X] KeyValueObject::onMethodCall + KeyValueObject::onMethodCallGetAssignPtr
@@ -121,19 +127,15 @@ start implementing the bytecode again.
     - [X] Miniaudio/MiniAudioFunctions.cpp
     - [X] minifb/MinifbFunctions.cpp
     - [X] functions/FileFunctions.h
-    
-    - [ ] core/VectorFunctions.cpp/.h << the hardest at least :P
-        - about 45% done
-        - fill and lambda stuff is left 
-    
+    - [X] core/VectorFunctions.cpp/.h << the hardest at least :P
     
 
-- [ ] remove the virtuals 
+- [X] remove the virtuals 
     - [X] fields
         - onGetField
         - onSetField
         - onGetFieldPtr << dedabled
-    - [ ] methods
+    - [X] methods
 
     
 - [ ] ObjectProperyCache / ObjectPropertyType
@@ -141,8 +143,8 @@ start implementing the bytecode again.
     - Dynymic,
     - Method,
     - ScriptMethod,
-    
-    
+
+- [ ] Interpreter like in gc i should lock gc and dissable the assign/release madness.    
     
 
 ## Upgrade Syntax - ideas:

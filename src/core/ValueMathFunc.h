@@ -129,21 +129,27 @@ namespace DreiZehn {
     inline Value doEqual(Value a, Value b) {
         bool res = false;
 
-        if (a.isDouble() && b.isDouble()) [[likely]] {
-            res = (a.asFastDouble() == b.asFastDouble());
-        }
-        else if (a.isInt() && b.isInt()) {
-            res = (a.asFastInt() == b.asFastInt());
-        }
-        else if ((a.isInt() || a.isDouble()) && (b.isInt() || b.isDouble())) {
+        // // if (a.isDouble() && b.isDouble()) [[likely]] {
+        // //     res = (a.asFastDouble() == b.asFastDouble());
+        // // }
+        // // else if (a.isInt() && b.isInt()) {
+        // //     res = (a.asFastInt() == b.asFastInt());
+        // // }
+        // // else if ((a.isInt() || a.isDouble()) && (b.isInt() || b.isDouble())) {
+        // //     res = (a.getDouble() == b.getDouble());
+        // // }
+        // // else if (a.isString() && b.isString()) {
+        // //     res = (a.getStringRef() == b.getStringRef());
+        // // }
+        // // else if (a.isObjectPointer() && b.isObjectPointer()) {
+        // //     res = (a.asPointer() == b.asPointer());
+        // // }
+        // // else res = (a == b); //NaN==NaN for example
+
+        if ((a.isInt() || a.isDouble()) && (b.isInt() || b.isDouble())) {
             res = (a.getDouble() == b.getDouble());
         }
-        else if (a.isString() && b.isString()) {
-            res = (a.getStringRef() == b.getStringRef());
-        }
-        else if (a.isObjectPointer() && b.isObjectPointer()) {
-            res = (a.asPointer() == b.asPointer());
-        }
+        else res = (a == b); //should work for any other!!!
 
         if constexpr (Negate) {
             res = !res;

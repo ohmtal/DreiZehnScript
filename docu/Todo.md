@@ -137,6 +137,20 @@ start implementing the bytecode again.
         - onGetFieldPtr << dedabled
     - [X] methods
 
+- Method Cache
+    - Assign ValueObjectProperty cache
+        - before: 29.591u 0.003s 0:29.62 99.8%    0+0k 0+0io 0pf+0w
+        - after:  28.895u 0.006s 0:28.93 99.8%  
+    - Script function cache nullptr << hot reload ?! 
+        - before:  28.895u 0.006s 0:28.93 99.8%  
+        - after:  16.130u 0.006s 0:16.16 99.8% 
+    - Assign changed to MethodCache struct 
+        - 16.285u 0.003s 0:16.30 99.8% 
+    - Call Method with cache:
+        - 14.555u 0.013s 0:14.59 99.7%
+    - Error out of Method call:
+        -  throw_MethodCallError(this,methodNameSymbolId);
+        - 13.911u 0.009s 0:13.94 99.7%
     
 - [ ] ObjectProperyCache / ObjectPropertyType
     - Static,
@@ -155,7 +169,9 @@ look ahead parser can be much more flexible.
     
 - [ ] Syntax: 
     - [ ] Function and Method Calls require Paren '(,)'
-    - [ ] Method also triggered by `.` + Paren and `->` removed
+    - [~] Method also triggered by `.` + Paren and `->` removed
+        ==> this cause trouble with lambda calls! Every field can be a lamda
+        and .field() is interpreted as lambda call! 
 - ?? do i remove the block parsing ?? - but the missed "end" view is so nice ;)
 
 

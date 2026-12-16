@@ -221,44 +221,81 @@ namespace DreiZehn {
     // ----------------------------------------------------------------------------
     //    --- parsePostFix ---
     // ----------------------------------------------------------------------------
+    // ---- field
+    std::unique_ptr<Expression> Parser::parsePostFixField(std::unique_ptr<Expression> currentExpression) {
+        Token fieldToken = advance();
+        uint32_t fieldSymbolId = SymbolTable::insert(fieldToken.mValue);
+        currentExpression = std::make_unique<ObjectFieldExpression>(std::move(currentExpression), fieldSymbolId);
+        currentExpression->mLineNumber = lineNumber;
+        return currentExpression;
+    }
+    // ---- method
+    std::unique_ptr<Expression> Parser::parsePostFixMethod(std::unique_ptr<Expression> currentExpression){
+        Token methodToken = advance();
+        uint32_t methodSymbolId = SymbolTable::insert(methodToken.mValue);
+
+        std::vector<std::unique_ptr<Expression>> args;
+        bool hadParen = checkSpacelessParenStart();
+        while (isContinueToken(peek())) {
+            size_t lastPos = mPos;
+
+            auto arg = parseMath(PRECEDENCE_ASSIGN);
+            if (arg) {
+                args.push_back(std::move(arg));
+                args.back()->mLineNumber = lineNumber;
+            }
+            if (checkCommaContinue()) continue;
+
+            if (lastPos == mPos) {
+                PrintParseError("In method call:");
+                return nullptr;
+                // break;
+            }
+        }
+        if (checkSpacelessParenEndError(hadParen)) {
+            PrintParseError("Missing closing bracket in Method call");
+            return nullptr;
+        }
+        currentExpression = std::make_unique<MethodExpression>(std::move(currentExpression), methodSymbolId, std::move(args));
+        return currentExpression;
+    }
+    // ---- parsePostFix
      std::unique_ptr<Expression> Parser::parsePostFix(std::unique_ptr<Expression> currentExpression) {
          // std::unique_ptr<Expression> currentExpression = nullptr;
          while (true) {
              if (peek().mType  == TokenType::Dot && peekNext().mType == TokenType::Identifier ) {
                  advance(); // eat DOT
-                 Token fieldToken = advance();
-                 uint32_t fieldSymbolId = SymbolTable::insert(fieldToken.mValue);
-                 currentExpression = std::make_unique<ObjectFieldExpression>(std::move(currentExpression), fieldSymbolId);
-                 currentExpression->mLineNumber = lineNumber;
+                 currentExpression = parsePostFixField(std::move(currentExpression));
              }
              else  if (peek().mType  == TokenType::Arrow && peekNext().mType == TokenType::Identifier ) {
                  advance(); // eat ->
-                 Token methodToken = advance();
-                 uint32_t methodSymbolId = SymbolTable::insert(methodToken.mValue);
-
-                 std::vector<std::unique_ptr<Expression>> args;
-                 bool hadParen = checkSpacelessParenStart();
-                 while (isContinueToken(peek())) {
-                     size_t lastPos = mPos;
-
-                     auto arg = parseMath(PRECEDENCE_ASSIGN);
-                     if (arg) {
-                         args.push_back(std::move(arg));
-                         args.back()->mLineNumber = lineNumber;
-                     }
-                     if (checkCommaContinue()) continue;
-
-                     if (lastPos == mPos) {
-                         PrintParseError("In method call:");
-                         return nullptr;
-                         // break;
-                     }
-                 }
-                 if (checkSpacelessParenEndError(hadParen)) {
-                     PrintParseError("Missing closing bracket in Method call");
-                     return nullptr;
-                 }
-                 currentExpression = std::make_unique<MethodExpression>(std::move(currentExpression), methodSymbolId, std::move(args));
+                 currentExpression = parsePostFixMethod(std::move(currentExpression));
+                 // // Token methodToken = advance();
+                 // // uint32_t methodSymbolId = SymbolTable::insert(methodToken.mValue);
+                 // //
+                 // // std::vector<std::unique_ptr<Expression>> args;
+                 // // bool hadParen = checkSpacelessParenStart();
+                 // // while (isContinueToken(peek())) {
+                 // //     size_t lastPos = mPos;
+                 // //
+                 // //     auto arg = parseMath(PRECEDENCE_ASSIGN);
+                 // //     if (arg) {
+                 // //         args.push_back(std::move(arg));
+                 // //         args.back()->mLineNumber = lineNumber;
+                 // //     }
+                 // //     if (checkCommaContinue()) continue;
+                 // //
+                 // //     if (lastPos == mPos) {
+                 // //         PrintParseError("In method call:");
+                 // //         return nullptr;
+                 // //         // break;
+                 // //     }
+                 // // }
+                 // // if (checkSpacelessParenEndError(hadParen)) {
+                 // //     PrintParseError("Missing closing bracket in Method call");
+                 // //     return nullptr;
+                 // // }
+                 // // currentExpression = std::make_unique<MethodExpression>(std::move(currentExpression), methodSymbolId, std::move(args));
              }
              else if (peek().mType == TokenType::Dot) {
                  PrintParseError("Field expected after  '.'");

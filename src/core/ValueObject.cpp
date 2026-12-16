@@ -19,6 +19,29 @@
 
 namespace DreiZehn {
 
+    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------
+    enum class ValueObjectError: U8 {
+        MethodNotFound,
+        FieldNotFound,
+        CallError,
+    };
+
+    static COLD_NOINLINE void throw_ValueObjectError(const ValueObject* obj, ValueObjectError type, U32 symbolId) {
+        const char* symName = SymbolTable::getName(symbolId).c_str();
+        const char* typeName = obj ? obj->mObjectTypeName.c_str() : "Null";
+        switch (type){
+            case ValueObjectError::MethodNotFound:
+                Tools::errorf("Object: %s Method %s not found.\n",typeName, symName);
+                break;
+            case ValueObjectError::FieldNotFound:
+                Tools::errorf("Object: %s Field %s not found.\n\n",typeName, symName);
+                break;
+            case ValueObjectError::CallError:
+                Tools::errorf("Object: %s method %s failed!\n\n",typeName, symName);
+                break;
+        }
+    }
 
     // -------------------------------------------------------------------------
     int RegisterUserObjectType(std::string typeName) {
@@ -88,9 +111,19 @@ namespace DreiZehn {
     }
 
     // -------------------------------------------------------------------------
+    void ValueObjectProperty::RegisterAtType(int valueObjectTypeId) {
+        assert(valueObjectTypeId < gUserObjectDefintions.size() && "register Object Property failed on unknown valueObjectTypeId");
+        gUserObjectDefintions[valueObjectTypeId].addProperty(*this);
+    }
+    static COLD_NOINLINE void throw_ParameterError(const ValueObjectProperty* prop) {
+        Tools::errorf("Method %s parameter error. min:%d max:%d\n%s\n", prop->mName.c_str(),prop->mMinParams, prop->mMaxParams, prop->mHelp.c_str());
+
+    }
+
     bool ValueObjectProperty::ValidateArgs( ValueSpan args) {
-        if (args.size() < mMinParams || args.size() > mMaxParams) {
-            Tools::errorf("Method %s parameter error. min:%d max:%d\n%s\n", mName.c_str(),mMinParams, mMaxParams, mHelp.c_str());
+        if (args.size() < mMinParams || args.size() > mMaxParams) [[unlikely]] {
+            // Tools::errorf("Method %s parameter error. min:%d max:%d\n%s\n", mName.c_str(),mMinParams, mMaxParams, mHelp.c_str());
+            throw_ParameterError(this);
             return false;
         }
         return true;
@@ -104,7 +137,7 @@ namespace DreiZehn {
         if (this->mCallback == 0 ) return -2;
         bool success = (mCallback)(object, args, ret);
         if (!success) [[unlikely]] {
-            Tools::errorf("Runtime Error in method: %s\n", SymbolTable::getName(symbolId).c_str());
+            throw_ValueObjectError(object,ValueObjectError::CallError,symbolId);
             return -3;
         }
 
@@ -152,7 +185,6 @@ namespace DreiZehn {
         uint32_t fieldId = SymbolTable::insert(name);
         return getDynamicFieldPtr(fieldId) != nullptr;
     }
-
 
 
     Value ValueObject::setField(const std::string& fieldName,const Value& value) {
@@ -256,9 +288,15 @@ namespace DreiZehn {
     size_t ValueObject::getDynamicFieldCount(){
         return mDynamicFieldValues.size();
     }
+
+    static COLD_NOINLINE void throw_FieldIndexOutOfBounds(ValueObject* obj, size_t index) {
+            Tools::warnf("Array index: %zu out of bounds (%zu).\n", index, obj->mDynamicFieldValues.size());
+    }
+
     Value* ValueObject::getDynamicFieldPtrByIndex(size_t index) {
-        if (index >= mDynamicFieldValues.size()) {
-            Tools::warnf("Array index: %zu out of bounds (%zu).\n", index, mDynamicFieldValues.size());
+        if (index >= mDynamicFieldValues.size()) [[unlikely]] {
+            // Tools::warnf("Array index: %zu out of bounds (%zu).\n", index, mDynamicFieldValues.size());
+            throw_FieldIndexOutOfBounds(this,index);
             return nullptr;
         }
         return mDynamicFieldValues[index].get();
@@ -303,7 +341,9 @@ namespace DreiZehn {
                 sf = FunctionMap::GetScriptFunction(fnId);
             }
             // add to mMethodMap
-            if (sf) mMethodMap[methodId] = sf;
+            // NOTE 1.0 => also cache nullptr
+            // // // if (sf)
+            mMethodMap[methodId] = sf;
         }
         return sf;
     }
@@ -377,29 +417,81 @@ namespace DreiZehn {
         if (mMethodMap.size() > 0) {
             Tools::printf(" ----- Script Methods (cached): %zu -----\n", mMethodMap.size());
             for ( auto& [key, method] : mMethodMap) {
-                Tools::printf("  ->%s\n"
-                , SymbolTable::getName(key).c_str()
-                );
+                if (method) {
+                    Tools::printf("  ->%s\n"
+                    , SymbolTable::getName(key).c_str()
+                    );
+                }
             }
         }
     }
     // -------------------------------------------------------------------------
-    // TODO add ObjectProperyCache& cache
-    Value* ValueObject::onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) {
-        this->mEnvPtr = &env; // HACK fest
-
-        // new Trampolin :D
-        if (const auto* prop = FindUserObjectProperty(mType, methodNameSymbolId)) {
-            if (prop->mAssignCallback) return prop->mAssignCallback(this, args);
-        }
-        if (const auto* prop = FindUserObjectProperty(TypeValueObject, methodNameSymbolId)) {
-            if (prop->mAssignCallback) return prop->mAssignCallback(this, args);
-        }
-
-        return nullptr;
+    const ValueObjectProperty* ValueObject::loopupValueObjectProperty(Environment& env, uint32_t methodNameSymbolId) {
+            this->mEnvPtr = &env; // HACK fest
+            if (const auto* prop = FindUserObjectProperty(mType, methodNameSymbolId)) {
+                return prop;
+            }
+            if (const auto* prop = FindUserObjectProperty(TypeValueObject, methodNameSymbolId)) {
+                return prop;
+            }
+            return nullptr;
     }
     // -------------------------------------------------------------------------
-    // TODO add ObjectProperyCache& cache
+    const AssignCallBack ValueObject::lookupMethodAssignCallBack(Environment& env, uint32_t methodNameSymbolId){
+        const ValueObjectProperty* prop = loopupValueObjectProperty(env,methodNameSymbolId);
+        if (prop) return prop->mAssignCallback;
+        return nullptr;
+    }
+    Value* ValueObject::onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) {
+        auto cb = lookupMethodAssignCallBack(env,methodNameSymbolId);
+        if (cb) {
+            return cb(this,args);
+        }
+        return nullptr;
+    }
+
+    // -------------------------------------------------------------------------
+    bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args
+            , Value& ret,  MethodCache& cache )
+    {
+        if (cache.objectType == mType && cache.methodNameSymbolId == methodNameSymbolId) {
+            if (cache.vop && cache.vop->mCallback) {
+                return cache.vop->mCallback(this, args, ret);
+            }
+            if (cache.sf) {
+                ret = FunctionMap::CallScriptMethod(env,this,cache.sf,args);
+                return true;
+            }
+            return false;
+        }
+
+        cache.methodNameSymbolId = methodNameSymbolId;
+        cache.objectType = mType;
+        cache.sf  = nullptr;
+        cache.vop = nullptr;
+
+        // ----- User defined methods first ----
+        // byteCode call it directly!
+        if (!env.isByteCodeRunning() ) {
+            FunctionMap::ScriptFunction* sf;
+            sf = getScriptMethod(methodNameSymbolId);
+            cache.sf  = sf;
+            if (sf) {
+                ret = FunctionMap::CallScriptMethod(env,this,sf,args);
+                return true;
+            }
+        }
+        // ------ Base methods ----------
+        auto vop = loopupValueObjectProperty(env,methodNameSymbolId);
+        cache.vop = vop;
+        if (vop->mCallback) return vop->mCallback(this, args, ret);
+
+        throw_ValueObjectError(this,ValueObjectError::MethodNotFound, methodNameSymbolId);
+        return false;
+
+    }
+
+
     bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args, Value& ret) {
         this->mEnvPtr = &env; // Trampolin HACK fest
 
@@ -414,15 +506,9 @@ namespace DreiZehn {
             }
         }
         // ------ Base methods ----------
-        // new Trampolin :D
-        if (const auto* prop = FindUserObjectProperty(mType, methodNameSymbolId)) {
-            if (prop->mCallback) return prop->mCallback(this, args, ret);
-        }
-        if (const auto* prop = FindUserObjectProperty(TypeValueObject, methodNameSymbolId)) {
-            if (prop->mCallback) return prop->mCallback(this, args, ret);
-        }
-
-        Tools::errorf("Runtime Error: %s Method %s not found.\n",mObjectTypeName.c_str(), SymbolTable::getName(methodNameSymbolId).c_str());
+        auto vop = loopupValueObjectProperty(env,methodNameSymbolId);
+        if (vop->mCallback) return vop->mCallback(this, args, ret);
+        throw_ValueObjectError(this,ValueObjectError::MethodNotFound, methodNameSymbolId);
         return false;
     }
 
@@ -449,7 +535,6 @@ namespace DreiZehn {
         }
 
 
-        // Tools::errorf("Runtime Error GetField: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
         return false;
     }
     // -------------------------------------------------------------------------
@@ -497,13 +582,7 @@ namespace DreiZehn {
             insertUpdateDynamicField(fieldSymbolId, value);
             return true;
         }
-        Tools::errorf("Runtime Error: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
-
-        // // // // Value* valPtr = onGetFieldPtr(fieldSymbolId);
-        // // // // if (valPtr) {
-        // // // //     *valPtr = value;
-        // // // //     return true;
-        // // // // }
+        throw_ValueObjectError(this,ValueObjectError::FieldNotFound,fieldSymbolId);
         return false;
     }
 
@@ -515,9 +594,14 @@ namespace DreiZehn {
         return true;
     }
     // -------------------------------------------------------------------------
+    static COLD_NOINLINE void throw_CloneNotSupported(ValueObject* obj) {
+        const char* typeName = obj ? obj->mObjectTypeName.c_str() : "Null";
+        Tools::errorf("Object: %s does not support cloning.\n",typeName);
+    }
     bool ValueObject::cloneBase(ValueObject* theClone) {
-        if (! mSupportClone ){
-            Tools::errorf("Cloning call but not set mSupportClone!\n");
+        if (! mSupportClone ) [[unlikely]]{
+            throw_CloneNotSupported(this);
+            // Tools::errorf("Cloning call but not set mSupportClone!\n");
             return false;
         }
         theClone->mClassName = this->mClassName;

@@ -400,7 +400,8 @@ struct LambdaCallExpression : public Expression {
 
 
     // cache maybe later
-    // FunctionMap::ScriptFunction* sfCache = nullptr;
+    S32 cachedLambdaId = -1;
+    FunctionMap::ScriptFunction* sfCache = nullptr;
 
 
     LambdaCallExpression(std::unique_ptr<Expression> callerExpressione, std::vector<std::unique_ptr<Expression>> args)
@@ -442,6 +443,8 @@ struct MethodExpression : public Expression {
     uint32_t mMethodNameSymbolId;
 
     std::vector<std::unique_ptr<Expression>> mArguments;
+
+    MethodCache mCache;
 
     MethodExpression(std::unique_ptr<Expression> varExpr, uint32_t methodNameSymId,
         std::vector<std::unique_ptr<Expression>> args)

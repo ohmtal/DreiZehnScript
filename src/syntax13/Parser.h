@@ -121,6 +121,8 @@ private:
     std::unique_ptr<Expression> parseIdentifier();
     std::unique_ptr<Expression> parsePostFix(std::unique_ptr<Expression> currentExpression); // [] -> .
 
+    std::unique_ptr<Expression> parsePostFixField(std::unique_ptr<Expression> currentExpression);
+    std::unique_ptr<Expression> parsePostFixMethod(std::unique_ptr<Expression> currentExpression);
 
 
     std::istream* mCurrentCodeStream;

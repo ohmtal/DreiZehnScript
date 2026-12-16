@@ -27,6 +27,13 @@
 #define FORCE_NOINLINE
 #endif
 
+#if defined(__GNUC__) || defined(__clang__)
+#define COLD_NOINLINE __attribute__((cold, noinline))
+#elif defined(_MSC_VER)
+#define COLD_NOINLINE __declspec(noinline)
+#else
+#define COLD_NOINLINE
+#endif
 
 namespace DreiZehn {
 

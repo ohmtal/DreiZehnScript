@@ -52,6 +52,7 @@ private:
     size_t mLocalOffset = 0;
     size_t mLocalsSize = 0;
     ValueVector mLocalsRegister;
+    Value* mLocalsPtr;
 
     // -----
     std::unordered_map<uint32_t, size_t> mGlobalsLookUp;
@@ -128,6 +129,7 @@ public:
         #endif
         //TODO ROOT_LOCALS_OFFSET need to change the mLocalsSize
         mLocalOffset = mLocalsSize;
+        mLocalsPtr = &mLocalsRegister[mLocalOffset];
         mLocalVarCount.push_back(varCount);
 
         #ifdef DREIZEHN_DEBUG
@@ -157,6 +159,7 @@ public:
 
         //TEST to remove mLocalsSize before:  mLocalOffset = mLocalsSize - mLocalVarCount.back();
         mLocalOffset -=  mLocalVarCount.back();
+        mLocalsPtr = &mLocalsRegister[mLocalOffset];
         mLocalsFrameId--;
     }
 
@@ -165,7 +168,10 @@ public:
         // Tools::printf("saveLocal [%zu]:%s\n", index, value.toString().c_str() );
             assert ((index + mLocalOffset) < mLocalsSize && "SAVE: LOCALS REGISTER OUT OF BOUNDS");
         #endif
-        mLocalsRegister[(index + mLocalOffset)] = value;
+
+        mLocalsPtr[index] = value;
+
+        // //mLocalsRegister[(index + mLocalOffset)] = value;
     }
 
     inline Value& getLocal(size_t index) {
@@ -174,12 +180,16 @@ public:
             Tools::errorf("LOAD: LOCALS REGISTER OUT OF BOUNDS: [%zu|%zu] => %zu\n", index, mLocalOffset, mLocalsRegister.size());
             // assert(true && "LOAD: LOCALS REGISTER OUT OF BOUNDS");
         }
-        Value& value = mLocalsRegister[(index + mLocalOffset)];
+        // Value& value = mLocalsRegister[(index + mLocalOffset)];
+        Value& value = mLocalsPtr[index];
+
+
         // Tools::printf("LoadLocal [%zu|%zu] SIZE:%zu [P:%p] VALUE:%s\n", index, mLocalOffset,mLocalsRegister.size()
         //        ,(void*)&mLocalsRegister[(index + mLocalOffset)] ,  value.toString().c_str() );
         return value;
         #endif
-        return mLocalsRegister[(index + mLocalOffset)];
+        return mLocalsPtr[index];
+        // return mLocalsRegister[(index + mLocalOffset)];
     }
 
 

@@ -189,9 +189,9 @@ struct Expression : public ASTNode {
     }
 
     // fetch a Ptr to a value instead of a value
-    // // // virtual Value* evaluatePtr(Environment& env) {
-    // // //     return nullptr;
-    // // // }
+    virtual Value* evaluatePtr(Environment& env) {
+        return nullptr;
+    }
 
     // push a pointer to the stack!
 /* FIXME
@@ -292,7 +292,7 @@ struct LocalVariableExpression : public Expression {
 
     bool evaluateAssign(Environment& env, const Value& newValue) override;
 
-    // // // Value* evaluatePtr(Environment& env) override;
+    Value* evaluatePtr(Environment& env) override;
 
 /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
@@ -311,7 +311,7 @@ struct GlobalVariableExpression : public Expression {
 
     bool evaluateAssign(Environment& env, const Value& newValue) override;
 
-    // // // Value* evaluatePtr(Environment& env) override;
+    Value* evaluatePtr(Environment& env) override;
 
     /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
@@ -913,21 +913,21 @@ struct SequenceExpression : public Expression {
 // FastPath
 // -----------------------------------------------------------------------------------------------------
 // less is more!
-inline Value evaluateFastPath(Expression* node, Environment& env) {
-    if (!node) [[unlikely]] return NumberNullValue;
-    return node->evaluate(env);
-    // // switch (node->mNodeType) {
-    // //     case NodeType::LocalVariableExpression: return static_cast<LocalVariableExpression*>(node)->evaluate(env);
-    // //     case NodeType::GlobalVariableExpression: return static_cast<GlobalVariableExpression*>(node)->evaluate(env);
-    // //     case NodeType::LiteralExpression: return static_cast<LiteralExpression*>(node)->evaluate(env);
-    // //     // case NodeType::ObjectFieldExpression: return static_cast<ObjectFieldExpression*>(node)->evaluate(env);
-    // //     // case NodeType::ArrayVariableExpression: return static_cast<ArrayVariableExpression*>(node)->evaluate(env);
-    // //     // case NodeType::CallExpression: return static_cast<CallExpression*>(node)->evaluate(env);
-    // //     // case NodeType::MethodExpression: return static_cast<MethodExpression*>(node)->evaluate(env);
-    // //     default: return node->evaluate(env);
-    // // }
-    // // return NumberNullValue;
-}
+// // inline Value evaluateFastPath(Expression* node, Environment& env) {
+// //     if (!node) [[unlikely]] return NumberNullValue;
+// //     return node->evaluate(env);
+// //     // // switch (node->mNodeType) {
+// //     // //     case NodeType::LocalVariableExpression: return static_cast<LocalVariableExpression*>(node)->evaluate(env);
+// //     // //     case NodeType::GlobalVariableExpression: return static_cast<GlobalVariableExpression*>(node)->evaluate(env);
+// //     // //     case NodeType::LiteralExpression: return static_cast<LiteralExpression*>(node)->evaluate(env);
+// //     // //     // case NodeType::ObjectFieldExpression: return static_cast<ObjectFieldExpression*>(node)->evaluate(env);
+// //     // //     // case NodeType::ArrayVariableExpression: return static_cast<ArrayVariableExpression*>(node)->evaluate(env);
+// //     // //     // case NodeType::CallExpression: return static_cast<CallExpression*>(node)->evaluate(env);
+// //     // //     // case NodeType::MethodExpression: return static_cast<MethodExpression*>(node)->evaluate(env);
+// //     // //     default: return node->evaluate(env);
+// //     // // }
+// //     // // return NumberNullValue;
+// // }
 
 
 } //namespace

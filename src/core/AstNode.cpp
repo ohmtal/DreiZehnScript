@@ -266,9 +266,10 @@ namespace DreiZehn {
         return true;
     }
 
-    // // // Value* LocalVariableExpression::evaluatePtr(Environment& env) {
-    // // //     return &env.getLocal(mVariableRegister);
-    // // // }
+    Value* LocalVariableExpression::evaluatePtr(Environment& env) {
+        return &env.getLocal(mVariableRegister);
+    }
+
     /* FIXME
     bool LocalVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         U32 localSlot = scope.insert(mVariableRegister);
@@ -313,9 +314,9 @@ namespace DreiZehn {
         return true;
     }
 
-    // // // Value* GlobalVariableExpression::evaluatePtr(Environment& env) {
-    // // //     return &env.getGlobal(mVariableRegister);
-    // // // }
+    Value* GlobalVariableExpression::evaluatePtr(Environment& env) {
+        return &env.getGlobal(mVariableRegister);
+    }
     /* FIXME
     bool GlobalVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
 
@@ -980,9 +981,12 @@ namespace DreiZehn {
             return ThrowAstMessage(AstMsg::ERR_LeftOrRightMissing,env,this,0,0);
         }
 
-        Value a = evaluateFastPath(mLeft.get(),env);
-        Value b = evaluateFastPath(mRight.get(),env);
 
+        // Value a =  evaluateFastPath(mLeft.get(),env);
+        // Value b = evaluateFastPath(mRight.get(),env);
+
+        Value a = mLeft->evaluate(env);
+        Value b = mRight->evaluate(env);
 
         // TEST >>>>>>>>>>>>>>>
         switch (mOp) {
@@ -1028,8 +1032,40 @@ namespace DreiZehn {
     // BinaryInlineExpression ++ --
     // -------------------------------------------------------------------------
     Value BinaryInlineExpression::evaluate(Environment& env) {
-        const Value prevVal = mExpr->evaluate(env);
 
+        Value* curPtr =  mExpr->evaluatePtr(env);
+        if (curPtr) {
+            Value prevVal = *curPtr;
+            if (prevVal.isInt()) [[likely]] {
+                S32 val = prevVal.asFastInt();
+                if (mOp == TokenType::PlusPlus) {
+                    val++;
+                } else if (mOp == TokenType::MinusMinus) {
+                    val--;
+                }
+                *curPtr = Value(val);
+                if (mIsUnary) return Value(val);
+                else return prevVal;
+            }
+
+
+            if (prevVal.isDouble()) {
+                double val = prevVal.asFastDouble();
+                if (mOp == TokenType::PlusPlus) {
+                    val += 1.0;
+                } else if (mOp == TokenType::MinusMinus) {
+                    val -= 1.0;
+                }
+                *curPtr = Value(val);
+                if (mIsUnary) return Value(val);
+                else return prevVal;
+            }
+            return ThrowAstMessage(AstMsg::ERR_InvalidIncDecType,env,this,0,0);
+        }
+
+
+
+        const Value prevVal = mExpr->evaluate(env);
         if (prevVal.isInt()) [[likely]] {
             S32 val = prevVal.asFastInt();
             if (mOp == TokenType::PlusPlus) {
@@ -1221,9 +1257,10 @@ namespace DreiZehn {
              return ThrowAstMessage(AstMsg::ERR_LeftOrRightMissing,env,this,0,0);
         }
 
-        Value a = evaluateFastPath( mLeft.get(),env);
-        Value b = evaluateFastPath( mRight.get(),env);
-
+        // Value a = evaluateFastPath( mLeft.get(),env);
+        // Value b = evaluateFastPath( mRight.get(),env);
+        Value a = mLeft->evaluate(env);
+        Value b = mRight->evaluate(env);
 
         switch (mOp) {
             case TokenType::Greater: {
@@ -1272,11 +1309,17 @@ namespace DreiZehn {
     // AssignStatement
     // -------------------------------------------------------------------------
     Value AssignStatement::evaluate(Environment& env) {
+        Value post = this->mRhs->evaluate(env);
+
+        Value* curPtr =  mVarExpr->evaluatePtr(env);
+        if (curPtr) {
+            curPtr->Release();
+            *curPtr = post;
+            curPtr->Assign();
+            return *curPtr;
+        }
 
         const Value pre = mVarExpr->evaluate(env);
-
-
-        Value post = this->mRhs->evaluate(env);
         pre.Release(); post.Assign();
 
         mVarExpr->evaluateAssign(env,post);
@@ -1304,9 +1347,24 @@ namespace DreiZehn {
         if (!mVarExpr) [[unlikely]] {
             return ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
         }
-        const Value curValue = mVarExpr->evaluate(env);
 
         Value rightHand = mRhs->evaluate(env);
+
+        Value* curPtr = mVarExpr->evaluatePtr(env);
+        if (curPtr) {
+            switch (mOp) {
+                case TokenType::AssignPlus:  *curPtr = doFloatMath<TokenType::Plus>(*curPtr, rightHand); break;
+                case TokenType::AssignMinus: *curPtr = doFloatMath<TokenType::Minus>(*curPtr, rightHand); break;
+                case TokenType::AssignMul:   *curPtr = doFloatMath<TokenType::Mul>(*curPtr, rightHand); break;
+                case TokenType::AssignDiv:   *curPtr = doFloatMath<TokenType::Div>(*curPtr, rightHand); break;
+                default:
+                    return NaNValue;
+            }
+            return curPtr;
+        }
+
+
+        const Value curValue = mVarExpr->evaluate(env);
         Value newValue = NaNValue;
 
         switch (mOp) {
@@ -1317,6 +1375,7 @@ namespace DreiZehn {
             default:
                 return NaNValue;
         }
+
         if (mVarExpr->evaluateAssign(env,newValue))
             return newValue;
         else

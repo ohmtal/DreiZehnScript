@@ -153,9 +153,14 @@ start implementing the bytecode again.
         -  throw_MethodCallError(this,methodNameSymbolId);
         - 13.911u 0.009s 0:13.94 99.7%
 
-- [X]ALL Ast messages out of Hot path
-    - 14.338u 0.006s 0:14.36 99.7% !!!lalala - i love it 2 hours wasted and worse !!!!
+- [X] all Ast error/warning messages out of Hot path
+    - 14.338u 0.006s 0:14.36 99.7% !!!lalala - i love it: 2 hours wasted and worse !!!!
     - test_var also raised from 2.0 to 2.2 ! :/
+    
+- [X] added evaluatePtr for locals and globals again ^^ but not faster ? - i get mad    
+    
+- [ ] local is slower because of the  `index + mLocalOffset` i should use a pointer!!
+    `mLocalsP=mLocalsRegister[mLocalOffset]`
     
 - [ ] Field Cache
     - [ ] static

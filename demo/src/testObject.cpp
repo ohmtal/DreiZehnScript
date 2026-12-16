@@ -88,6 +88,14 @@ void RegisterDocuExamples() {
 
 }
 
+DEFINE_FUNCTION(test_array,U32,(U32 offset),(),"") {
+  static U32 arr[10] = {0,11,22,33,44,55,66,77,88,99};
+  if (offset > 9) return U32_MAX;
+  U32* p = &arr[offset];
+  return p[0];
+}
+
+
 //-----------------------------------------------------------------------------
 
 DEFINE_FUNCTION(printnat,void,(),(),"print the list of natives") {

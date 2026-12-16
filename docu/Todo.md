@@ -137,7 +137,7 @@ start implementing the bytecode again.
         - onGetFieldPtr << dedabled
     - [X] methods
 
-- Method Cache
+- [X] Method Cache
     - Assign ValueObjectProperty cache
         - before: 29.591u 0.003s 0:29.62 99.8%    0+0k 0+0io 0pf+0w
         - after:  28.895u 0.006s 0:28.93 99.8%  
@@ -148,31 +148,30 @@ start implementing the bytecode again.
         - 16.285u 0.003s 0:16.30 99.8% 
     - Call Method with cache:
         - 14.555u 0.013s 0:14.59 99.7%
-    - Error out of Method call:
+
+- [X] ValueObjects errors out of Hot path:
         -  throw_MethodCallError(this,methodNameSymbolId);
         - 13.911u 0.009s 0:13.94 99.7%
-    
-- [ ] ObjectProperyCache / ObjectPropertyType
-    - Static,
-    - Dynymic,
-    - Method,
-    - ScriptMethod,
 
-- [ ] Interpreter like in gc i should lock gc and dissable the assign/release madness.    
+- [X]ALL Ast messages out of Hot path
+    - 14.338u 0.006s 0:14.36 99.7% !!!lalala - i love it 2 hours wasted and worse !!!!
+    - test_var also raised from 2.0 to 2.2 ! :/
     
-
-## Upgrade Syntax - ideas:
-
-To do or not to do: Multi line statements without '\' require a statement 
-separator like ';'. It would be also better to encapsulate everything so a 
-look ahead parser can be much more flexible.
+- [ ] Field Cache
+    - [ ] static
+    - [ ] dynamic 
     
-- [ ] Syntax: 
-    - [ ] Function and Method Calls require Paren '(,)'
-    - [~] Method also triggered by `.` + Paren and `->` removed
-        ==> this cause trouble with lambda calls! Every field can be a lamda
-        and .field() is interpreted as lambda call! 
-- ?? do i remove the block parsing ?? - but the missed "end" view is so nice ;)
+- [ ] native struct 
+    - static Clone command -- should be also used for all other types ? 
+        - clone stuff to a function so i can use it in Vector and everywhere . 
+    - static toVector all values pushed into a vector (look at print)
+    - static toString (look at print)
+    - static fromVector ? 
+    
+    
+- Benchmark Tests:
+    
+    
 
 
 ## Port SDL3
@@ -182,6 +181,9 @@ With native types and trampoline in place it should be much easier to "auto" lin
 There are some functions expecting a pointer list - this will be tricky but the 
 basics should be easy. 
 
+## Interpreter
+- [ ] *maybe* Interpreter like in gc: i should lock gc and dissable the assign/release madness.    
+
 ## ByteCode
 
 Should i think about bytecode registers now ? since i disabled all i can 
@@ -190,4 +192,4 @@ methods -- or i need a sync again --
 
     - pro: less bytecodes
     - pro: fast math
-    - contra: sync madness: methods/fields/array
+    - contra: more complicated 

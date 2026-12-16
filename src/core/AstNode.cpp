@@ -43,17 +43,17 @@ namespace DreiZehn {
         WARN_TupleAssignMissing
     };
 
-    static COLD_NOINLINE void dispatchDiagnostic(bool isError, Environment& env, const ASTNode* node, const char* msg) {
-        const char* nodeType = NodeTypeToString(node->mNodeType);
-        U32 line = node->mLineNumber;
-
-        if (isError) {
-            Tools::errorf("Runtime Error %s LINE:[%u]\n\tMessage: %s\n", nodeType, line, msg);
-            env.setFatalError(true);
-        } else {
-            Tools::warnf("Runtime Warning %s LINE:[%u]\n\tMessage: %s\n", nodeType, line, msg);
-        }
-    }
+    // // static COLD_NOINLINE void dispatchDiagnostic(bool isError, Environment& env, const ASTNode* node, const char* msg) {
+    // //     const char* nodeType = NodeTypeToString(node->mNodeType);
+    // //     U32 line = node->mLineNumber;
+    // //
+    // //     if (isError) {
+    // //         Tools::errorf("Runtime Error %s LINE:[%u]\n\tMessage: %s\n", nodeType, line, msg);
+    // //         env.setFatalError(true);
+    // //     } else {
+    // //         Tools::warnf("Runtime Warning %s LINE:[%u]\n\tMessage: %s\n", nodeType, line, msg);
+    // //     }
+    // // }
 
     static COLD_NOINLINE Value ThrowAstMessage(
         AstMsg diag,
@@ -128,7 +128,18 @@ namespace DreiZehn {
                 break;
         }
 
-        dispatchDiagnostic(isError, env, node, buffer);
+
+        const char* nodeType = NodeTypeToString(node->mNodeType);
+        U32 line = node->mLineNumber;
+
+        if (isError) {
+            Tools::errorf("Runtime Error %s LINE:[%u]\n\tMessage: %s\n", nodeType, line, buffer);
+            env.setFatalError(true);
+        } else {
+            Tools::warnf("Runtime Warning %s LINE:[%u]\n\tMessage: %s\n", nodeType, line,buffer);
+        }
+
+        // // dispatchDiagnostic(isError, env, node, buffer);
         return NaNValue;
     }
     // -------------------------------------------------------------------------

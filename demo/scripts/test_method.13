@@ -1,4 +1,4 @@
-print "Dynamic Field Benchmark-Test for DreiZehn Script (0.8)"
+print "Method Assign Benchmark-Test for DreiZehn Script (0.8)"
 import Core
 import Math
 

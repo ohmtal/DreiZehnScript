@@ -51,6 +51,7 @@ private:
     U32 mLocalsFrameId = 0;
     size_t mLocalOffset = 0;
     size_t mLocalsSize = 0;
+
     ValueVector mLocalsRegister;
     Value* mLocalsPtr;
 

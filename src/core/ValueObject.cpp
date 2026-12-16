@@ -27,7 +27,8 @@ namespace DreiZehn {
         CallError,
     };
 
-    static COLD_NOINLINE void throw_ValueObjectError(const ValueObject* obj, ValueObjectError type, U32 symbolId) {
+    // static COLD_NOINLINE void
+    COLD_NOINLINE_STATIC_VOID throw_ValueObjectError(const ValueObject* obj, ValueObjectError type, U32 symbolId) {
         const char* symName = SymbolTable::getName(symbolId).c_str();
         const char* typeName = obj ? obj->mObjectTypeName.c_str() : "Null";
         switch (type){
@@ -115,7 +116,8 @@ namespace DreiZehn {
         assert(valueObjectTypeId < gUserObjectDefintions.size() && "register Object Property failed on unknown valueObjectTypeId");
         gUserObjectDefintions[valueObjectTypeId].addProperty(*this);
     }
-    static COLD_NOINLINE void throw_ParameterError(const ValueObjectProperty* prop) {
+    // static COLD_NOINLINE void
+    COLD_NOINLINE_STATIC_VOID throw_ParameterError(const ValueObjectProperty* prop) {
         Tools::errorf("Method %s parameter error. min:%d max:%d\n%s\n", prop->mName.c_str(),prop->mMinParams, prop->mMaxParams, prop->mHelp.c_str());
 
     }
@@ -289,7 +291,8 @@ namespace DreiZehn {
         return mDynamicFieldValues.size();
     }
 
-    static COLD_NOINLINE void throw_FieldIndexOutOfBounds(ValueObject* obj, size_t index) {
+    // static COLD_NOINLINE void
+    COLD_NOINLINE_STATIC_VOID throw_FieldIndexOutOfBounds(ValueObject* obj, size_t index) {
             Tools::warnf("Array index: %zu out of bounds (%zu).\n", index, obj->mDynamicFieldValues.size());
     }
 
@@ -594,7 +597,8 @@ namespace DreiZehn {
         return true;
     }
     // -------------------------------------------------------------------------
-    static COLD_NOINLINE void throw_CloneNotSupported(ValueObject* obj) {
+    // static COLD_NOINLINE void
+    COLD_NOINLINE_STATIC_VOID throw_CloneNotSupported(ValueObject* obj) {
         const char* typeName = obj ? obj->mObjectTypeName.c_str() : "Null";
         Tools::errorf("Object: %s does not support cloning.\n",typeName);
     }

@@ -159,8 +159,15 @@ start implementing the bytecode again.
     
 - [X] added evaluatePtr for locals and globals again ^^ but not faster ? - i get mad    
     
-- [ ] local is slower because of the  `index + mLocalOffset` i should use a pointer!!
-    `mLocalsP=mLocalsRegister[mLocalOffset]`
+- [X] local is slower than global because of the  `index + mLocalOffset`? i should use a pointer!!
+    - no difference! 
+    
+- [X] removed cold inline 
+    - 14.106u 0.006s 0:14.13 99.7%    0+0k 0+0io 0pf+0w
+    - removed static 
+        - test_method: 13.701u 0.016s 0:13.74 99.7%    0+0k 0+0io 0pf+0w
+        - test_var: 1.813u 0.006s 0:01.82 99.4% << thats good again :)
+    - i guess i dont get methods faster 
     
 - [ ] Field Cache
     - [ ] static

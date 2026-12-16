@@ -27,13 +27,17 @@
 #define FORCE_NOINLINE
 #endif
 
-#if defined(__GNUC__) || defined(__clang__)
-#define COLD_NOINLINE __attribute__((cold, noinline))
-#elif defined(_MSC_VER)
-#define COLD_NOINLINE __declspec(noinline)
-#else
-#define COLD_NOINLINE
-#endif
+// #if defined(__GNUC__) || defined(__clang__)
+// #define COLD_NOINLINE __attribute__((cold, noinline))
+// #elif defined(_MSC_VER)
+// #define COLD_NOINLINE __declspec(noinline)
+// #else
+// #define COLD_NOINLINE
+// #endif
+
+#define COLD_NOINLINE  // WITHOUT ITS FASTER?!
+// #define COLD_NOINLINE_STATIC_VOID static COLD_NOINLINE void
+#define COLD_NOINLINE_STATIC_VOID void
 
 namespace DreiZehn {
 

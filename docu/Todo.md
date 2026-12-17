@@ -193,26 +193,21 @@ start implementing the bytecode again.
     - StarField5(local vectors array access): 6.046u 0.188s 0:06.50 95.6% 
     - StarField6(defined structs): 7.572u 0.208s 0:08.01 97.0%  !!!why??!!
 
-
     
 # new features and fixes (1.0c)
     
-- [ ] native struct 
-    - static Clone command -- should be also used for all other types ? 
-        - clone stuff to a function so i can use it in Vector and everywhere . 
-    - static toVector all values pushed into a vector (look at print)
-    - static toString (look at print)
-    - static fromVector ? 
+- [X] native struct 
+    - [X] [core] static Clone command -- should be also used for all other types ? 
+    - [X] [core] static toVector all values pushed into a vector (look at print)
+    - [X] [struct] static toString (look at print)
+    - nö: static fromVector 
 
-- [ ] deny assign an function
-- [ ] assign an const should post an error and NOT a assign a shadow variable
+- [X] deny assign an call expression
+- [X] assign an const should post an error and NOT a assign a shadow variable
 
-- [ ] "slow" for i = ....
-- [ ] switch / case ; break; end; should be simple some jumps 
-- [ ] will i add a constructor ?! foo = new Bar()  ? or keep the foo = Bar::new()
+- ...
 
-
-## Port SDL3
+## Port SDL3 (1.0d)
 
 When i get the field access fast"er" again it's time to use it ;)
 With native types and trampoline in place it should be much easier to "auto" link SDL3. 
@@ -231,3 +226,21 @@ methods -- or i need a sync again --
     - pro: less bytecodes
     - pro: fast math
     - contra: more complicated 
+
+
+    
+## Maybe
+
+- [ ] "slow" for i = ....
+- [ ] switch / case ; break; end; but elif does the same so really ? 
+- [ ] will i add a constructor ?! foo = new Bar()  ? or keep the foo = Bar::new()
+
+---
+
+- [ ] i need to get rid of the current Block stuff!! parser frame should be able to 
+    handle this. keyword Lambda hackfest!
+- [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
+    - this need the "get rid" of block stuff, since the function definition
+    is saved in functions. So the parameters are not a list of symbols
+    but a list of expressions with also a local variable reserve ...
+    I think this is kick my ass. 

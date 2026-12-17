@@ -63,6 +63,7 @@ public:
 
     static void printAllStats();
     static std::string structToString(uint16_t typeId, const Value& self) ;
+    static ValueVector structToValueVector( const Value& self ) ;
 
     static const char* getTypeName(uint16_t typeId) {
         auto& infos = getTypeInfos();

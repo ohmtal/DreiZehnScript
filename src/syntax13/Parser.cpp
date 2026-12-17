@@ -763,15 +763,27 @@ namespace DreiZehn {
 
 
             if (op.mType == TokenType::Assign) {
-                if (!left) {
+                if (!left || !left.get()) {
                     PrintParseError("Assignment but no Variable Expression!");
                     return nullptr;
                 }
+                if (left->mNodeType == NodeType::ValueExpression) {
+                    PrintParseError("const value can not be assigned.");
+                    return nullptr;
+                }
+
                 auto rhs = parseMath(PRECEDENCE_ASSIGN);
-                if (!rhs) {
+                if (!rhs || !rhs.get()) {
                     PrintParseError("Assignment but no Assign Expression!");
                     return nullptr;
                 }
+
+                if (rhs->mNodeType == NodeType::CallExpression) {
+                    PrintParseError("Call Expression can not be Assigned.");
+                    return nullptr;
+                }
+
+
                 left = std::make_unique<AssignStatement>(
                     std::move(left), std::move(rhs)
                 );

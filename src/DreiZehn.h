@@ -22,6 +22,7 @@ namespace DreiZehn {
 
 
     void RegisterCoreFunctions( Environment& env);
+    void RegisterNativeStructFunctions( Environment& env);
     void RegisterDebugFunctions(Environment& env );
     void RegisterMathFunctions(Environment& env);
     void RegisterStringFunctions(Environment& env );

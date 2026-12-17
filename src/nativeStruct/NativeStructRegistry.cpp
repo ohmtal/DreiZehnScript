@@ -80,6 +80,23 @@ namespace DreiZehn {
         }
     }
 
+    ValueVector NativeStructRegistry::structToValueVector( const Value& self) {
+        uint16_t typeId = self.getNativeStructTypeId();
+        auto& infos = getTypeInfos();
+        const auto& info = infos[typeId];
+        const auto& flat = getFlatCallbacks();
+        ValueVector result;
+        for (const auto& entry : info.fields) {
+            const auto& cb = flat[entry.flatIndex];
+            if (!cb.get) continue;
+            Value fieldVal;
+            if (cb.get(self, cb.offset, fieldVal)) {
+                result.push_back(fieldVal);
+            }
+        }
+        return result;
+    }
+
     std::string NativeStructRegistry::structToString(uint16_t typeId, const Value& self) {
         auto& infos = getTypeInfos();
         if (typeId >= infos.size()) return "<UnknownStruct>";

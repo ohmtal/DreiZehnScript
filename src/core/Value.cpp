@@ -109,14 +109,7 @@ const std::string Value::getTypeName(){
        else return "unknown";
    }
 
-const void Value::print(bool appendLineFeed){
-       if (isInt()) Tools::printf("%d", asInt());
-       else if (isDouble()) Tools::printf("%f", asDouble());
-       else if (isString()) Tools::printf("%s", getStringRef().c_str());
-       else if (isObjectPointer()) {
-           ValueObject* obj = asPointerObject();
-           Tools::printf("%s",  obj->toString().c_str());
-       }
-       if (appendLineFeed) Tools::printf("\n");
-   }
+void Value::print(bool appendLineFeed){
+    Tools::printf("%s%s",toString().c_str(), appendLineFeed ? "\n" : "");
+}
 } // namespace DreiZehn

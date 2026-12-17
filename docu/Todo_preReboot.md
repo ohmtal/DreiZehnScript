@@ -1449,15 +1449,10 @@ struct FunctionTraits<R(*)(Args...) noexcept> : FunctionTraits<R(*)(Args...)> {}
 - [ ] from hex: int::cast "0x37" ==> 7 , note: float::cast works but depends on compiler! 
 
 ## maybe:
-- [ ] i need to get rid of the current Block stuff!! parser frame should be able to 
-    handle this. keyword Lambda hackfest!
-- [ ] dynamic default params: `function foo(a = math::randomf); print a;;foo()`
-        - this need the "get rid" of block stuff, since the function definition
-          is saved in functions. So the parameters are not a list of symbols
-          but a list of expressions with also a local variable reserve ...
-          I think this is kick my ass. 
-- [ ] bytecode global lamdas does not work because of loop the old problem
-- [ ] ByteCode: if you want script function fast again. add the patch system again!
+
+
+- [?] bytecode global lamdas does not work because of loop the old problem
+- [?] ByteCode: if you want script function fast again. add the patch system again!
     i need to path bytecodeAdress and var count if in list. OR add a inline 
     cache << maybe better.
 -  Array: compileAssignment still uses SymbolTable::insert! - not sure how to change

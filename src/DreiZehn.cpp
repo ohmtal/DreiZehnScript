@@ -46,6 +46,7 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
 
 
     ModuleRegistry::Register("Core", RegisterCoreFunctions);
+    ModuleRegistry::Register("NativeStruct", RegisterNativeStructFunctions);
     ModuleRegistry::Register("Math", RegisterMathFunctions);
     ModuleRegistry::Register("String", RegisterStringFunctions);
     //moved to base! ModuleRegistry::Register("Vector", RegisterVectorFunctions);

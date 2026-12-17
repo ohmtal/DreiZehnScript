@@ -14,6 +14,7 @@
 #include "ScriptLoader.h"
 #include "core/GarbageCollection.h"
 #include "Environment.h"
+#include "core/engineApi.h"
 
 
 namespace DreiZehn {
@@ -42,6 +43,28 @@ namespace DreiZehn {
         static bool registered = false; if (registered) return; registered = true;
         using namespace FunctionMap;
 
+
+        RegisterAutoFunction("core::clone", [](Value from)->Value
+        {
+            if (from.isAnyNativeStruct()) {
+                if (!NativeStructRegistry::canClone(from)) return NaNValue;
+                return NativeStructRegistry::clone(from);
+            }
+            if (from.isObjectPointer()) {
+                ValueObject* cloneParent = from.asPointerObject();
+                if (cloneParent->mSupportClone) {
+                    ValueObject* clone = cloneParent->clone();
+                    return Value(clone);
+                }
+                return NaNValue;
+            }
+            return Value(from);
+        },{}, "return a clone a of value or NaN if not supported");
+        // ------
+        RegisterAutoFunction("core::toString", [](Value from)-> std::string
+        {
+            return from.toString();
+        },{}, "return the string representation of the value");
 
         // ---------------------------------------------------------------------
         // CORE

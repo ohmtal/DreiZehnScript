@@ -367,7 +367,7 @@ public:
     // -------------------------------------------------------------------------
     // Tools:
     // -------------------------------------------------------------------------
-    void const print(bool appendLineFeed = false);
+    void print(bool appendLineFeed = false);
     // Debug getType
     std::string const getTypeName();
     static Value handleGenericAdd(const Value& a, const Value& b);

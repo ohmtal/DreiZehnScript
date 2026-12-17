@@ -42,6 +42,8 @@ set(DREIZEHN_SRC
     ${CMAKE_CURRENT_LIST_DIR}/core/BaseObjects.cpp
     ${CMAKE_CURRENT_LIST_DIR}/core/FunctionMap.h
     ${CMAKE_CURRENT_LIST_DIR}/core/FunctionMap.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/core/FunctionCache.h
+    ${CMAKE_CURRENT_LIST_DIR}/core/FunctionCache.cpp
     ${CMAKE_CURRENT_LIST_DIR}/core/GarbageCollection.h
     ${CMAKE_CURRENT_LIST_DIR}/core/GarbageCollection.cpp
 

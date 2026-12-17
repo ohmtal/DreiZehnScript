@@ -11,7 +11,7 @@
 #include <vector>
 #include "core/Token.h"
 #include "core/Value.h"
-
+#include "core/FunctionCache.h"
 
 
 namespace DreiZehn {
@@ -345,10 +345,8 @@ struct ArrayVariableExpression : public Expression {
 struct ObjectFieldExpression : public Expression {
     std::unique_ptr<Expression> mVarExpr; //left variable expression
 
-    // bye bye speed ... REMOVE ME !!!
-    Value* mCachedFieldValue = nullptr;
-    ValueObject* mCachedObject = nullptr;
-
+    // object field cache
+    ObjectFieldCache mFieldCache;
 
     // if evaluatePtr did run before I cache the last variable Expression
     Value mLastVariable = NilValue;
@@ -378,9 +376,7 @@ struct CallExpression : public Expression {
     uint32_t mFuncSymbolId = 0;
     std::vector<std::unique_ptr<Expression>> arguments;
 
-
-    FunctionMap::CallBack* cbCache = nullptr;
-    FunctionMap::ScriptFunction* sfCache = nullptr;
+    FunctionCache mCache;
 
 
     CallExpression(uint32_t funcSymbolID, std::vector<std::unique_ptr<Expression>> args)
@@ -400,9 +396,7 @@ struct LambdaCallExpression : public Expression {
     std::vector<std::unique_ptr<Expression>> arguments;
 
 
-    // cache maybe later
-    S32 cachedLambdaId = -1;
-    FunctionMap::ScriptFunction* sfCache = nullptr;
+    FunctionCache mCache;
 
 
     LambdaCallExpression(std::unique_ptr<Expression> callerExpressione, std::vector<std::unique_ptr<Expression>> args)

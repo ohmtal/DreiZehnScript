@@ -171,12 +171,27 @@ start implementing the bytecode again.
     
 - [X] ValueObjectProperty much taller and saver! using variant
     
-- [ ] Field Cache
-    - [ ] static
-    - [ ] dynamic 
+- [X] Field Cache
+    - [X] static
+    - [X] dynamic 
     
-- Benchmark Tests:
-
+- [X] added Functioncache struct - removed the callfunc/call lamda single variable caches.    
+    
+    
+    
+- Benchmark Tests (dev/null):
+    - test_var:   1.836u 0.003s 0:01.84 99.4% (DreiZehn(0.91c): 1.746u 0.006s 0:01.75 99.4%)
+    - test_global: 1.855u 0.003s 0:01.86 99.4% 
+    - test_field(dynamic): 2.449u 0.009s 0:02.46 99.1% (DreiZehn(0.91c): 2.122u 0.005s 0:02.13 99.5%)
+    - test_array(Vector): 3.004u 0.003s 0:03.01 99.6%
+    - test_struct(float): 5.165u 0.009s 0:05.18 99.6%
+    - test_staticfield(double): 5.452u 0.000s 0:05.45 100.0%
+    - test_method(Vector): 11.056u 0.003s 0:11.06 99.9%
+    - test_fibonacci: 0.758u 0.003s 0:00.76 98.6% (DreiZehn(0.91c): 0.677u 0.007s 0:00.68 98.5%)
+    - StarField2(static fields): 7.519u 0.202s 0:07.93 97.2% :(DreiZehn(0.91c): 6.213u 0.196s 0:06.65 96.2%)
+    - StarField3(native struct): 6.521u 0.205s 0:06.93 96.9% 
+    - StarField5(local vectors array access): 6.046u 0.188s 0:06.50 95.6% 
+    - StarField6(defined structs): 7.572u 0.208s 0:08.01 97.0%  !!!why??!!
 
 
 - [ ] native struct 

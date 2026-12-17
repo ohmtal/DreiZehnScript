@@ -7,35 +7,32 @@ import Math
 import String
 import SDL3
 
-print " StarField VI (like 4 but Struct) @13 startup...."
+print " StarField VI (defined struct) @13 startup...."
 
--- define W 640
--- define H 320
--- define maxW W / 2
--- define minW maxW * -1
--- define maxH H / 2
--- define minH maxH * -1
--- define STAR_COUNT 4200
--- define START_DIV  0.03125
--- define fontScale  1.2
-W = 640
-H = 320
-maxW = W / 2
-minW = maxW * -1
-maxH = H / 2
-minH = maxH * -1
-STAR_COUNT  = 4200
-START_DIV   = 0.03125
-Speed       = 0.2
-fontScale   = 1.2
+define W = 640
+define H = 320
+define maxW = W / 2
+define minW = maxW * -1
+define maxH = H / 2
+define minH = maxH * -1
+define STAR_COUNT  = 4200
+define START_DIV   = 0.03125
+define Speed       = 0.2
+define fontScale   = 1.2
 -- Objects initialize with 0:
+
 Window      = 0
 Renderer    = 0
 Event       = 0
 Points      = 0
 
-Speed       = 0.2
+loops       = 0
 
+doBenchMark = false;
+forEach arg sys::args
+    if arg == "bench"; print "found!";doBenchMark = true; break;;
+end
+if doBenchMark print "*** running benchmark 3000 loops ***";;
 
 if !( SDL_Init SDL_INIT_VIDEO )
     print "Failed to init SDL3"
@@ -64,6 +61,7 @@ fpsSum  = 0.0
 FPS = 0.0
 
 while Running
+    loops++;
     Time_Now = SDL_GetTicks
     Dt = (Time_Now - Time_Last) / 1000.0
     Time_Last = Time_Now
@@ -127,9 +125,13 @@ while Running
 
 
     SDL_RenderPresent Renderer
---         SDL_Delay 16
 
---     if core::breath == false; break; end
+    if doBenchMark
+        SDL_RenderDebugText Renderer 10 30  (str::concat "Loops:" loops)
+        if loops >= 3000; break;;
+    else
+        SDL_Delay 10
+    end
 end
 
 SDL_DestroyWindow Window

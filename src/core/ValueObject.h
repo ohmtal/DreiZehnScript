@@ -19,7 +19,7 @@
 
 namespace DreiZehn{
 class Value;
-namespace FunctionMap{ struct  ScriptFunction; using CallBack = std::function< bool ( ValueSpan, Value& )>; }
+namespace FunctionMap{ struct  ScriptFunction;  using CallBack = std::function< bool ( ValueSpan, Value& )>; }
 
 
 // =============================================================================
@@ -65,18 +65,6 @@ struct ValueObjectProperty {
     uint32_t mHelpId = 0;
 
     std::variant<MethodProperties, FieldProperties> props;
-
-    // uint32_t mMinParams = 0;
-    // uint32_t mMaxParams = 0;
-    // MethodCallBack mCallback = nullptr;
-    // AssignCallBack mAssignCallback = nullptr;
-
-    // uint32_t mMinParams = 0;
-    // uint32_t mMaxParams = 0;
-    // MethodCallBack mCallback = nullptr;
-    // AssignCallBack mAssignCallback = nullptr;
-
-
 
     /// Static
     ValueObjectProperty(){}
@@ -175,18 +163,27 @@ struct MethodCache {
 };
 
 
-struct DynamicFieldCache {
-    ValueObject* obj;
-    Value* fieldPtr = nullptr;              // Dynamic
-
+enum class FieldCacheKind : uint8_t {
+    Empty = 0,
+    NativeProperty,
+    DynamicInstance
 };
+
 struct ObjectFieldCache {
-    uint32_t objectType = 0;
-    uint32_t symId = 0;
+    uint32_t symId      = 0;
+    FieldCacheKind kind = FieldCacheKind::Empty;
+
     union {
-        const ValueObjectProperty* vop = nullptr;
-        const DynamicFieldCache* dynCache;
-    } data;
+        struct {
+            uint32_t objectType;
+            const ValueObjectProperty* vop;
+        } native;
+
+        struct {
+            const ValueObject* obj;
+            Value* fieldPtr;
+        } dynamic;
+    } data{};
 };
 
 // // enum class ObjectPropertyType {
@@ -239,7 +236,7 @@ struct ValueObject {
     // virtual ~ValueObject() = default;
     virtual ~ValueObject();
 
-    void insertUpdateDynamicField(uint32_t fieldSymbolId, const Value& value);
+    Value* insertUpdateDynamicField(uint32_t fieldSymbolId, const Value& value);
     Value* getDynamicFieldPtr(uint32_t fieldSymbolId);
     size_t getDynamicFieldCount();
     Value* getDynamicFieldPtrByIndex(size_t index);
@@ -247,8 +244,13 @@ struct ValueObject {
 
     // 1.0 not longer virtual
     bool onGetField(uint32_t fieldSymbolId, Value& ret);
-    Value* onGetFieldPtr(uint32_t fieldSymbolId, ObjectFieldCache& cache);
     bool onSetField(uint32_t fieldSymbolId, const Value& value);
+
+    // Cached versions:
+    bool onGetField(uint32_t fieldSymbolId, Value& ret, ObjectFieldCache& cache);
+    Value* onGetFieldPtr(uint32_t fieldSymbolId, ObjectFieldCache& cache);
+    bool onSetField(uint32_t fieldSymbolId, const Value& value, ObjectFieldCache& cache);
+
 
     // 1.0 need some more field infos for caching here :
     //  - is it static or dynamic

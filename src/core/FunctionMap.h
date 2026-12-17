@@ -267,6 +267,7 @@ namespace DreiZehn::FunctionMap {
     Value FireScriptEvent(Environment& env, const ScriptEvent& event, ValueVector arguments);
 
 
+
 } //namespace DreiZehn::FunctionMap
 
 

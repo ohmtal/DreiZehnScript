@@ -490,35 +490,37 @@ namespace DreiZehn {
         Value varValue;
         if (mLastVariable == NilValue) {
             if (!mVarExpr ) {
-                (void)ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
-                return false;
+                return ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
             }
             varValue = mVarExpr->evaluate(env);
         } else {
             varValue = mLastVariable;
         }
-        mLastVariable = NilValue;
 
-        if (varValue.isAnyNativeStruct()) return NativeStructField_get(varValue,mFieldSymbolId,mNativeCache);
-
+        if (varValue.isAnyNativeStruct()) {
+            mLastVariable = NilValue;
+            return NativeStructField_get(varValue,mFieldSymbolId,mNativeCache);
+        }
         if (!varValue.isObjectPointer()) {
+            mLastVariable = NilValue;
             return ThrowAstMessage(AstMsg::ERR_ObjectNotFound,env,this,varValue,0);
         }
 
         Value returnValue;
         ValueObject* obj = varValue.asPointerObject();
-        if (obj->onGetField(mFieldSymbolId, returnValue)) {
+        if (obj->onGetField(mFieldSymbolId, returnValue, mFieldCache)) {
             return returnValue;
         }
         return ThrowAstMessage(AstMsg::ERR_FieldNotFound,env,this,varValue,mFieldSymbolId);
     }
     // -------
     bool ObjectFieldExpression::evaluateAssign(Environment& env, const Value& newValue) {
-        if (!mVarExpr ) {
+        if (!mVarExpr ) [[unlikely]]{
             (void)ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
             return false;
         }
-        Value varValue = mVarExpr->evaluate(env);
+        Value varValue = (mLastVariable == NilValue) ? mVarExpr->evaluate(env) : mLastVariable;
+        mLastVariable = NilValue;
 
         if (varValue.isAnyNativeStruct()) {
             return NativeStructField_set(varValue,mFieldSymbolId,newValue,mNativeCache);
@@ -531,7 +533,7 @@ namespace DreiZehn {
 
         ValueObject* obj = varValue.asPointerObject();
 
-        return obj->onSetField(mFieldSymbolId,newValue);
+        return obj->onSetField(mFieldSymbolId,newValue, mFieldCache);
 
     }
     // -------
@@ -552,7 +554,7 @@ namespace DreiZehn {
 
         ValueObject* obj = mLastVariable.asPointerObject();
 
-        // return obj->onSetField(mFieldSymbolId,newValue);
+        return obj->onGetFieldPtr(mFieldSymbolId, mFieldCache);
 
         return nullptr;
     }
@@ -929,29 +931,43 @@ namespace DreiZehn {
 
     // -------------------------------------------------------------------------
     Value CallExpression::evaluate(Environment& env) {
+        switch (mCache.resolve(mFuncSymbolId)) {
+            case FunctionCacheKind::CFunction:
+                return CallFunc(env, mCache.data.cFunc, arguments, mFuncSymbolId);
 
-        if (cbCache) return CallFunc(env,cbCache,arguments,mFuncSymbolId);
-        if (sfCache) {
-            #ifdef DREIZEHN_DEBUG
-            // Tools::printf("CallScriptFunc [CACHED] %s:", SymbolTable::getName(mFuncSymbolId).c_str());
-            #endif
-            return CallScriptFunc(env,sfCache, arguments);
+            case FunctionCacheKind::ScriptFunction:
+                return CallScriptFunc(env, mCache.data.scriptFunc, arguments);
+
+            case FunctionCacheKind::Empty:
+            default:
+                return ThrowAstMessage(AstMsg::ERR_UnknownCommand, env, this, 0, mFuncSymbolId);
         }
-
-        cbCache = FunctionMap::GetCFunction(mFuncSymbolId);
-        if (cbCache) return CallFunc(env,cbCache,arguments,mFuncSymbolId);
-
-        sfCache =  FunctionMap::GetScriptFunction(mFuncSymbolId);
-        if (sfCache) {
-            #ifdef DREIZEHN_DEBUG
-            // Tools::printf("CallScriptFunc %s:", SymbolTable::getName(mFuncSymbolId).c_str());
-            #endif
-            return CallScriptFunc(env,sfCache, arguments);
-        }
-
-        return ThrowAstMessage(AstMsg::ERR_UnknownCommand,env,this,0,mFuncSymbolId);
-
     }
+
+    // // // Value CallExpression::evaluate(Environment& env) {
+    // // //
+    // // //     if (cbCache) return CallFunc(env,cbCache,arguments,mFuncSymbolId);
+    // // //     if (sfCache) {
+    // // //         #ifdef DREIZEHN_DEBUG
+    // // //         // Tools::printf("CallScriptFunc [CACHED] %s:", SymbolTable::getName(mFuncSymbolId).c_str());
+    // // //         #endif
+    // // //         return CallScriptFunc(env,sfCache, arguments);
+    // // //     }
+    // // //
+    // // //     cbCache = FunctionMap::GetCFunction(mFuncSymbolId);
+    // // //     if (cbCache) return CallFunc(env,cbCache,arguments,mFuncSymbolId);
+    // // //
+    // // //     sfCache =  FunctionMap::GetScriptFunction(mFuncSymbolId);
+    // // //     if (sfCache) {
+    // // //         #ifdef DREIZEHN_DEBUG
+    // // //         // Tools::printf("CallScriptFunc %s:", SymbolTable::getName(mFuncSymbolId).c_str());
+    // // //         #endif
+    // // //         return CallScriptFunc(env,sfCache, arguments);
+    // // //     }
+    // // //
+    // // //     return ThrowAstMessage(AstMsg::ERR_UnknownCommand,env,this,0,mFuncSymbolId);
+    // // //
+    // // // }
     /* FIXME
     bool CallExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) {
 
@@ -2381,30 +2397,54 @@ namespace DreiZehn {
     // --------------------------------------------------------------------------------------------------
     // LambdaCallExpression
     // --------------------------------------------------------------------------------------------------
-    Value LambdaCallExpression::evaluate(Environment& env)  {
-        if (!mCallerExpression) [[unlikely]]{
-            return ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
+    Value LambdaCallExpression::evaluate(Environment& env) {
+        if (!mCallerExpression) [[unlikely]] {
+            return ThrowAstMessage(AstMsg::ERR_InvalidExpr, env, this, 0, 0);
         }
+
         Value caller = mCallerExpression->evaluate(env);
         if (!caller.isFunctionId()) [[unlikely]] {
-            return ThrowAstMessage(AstMsg::ERR_LambaNotAFunction,env,this,caller,0);
-        }
-        U32  funcSymid = caller.asFunctionId();
-
-        if (funcSymid == cachedLambdaId && sfCache) {
-             return CallScriptFunc(env,sfCache, arguments);
+            return ThrowAstMessage(AstMsg::ERR_LambaNotAFunction, env, this, caller, 0);
         }
 
+        U32 funcSymId = caller.asFunctionId();
+        switch (mCache.resolve(funcSymId)) {
+            case FunctionCacheKind::CFunction:
+                return CallFunc(env, mCache.data.cFunc, arguments, funcSymId);
 
-        FunctionMap::ScriptFunction* sf =  FunctionMap::GetScriptFunction(funcSymid);
-        if (sf) {
-            cachedLambdaId = funcSymid;
-            sfCache = sf;
-            return CallScriptFunc(env,sf, arguments);
+            case FunctionCacheKind::ScriptFunction:
+                return CallScriptFunc(env, mCache.data.scriptFunc, arguments);
+
+            case FunctionCacheKind::Empty:
+            default:
+                return ThrowAstMessage(AstMsg::ERR_UnknownCommand, env, this, 0, funcSymId);
         }
-        return ThrowAstMessage(AstMsg::ERR_UnknownCommand,env,this,0,funcSymid);
+    }
 
-    };
+    // // Value LambdaCallExpression::evaluate(Environment& env)  {
+    // //     if (!mCallerExpression) [[unlikely]]{
+    // //         return ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
+    // //     }
+    // //     Value caller = mCallerExpression->evaluate(env);
+    // //     if (!caller.isFunctionId()) [[unlikely]] {
+    // //         return ThrowAstMessage(AstMsg::ERR_LambaNotAFunction,env,this,caller,0);
+    // //     }
+    // //     U32  funcSymid = caller.asFunctionId();
+    // //
+    // //     if (funcSymid == cachedLambdaId && sfCache) {
+    // //          return CallScriptFunc(env,sfCache, arguments);
+    // //     }
+    // //
+    // //
+    // //     FunctionMap::ScriptFunction* sf =  FunctionMap::GetScriptFunction(funcSymid);
+    // //     if (sf) {
+    // //         cachedLambdaId = funcSymid;
+    // //         sfCache = sf;
+    // //         return CallScriptFunc(env,sf, arguments);
+    // //     }
+    // //     return ThrowAstMessage(AstMsg::ERR_UnknownCommand,env,this,0,funcSymid);
+    // //
+    // // };
     // ------------------------
     /* FIXME
     bool LambdaCallExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType)  {

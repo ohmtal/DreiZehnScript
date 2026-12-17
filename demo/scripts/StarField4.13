@@ -36,7 +36,11 @@ Points      = 0
 
 Speed       = 0.2
 
-
+doBenchMark = false;
+forEach arg sys::args
+    if arg == "bench"; print "found!";doBenchMark = true; break;;
+    end
+    if doBenchMark print "*** running benchmark 3000 loops ***";;
 
 
 if !( SDL_Init SDL_INIT_VIDEO )

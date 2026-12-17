@@ -280,17 +280,23 @@ namespace DreiZehn {
 
     }
     // -------------------------------------------------------------------------
-    void ValueObject::insertUpdateDynamicField(uint32_t fieldSymbolId, const Value& value) {
+    Value* ValueObject::insertUpdateDynamicField(uint32_t fieldSymbolId, const Value& value) {
         auto it = mDynmaicFieldIndex.find(fieldSymbolId);
         if (it == mDynmaicFieldIndex.end()) {
-            mDynamicFieldValues.push_back(std::make_unique<Value>( value )) ;
-            mDynmaicFieldIndex[fieldSymbolId] = mDynamicFieldValues.size() - 1;
-
+            auto ptr = std::make_unique<Value>(value);
+            Value* rawPtr = ptr.get();
+            mDynamicFieldValues.push_back(std::move(ptr));
+            mDynmaicFieldIndex.emplace(fieldSymbolId, mDynamicFieldValues.size() - 1);
+            return rawPtr;
         } else {
-            size_t index = it->second;
-            mDynamicFieldValues[index] = std::make_unique<Value>(value);
+            Value* rawPtr = mDynamicFieldValues[it->second].get();
+            *rawPtr = value;
+            return rawPtr;
         }
     }
+
+
+
     Value* ValueObject::getDynamicFieldPtr(uint32_t fieldSymbolId) {
         auto it = mDynmaicFieldIndex.find(fieldSymbolId);
         if (it == mDynmaicFieldIndex.end()) return nullptr;
@@ -453,7 +459,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // for methods!
     const ValueObjectProperty* ValueObject::loopupValueObjectProperty(Environment& env, uint32_t symId) {
-            this->mEnvPtr = &env; // HACK fest
+            this->mEnvPtr = &env; // setup env
             return loopupValueObjectProperty(symId);
     }
     // -------------------------------------------------------------------------
@@ -482,6 +488,7 @@ namespace DreiZehn {
         if (cache.objectType == mType && cache.methodNameSymbolId == methodNameSymbolId) {
             if (cache.vop) {
                 if (const auto* method = cache.vop->asMethod(); method && method->mCallback) {
+                    this->mEnvPtr = &env;
                     return method->mCallback(this, args, ret);
                 }
             }
@@ -593,15 +600,14 @@ namespace DreiZehn {
             }
         }
 
-         if (mDisableDynamicFieldReadWrite) [[unlikely]] return false;
+        if (mDisableDynamicFieldReadWrite) [[unlikely]] return false;
         Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
         if (valPtr) {
             ret = *valPtr;
             return true;
         }
         else if (mAutoCreateDynamicFields ) {
-            insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
-            ret = NumberNullValue;
+            ret = *insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
             return  true;
         }
 
@@ -609,44 +615,6 @@ namespace DreiZehn {
         return false;
     }
     // -------------------------------------------------------------------------
-    Value* ValueObject::onGetFieldPtr(uint32_t fieldSymbolId , ObjectFieldCache& cache) {
-        return nullptr; //TODO !!
-        //FIXME still defining cache:
-        // if (cache.objectType == mType && cache.symId == fieldSymbolId ) {
-        //     if (cache.vop) return nullptr; // cant return pointer of vop
-        // } else {
-        //
-        //     cache.objectType = mType;
-        //     cache.symId = mType;
-        //     cache.fieldPtr = nullptr;
-        //     cache.vop = loopupValueObjectProperty(fieldSymbolId);
-        //     if (cache.vop) return nullptr; // cant return pointer of vop
-        // }
-        //
-        // new Trampolin :D
-        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
-            auto fieldProp = prop->asField();
-            if (fieldProp && fieldProp->mGetFieldPtrCallback) {
-                return fieldProp->mGetFieldPtrCallback(this);
-            }
-        }
-
-         if (mDisableDynamicFieldReadWrite) [[unlikely]] return nullptr;
-        Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
-        if (valPtr) {
-            return valPtr;
-        }
-        else if (mAutoCreateDynamicFields ) {
-            insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
-            return  getDynamicFieldPtr(fieldSymbolId);
-        }
-        Tools::errorf("Runtime Error: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
-
-        return nullptr;
-
-    }
-    // -------------------------------------------------------------------------
-    // TODO add ObjectProperyCache& cache
     bool ValueObject::onSetField(uint32_t fieldSymbolId, const Value& value) {
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
@@ -657,25 +625,158 @@ namespace DreiZehn {
         }
 
         if (mDisableDynamicFieldReadWrite) [[unlikely]] return false;
-        // 0.93 only Dynamic fields not onGetFieldPtr!!!!
         Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
         if (valPtr) {
             *valPtr = value;
             return true;
         }
         else if (mAutoCreateDynamicFields ) {
-            insertUpdateDynamicField(fieldSymbolId, value);
+            (void)insertUpdateDynamicField(fieldSymbolId, value);
             return true;
         }
         throw_ValueObjectError(this,ValueObjectError::FieldNotFound,fieldSymbolId);
         return false;
     }
 
+    // -------------------------------------------------------------------------
+    // Cached Versions:
+    // -------------------------------------------------------------------------
+    bool ValueObject::onGetField(uint32_t fieldSymbolId, Value& ret, ObjectFieldCache& cache) {
+        if (cache.kind == FieldCacheKind::DynamicInstance && cache.data.dynamic.obj == this) {
+            ret = *cache.data.dynamic.fieldPtr;
+            return true;
+        }
+
+        if (cache.kind == FieldCacheKind::NativeProperty && cache.data.native.objectType == mType) {
+            if (const auto* fieldProp = cache.data.native.vop->asField(); fieldProp && fieldProp->mGetFieldCallback) {
+                return fieldProp->mGetFieldCallback(this, ret);
+            }
+            return false;
+        }
+
+        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
+            cache.kind = FieldCacheKind::NativeProperty;
+            cache.data.native.objectType = mType;
+            cache.data.native.vop = prop;
+
+            if (const auto* fieldProp = prop->asField(); fieldProp && fieldProp->mGetFieldCallback) {
+                return fieldProp->mGetFieldCallback(this, ret);
+            }
+            return false;
+        }
+
+        if (mDisableDynamicFieldReadWrite) [[unlikely]] return false;
+
+        Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
+        if (!valPtr && mAutoCreateDynamicFields) {
+            valPtr = insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
+        }
+
+        if (valPtr) {
+            cache.kind = FieldCacheKind::DynamicInstance;
+            cache.data.dynamic.obj = this;
+            cache.data.dynamic.fieldPtr = valPtr;
+            ret = *valPtr;
+            return true;
+        }
+
+        return false;
+    }
+
+    // -------------------------------------------------------------------------
+    Value* ValueObject::onGetFieldPtr( uint32_t fieldSymbolId,
+                                      ObjectFieldCache& cache)
+    {
+        if (cache.kind == FieldCacheKind::DynamicInstance && cache.data.dynamic.obj == this) {
+            return cache.data.dynamic.fieldPtr;
+        }
+
+        if (cache.kind == FieldCacheKind::NativeProperty && cache.data.native.objectType == mType) {
+            if (const auto* field = cache.data.native.vop->asField(); field && field->mGetFieldPtrCallback) {
+                return field->mGetFieldPtrCallback(this);
+            }
+            return nullptr;
+        }
+
+        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
+            cache.kind = FieldCacheKind::NativeProperty;
+            cache.data.native.objectType = mType;
+            cache.data.native.vop = prop;
+
+            if (const auto* field = prop->asField(); field && field->mGetFieldPtrCallback) {
+                return field->mGetFieldPtrCallback(this);
+            }
+            return nullptr;
+        }
+
+        if (mDisableDynamicFieldReadWrite) [[unlikely]] return nullptr;
+
+        Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
+        if (!valPtr && mAutoCreateDynamicFields) {
+            valPtr = insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
+        }
+
+        if (valPtr) {
+            cache.kind = FieldCacheKind::DynamicInstance;
+            cache.data.dynamic.obj = this;
+            cache.data.dynamic.fieldPtr = valPtr;
+            return valPtr;
+        }
+
+        return nullptr;
+    }
+    // -------------------------------------------------------------------------
+    bool ValueObject::onSetField(uint32_t fieldSymbolId, const Value& value, ObjectFieldCache& cache) {
+        if (cache.kind == FieldCacheKind::DynamicInstance && cache.data.dynamic.obj == this) {
+            *cache.data.dynamic.fieldPtr = value;
+            return true;
+        }
+
+        if (cache.kind == FieldCacheKind::NativeProperty && cache.data.native.objectType == mType) {
+            if (const auto* fieldProp = cache.data.native.vop->asField(); fieldProp && fieldProp->mSetFieldCallback) {
+                return fieldProp->mSetFieldCallback(this, value);
+            }
+            return false;
+        }
+
+        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
+            cache.kind = FieldCacheKind::NativeProperty;
+            cache.data.native.objectType = mType;
+            cache.data.native.vop = prop;
+
+            if (const auto* fieldProp = prop->asField(); fieldProp && fieldProp->mSetFieldCallback) {
+                return fieldProp->mSetFieldCallback(this, value);
+            }
+            return false;
+        }
+
+        if (mDisableDynamicFieldReadWrite) [[unlikely]] return false;
+
+        Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
+        if (valPtr) {
+            *valPtr = value;
+        } else if (mAutoCreateDynamicFields) {
+            valPtr = insertUpdateDynamicField(fieldSymbolId, value);
+        } else {
+            throw_ValueObjectError(this, ValueObjectError::FieldNotFound, fieldSymbolId);
+            return false;
+        }
+
+        cache.kind = FieldCacheKind::DynamicInstance;
+        cache.data.dynamic.obj = this;
+        cache.data.dynamic.fieldPtr = valPtr;
+        return true;
+    }
+
+    // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------
+
+
     bool  ValueObject::addDynamicField(const std::string & fieldName, const Value& value) {
         // FIXME Syntax13
         if (mValidateFieldName &&  !Syntax13::isValidVariableName(fieldName)) return false;
         uint32_t id = SymbolTable::insert(fieldName);
-        insertUpdateDynamicField(id, value);
+        (void)insertUpdateDynamicField(id, value);
         return true;
     }
     // -------------------------------------------------------------------------

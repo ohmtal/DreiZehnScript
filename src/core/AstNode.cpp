@@ -43,18 +43,6 @@ namespace DreiZehn {
         WARN_TupleAssignMissing
     };
 
-    // // static COLD_NOINLINE void dispatchDiagnostic(bool isError, Environment& env, const ASTNode* node, const char* msg) {
-    // //     const char* nodeType = NodeTypeToString(node->mNodeType);
-    // //     U32 line = node->mLineNumber;
-    // //
-    // //     if (isError) {
-    // //         Tools::errorf("Runtime Error %s LINE:[%u]\n\tMessage: %s\n", nodeType, line, msg);
-    // //         env.setFatalError(true);
-    // //     } else {
-    // //         Tools::warnf("Runtime Warning %s LINE:[%u]\n\tMessage: %s\n", nodeType, line, msg);
-    // //     }
-    // // }
-
     static COLD_NOINLINE Value ThrowAstMessage(
         AstMsg diag,
         Environment& env,
@@ -139,7 +127,6 @@ namespace DreiZehn {
             Tools::warnf("Runtime Warning %s LINE:[%u]\n\tMessage: %s\n", nodeType, line,buffer);
         }
 
-        // // dispatchDiagnostic(isError, env, node, buffer);
         return NaNValue;
     }
     // -------------------------------------------------------------------------
@@ -156,21 +143,6 @@ namespace DreiZehn {
     //     );
     //      env.setFatalError(true);
     // }
-
-    // // // // OBSOLETE
-    // // // void PrintAstRuntimeError(Environment& env, const ASTNode* node,  const std::string& p1,
-    // // //                    const std::string& p2 = "", const std::string& p3 = ""){
-    // // //
-    // // //     if (!node) return;
-    // // //     Tools::errorf("Runtime Error %s LINE:[%u]\n\tMessage: %s %s %s\n"
-    // // //         , NodeTypeToString(node->mNodeType)
-    // // //         , node->mLineNumber
-    // // //         , p1.c_str()
-    // // //         , p2.c_str()
-    // // //         , p3.c_str()
-    // // //     );
-    // // //     env.setFatalError(true);
-    // // // }
 
     // -------------------------------------------------------------------------
 
@@ -412,6 +384,28 @@ namespace DreiZehn {
         return false;
     }
     // ----------------
+    Value* ArrayVariableExpression::evaluatePtr(Environment& env) {
+        if (!mVarExpr || !mIndexExpr ) {
+            (void)ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
+            return nullptr;
+        }
+        Value varValue = mVarExpr->evaluate(env);
+        if (!varValue.isObjectPointer() ) {
+            return nullptr;
+        }
+
+        Value indexValue = mIndexExpr->evaluate(env);
+        if (indexValue.isNumber()) {
+            return varValue.asPointerObject()->onGetArrayIndexPtr((size_t)indexValue.getUInt());
+        } else if (indexValue.isString()) {
+            //FIXME SymbolTable
+            return varValue.asPointerObject()->onGetArrayByStringSymId(SymbolTable::insert(indexValue.getStringRef()));
+        }
+        // only works on objects which support onGetArrayIndexPtr
+        return nullptr;
+    }
+
+    // ----------------
     /* FIXME
     bool ArrayVariableExpression::compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType){
         if (!mVarExpr || !mIndexExpr ) {
@@ -492,14 +486,18 @@ namespace DreiZehn {
     // ObjectFieldExpression
     // -------------------------------------------------------------------------
     Value ObjectFieldExpression::evaluate(Environment& env) {
-
-
-        Value returnValue = NaNValue;
-        if (!mVarExpr) {
-            return ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
+        // if evaluatePtr failed i set at least the expression variable:
+        Value varValue;
+        if (mLastVariable == NilValue) {
+            if (!mVarExpr ) {
+                (void)ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
+                return false;
+            }
+            varValue = mVarExpr->evaluate(env);
+        } else {
+            varValue = mLastVariable;
         }
-        Value varValue = mVarExpr->evaluate(env);
-
+        mLastVariable = NilValue;
 
         if (varValue.isAnyNativeStruct()) return NativeStructField_get(varValue,mFieldSymbolId,mNativeCache);
 
@@ -507,7 +505,7 @@ namespace DreiZehn {
             return ThrowAstMessage(AstMsg::ERR_ObjectNotFound,env,this,varValue,0);
         }
 
-
+        Value returnValue;
         ValueObject* obj = varValue.asPointerObject();
         if (obj->onGetField(mFieldSymbolId, returnValue)) {
             return returnValue;
@@ -535,6 +533,28 @@ namespace DreiZehn {
 
         return obj->onSetField(mFieldSymbolId,newValue);
 
+    }
+    // -------
+    Value* ObjectFieldExpression::evaluatePtr(Environment& env) {
+        if (!mVarExpr ) {
+            (void)ThrowAstMessage(AstMsg::ERR_InvalidExpr,env,this,0,0);
+            return nullptr;
+        }
+        mLastVariable  = mVarExpr->evaluate(env);
+        if (mLastVariable.isAnyNativeStruct()) return nullptr;
+
+
+        if (!mLastVariable.isObjectPointer()) {
+            (void)ThrowAstMessage(AstMsg::ERR_ObjectNotFound,env,this,mLastVariable,0);
+            mLastVariable = NilValue;
+            return nullptr;
+        }
+
+        ValueObject* obj = mLastVariable.asPointerObject();
+
+        // return obj->onSetField(mFieldSymbolId,newValue);
+
+        return nullptr;
     }
     // -------
     /* FIXME
@@ -656,23 +676,43 @@ namespace DreiZehn {
             if (argExpr) evaluatedArgs.push_back(argExpr->evaluate(env));
         }
 
-        AssignCallBack cb;
-        if (mCache.objectType == obj->mType && mCache.vop ) {
-            cb = mCache.vop->mAssignCallback;
-        } else {
+
+        // ------
+        if (mCache.objectType != obj->mType || !mCache.vop) {
             mCache.methodNameSymbolId = mMethodNameSymbolId;
             mCache.objectType = obj->mType;
             mCache.vop = obj->loopupValueObjectProperty(env, mMethodNameSymbolId);
-            cb = mCache.vop->mAssignCallback;
         }
-        if (!cb) return false;
 
-        Value* valPtr = cb(obj,evaluatedArgs);
+        const auto* method = mCache.vop ? mCache.vop->asMethod() : nullptr;
+        if (!method || !method->mAssignCallback) return false;
+
+        Value* valPtr = method->mAssignCallback(obj,evaluatedArgs);
+
         if (valPtr) {
             *valPtr = newValue;
             return true;
         }
         return false;
+    }
+    // ---------------------
+    Value* MethodExpression::evaluatePtr(Environment& env) {
+        Value objectPointer = mVarExpr->evaluate(env);
+        if (!objectPointer.isObjectPointer()) {
+            (void)ThrowAstMessage(AstMsg::ERR_ObjectNotFound,env,this,objectPointer,0);
+            return nullptr;
+        }
+        ValueObject* obj = objectPointer.asPointerObject();
+        if (!obj) {
+             (void)ThrowAstMessage(AstMsg::ERR_InvalidObject,env,this,objectPointer,0);
+            return nullptr;
+        }
+        ValueVector evaluatedArgs;
+        for (auto& argExpr : mArguments) {
+            if (argExpr) evaluatedArgs.push_back(argExpr->evaluate(env));
+        }
+
+        return obj->onMethodCallGetAssignPtr(env,mMethodNameSymbolId, evaluatedArgs);
     }
     // ---------------------
     /* FIXME

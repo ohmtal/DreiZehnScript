@@ -66,32 +66,8 @@ namespace DreiZehn {
         inline size_t onGetArraySize() override;
         inline Value* onGetArrayIndexPtr(size_t arrayIndex) override;
         // -------------------------------------------------------------------------
-        // // Value* onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) override;
-        // // // bool onMethodCall(Environment& env, uint32_t methodId,  ValueSpan args, Value& ret) override;
-        // // // bool onFillMethod(Environment& env, ValueSpan args, Value& ret);
-
-
 
     private:
-        // inline static ValueObjectProperty mPushProp;
-        // inline static ValueObjectProperty mPopProp;
-        // inline static ValueObjectProperty mShiftProp;
-        // inline static ValueObjectProperty mSizeProp;
-        // inline static ValueObjectProperty mGetProp;
-        // inline static ValueObjectProperty mAtProp;
-        // inline static ValueObjectProperty mSetProp;
-        // inline static ValueObjectProperty mBackProp;
-        // inline static ValueObjectProperty mFrontProp;
-        // inline static ValueObjectProperty mAppendProp;
-        // inline static ValueObjectProperty mClearProp;
-        // inline static ValueObjectProperty mFillProp;
-        // Lambda methods:
-        inline static ValueObjectProperty mMapProp;
-        inline static ValueObjectProperty mFilterProp;
-        inline static ValueObjectProperty mReduceProp;
-        inline static ValueObjectProperty mFindProp;
-        inline static ValueObjectProperty mSomeProp;
-        inline static ValueObjectProperty mEveryProp;
 
         template<typename Callback>
         void iterateWithLambda( Environment& env, FunctionMap::ScriptFunction* sf

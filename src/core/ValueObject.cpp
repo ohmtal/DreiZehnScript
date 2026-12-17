@@ -118,26 +118,37 @@ namespace DreiZehn {
     }
     // static COLD_NOINLINE void
     COLD_NOINLINE_STATIC_VOID throw_ParameterError(const ValueObjectProperty* prop) {
-        Tools::errorf("Method %s parameter error. min:%d max:%d\n%s\n", prop->mName.c_str(),prop->mMinParams, prop->mMaxParams, prop->mHelp.c_str());
+        auto methodProp = prop->asMethod();if (!methodProp) return ;
+        Tools::errorf("Method %s parameter error. min:%d max:%d\n%s\n", prop->getName().c_str()
+            ,methodProp->mMinParams, methodProp->mMaxParams, prop->getHelp().c_str());
 
     }
 
     bool ValueObjectProperty::ValidateArgs( ValueSpan args) {
-        if (args.size() < mMinParams || args.size() > mMaxParams) [[unlikely]] {
-            // Tools::errorf("Method %s parameter error. min:%d max:%d\n%s\n", mName.c_str(),mMinParams, mMaxParams, mHelp.c_str());
+        auto methodProp = asMethod(); if (!methodProp) return false;
+        if (args.size() < methodProp->mMinParams || args.size() > methodProp->mMaxParams) [[unlikely]] {
             throw_ParameterError(this);
             return false;
         }
         return true;
     }
-
+    // -------------------------------------------------------------------------
+    const std::string& ValueObjectProperty::getName() const {
+        return SymbolTable::getName(mSymbolId);
+    }
+    const std::string& ValueObjectProperty::getHelp() const {
+        return StringTable::get(mHelpId);
+    }
+    // -------------------------------------------------------------------------
     int ValueObjectProperty::callMethod(ValueObject* object,
                         uint32_t symbolId, ValueSpan args, Value& ret) {
         if (this->mSymbolId != symbolId) return 0;
         if ( !ValidateArgs(args) ) return -1;
 
-        if (this->mCallback == 0 ) return -2;
-        bool success = (mCallback)(object, args, ret);
+        auto methodProp = asMethod(); if (!methodProp) return -3;
+
+        if (!methodProp->mCallback ) return -2;
+        bool success = (methodProp->mCallback)(object, args, ret);
         if (!success) [[unlikely]] {
             throw_ValueObjectError(object,ValueObjectError::CallError,symbolId);
             return -3;
@@ -372,21 +383,22 @@ namespace DreiZehn {
         if (mType > 0 && mType < gUserObjectDefintions.size() && gUserObjectDefintions[mType].mProperties.size() > 0) {
             Tools::printf(" ----- %s Class Methods and Fields ----- \n", gUserObjectDefintions[mType].mName.c_str());
             for (int i = 0; i < gUserObjectDefintions[mType].mProperties.size(); i++) {
-                bool isMethod = gUserObjectDefintions[mType].mProperties[i].mIsMethod;
+                // auto methodProp = gUserObjectDefintions[mType].mProperties[i].asMethod();
+                bool isMethod = gUserObjectDefintions[mType].mProperties[i].isMethod();
                 if (isMethod) {
                     Tools::printf(" %s%s  :: %s\n",
                                   "->",
-                                  gUserObjectDefintions[mType].mProperties[i].mName.c_str(),
-                                  gUserObjectDefintions[mType].mProperties[i].mHelp.c_str()
+                                  gUserObjectDefintions[mType].mProperties[i].getName().c_str(),
+                                  gUserObjectDefintions[mType].mProperties[i].getHelp().c_str()
 
                     );
                 } else {
                     Value val = NumberNullValue;
-                    onGetField(SymbolTable::insert(gUserObjectDefintions[mType].mProperties[i].mName), val);
+                    onGetField(gUserObjectDefintions[mType].mProperties[i].mSymbolId, val);
                     Tools::printf(" %s%s  :: %s  =  %s\n",
                                   ".",
-                                  gUserObjectDefintions[mType].mProperties[i].mName.c_str(),
-                                  gUserObjectDefintions[mType].mProperties[i].mHelp.c_str(),
+                                  gUserObjectDefintions[mType].mProperties[i].getName().c_str(),
+                                  gUserObjectDefintions[mType].mProperties[i].getHelp().c_str(),
                                   val.toString().c_str()
                     );
                 }
@@ -429,20 +441,28 @@ namespace DreiZehn {
         }
     }
     // -------------------------------------------------------------------------
-    const ValueObjectProperty* ValueObject::loopupValueObjectProperty(Environment& env, uint32_t methodNameSymbolId) {
-            this->mEnvPtr = &env; // HACK fest
-            if (const auto* prop = FindUserObjectProperty(mType, methodNameSymbolId)) {
-                return prop;
-            }
-            if (const auto* prop = FindUserObjectProperty(TypeValueObject, methodNameSymbolId)) {
-                return prop;
-            }
-            return nullptr;
+    const ValueObjectProperty* ValueObject::loopupValueObjectProperty(uint32_t symId) {
+        if (const auto* prop = FindUserObjectProperty(mType, symId)) {
+            return prop;
+        }
+        if (const auto* prop = FindUserObjectProperty(TypeValueObject, symId)) {
+            return prop;
+        }
+        return nullptr;
     }
     // -------------------------------------------------------------------------
-    const AssignCallBack ValueObject::lookupMethodAssignCallBack(Environment& env, uint32_t methodNameSymbolId){
-        const ValueObjectProperty* prop = loopupValueObjectProperty(env,methodNameSymbolId);
-        if (prop) return prop->mAssignCallback;
+    // for methods!
+    const ValueObjectProperty* ValueObject::loopupValueObjectProperty(Environment& env, uint32_t symId) {
+            this->mEnvPtr = &env; // HACK fest
+            return loopupValueObjectProperty(symId);
+    }
+    // -------------------------------------------------------------------------
+    const AssignCallBack ValueObject::lookupMethodAssignCallBack(Environment& env, uint32_t symId){
+        const ValueObjectProperty* prop = loopupValueObjectProperty(env,symId);
+        if (prop) {
+            auto methodProp = prop->asMethod(); if (!methodProp) return nullptr;
+            return methodProp->mAssignCallback;
+        }
         return nullptr;
     }
     Value* ValueObject::onMethodCallGetAssignPtr(Environment& env,uint32_t methodNameSymbolId,  ValueSpan args) {
@@ -454,15 +474,19 @@ namespace DreiZehn {
     }
 
     // -------------------------------------------------------------------------
-    bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args
-            , Value& ret,  MethodCache& cache )
+    // Cached on onMethodCall
+    // -------------------------------------------------------------------------
+    bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId, ValueSpan args,
+                                   Value& ret, MethodCache& cache)
     {
         if (cache.objectType == mType && cache.methodNameSymbolId == methodNameSymbolId) {
-            if (cache.vop && cache.vop->mCallback) {
-                return cache.vop->mCallback(this, args, ret);
+            if (cache.vop) {
+                if (const auto* method = cache.vop->asMethod(); method && method->mCallback) {
+                    return method->mCallback(this, args, ret);
+                }
             }
             if (cache.sf) {
-                ret = FunctionMap::CallScriptMethod(env,this,cache.sf,args);
+                ret = FunctionMap::CallScriptMethod(env, this, cache.sf, args);
                 return true;
             }
             return false;
@@ -474,30 +498,68 @@ namespace DreiZehn {
         cache.vop = nullptr;
 
         // ----- User defined methods first ----
-        // byteCode call it directly!
-        if (!env.isByteCodeRunning() ) {
-            FunctionMap::ScriptFunction* sf;
-            sf = getScriptMethod(methodNameSymbolId);
-            cache.sf  = sf;
-            if (sf) {
-                ret = FunctionMap::CallScriptMethod(env,this,sf,args);
+        if (!env.isByteCodeRunning()) {
+            if (auto* sf = getScriptMethod(methodNameSymbolId)) {
+                cache.sf = sf;
+                ret = FunctionMap::CallScriptMethod(env, this, sf, args);
                 return true;
             }
         }
+
         // ------ Base methods ----------
-        auto vop = loopupValueObjectProperty(env,methodNameSymbolId);
-        cache.vop = vop;
-        if (vop->mCallback) return vop->mCallback(this, args, ret);
+        if (auto* vop = loopupValueObjectProperty(env, methodNameSymbolId)) {
+            cache.vop = vop;
+            if (const auto* method = vop->asMethod(); method && method->mCallback) {
+                return method->mCallback(this, args, ret);
+            }
+        }
 
-        throw_ValueObjectError(this,ValueObjectError::MethodNotFound, methodNameSymbolId);
+        throw_ValueObjectError(this, ValueObjectError::MethodNotFound, methodNameSymbolId);
         return false;
-
     }
+
+    // // bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args
+    // //         , Value& ret,  MethodCache& cache )
+    // // {
+    // //     if (cache.objectType == mType && cache.methodNameSymbolId == methodNameSymbolId) {
+    // //         if (cache.vop && cache.vop->mCallback) {
+    // //             return cache.vop->mCallback(this, args, ret);
+    // //         }
+    // //         if (cache.sf) {
+    // //             ret = FunctionMap::CallScriptMethod(env,this,cache.sf,args);
+    // //             return true;
+    // //         }
+    // //         return false;
+    // //     }
+    // //
+    // //     cache.methodNameSymbolId = methodNameSymbolId;
+    // //     cache.objectType = mType;
+    // //     cache.sf  = nullptr;
+    // //     cache.vop = nullptr;
+    // //
+    // //     // ----- User defined methods first ----
+    // //     // byteCode call it directly!
+    // //     if (!env.isByteCodeRunning() ) {
+    // //         FunctionMap::ScriptFunction* sf;
+    // //         sf = getScriptMethod(methodNameSymbolId);
+    // //         cache.sf  = sf;
+    // //         if (sf) {
+    // //             ret = FunctionMap::CallScriptMethod(env,this,sf,args);
+    // //             return true;
+    // //         }
+    // //     }
+    // //     // ------ Base methods ----------
+    // //     auto vop = loopupValueObjectProperty(env,methodNameSymbolId);
+    // //     cache.vop = vop;
+    // //     if (vop->mCallback) return vop->mCallback(this, args, ret);
+    // //
+    // //     throw_ValueObjectError(this,ValueObjectError::MethodNotFound, methodNameSymbolId);
+    // //     return false;
+    // //
+    // // }
 
 
     bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args, Value& ret) {
-        this->mEnvPtr = &env; // Trampolin HACK fest
-
         // ----- User defined methods first ----
         // byteCode call it directly!
         if (!env.isByteCodeRunning() ) {
@@ -508,9 +570,13 @@ namespace DreiZehn {
                 return true;
             }
         }
+
         // ------ Base methods ----------
-        auto vop = loopupValueObjectProperty(env,methodNameSymbolId);
-        if (vop->mCallback) return vop->mCallback(this, args, ret);
+        if (auto* vop = loopupValueObjectProperty(env, methodNameSymbolId)) {
+            if (const auto* method = vop->asMethod(); method && method->mCallback) {
+                return method->mCallback(this, args, ret);
+            }
+        }
         throw_ValueObjectError(this,ValueObjectError::MethodNotFound, methodNameSymbolId);
         return false;
     }
@@ -518,10 +584,12 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // TODO add ObjectProperyCache& cache
     bool ValueObject::onGetField(uint32_t fieldSymbolId, Value& ret) {
+
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
-            if (!prop->mIsMethod && prop->mGetFieldCallback) {
-                return prop->mGetFieldCallback(this, ret);
+            auto fieldProp = prop->asField();
+            if (fieldProp && fieldProp->mGetFieldCallback) {
+                return fieldProp->mGetFieldCallback(this,ret);
             }
         }
 
@@ -541,36 +609,50 @@ namespace DreiZehn {
         return false;
     }
     // -------------------------------------------------------------------------
-    //NOTE this was a good idea for speed but bad idea for nativ field types!
-    // Value* ValueObject::onGetFieldPtr(uint32_t fieldSymbolId ) {
-    //     // new Trampolin :D
-    //     if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
-    //         if (!prop->mIsMethod && prop->mGetFieldCallback) {
-    //             return prop->mGetFieldPtrCallback(this);
-    //         }
-    //     }
-    //
-    //      if (mDisableDynamicFieldReadWrite) [[unlikely]] return nullptr;
-    //     Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
-    //     if (valPtr) {
-    //         return valPtr;
-    //     }
-    //     else if (mAutoCreateDynamicFields ) {
-    //         insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
-    //         return  getDynamicFieldPtr(fieldSymbolId);
-    //     }
-    //     Tools::errorf("Runtime Error: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
-    //
-    //     return nullptr;
-    //
-    // }
+    Value* ValueObject::onGetFieldPtr(uint32_t fieldSymbolId , ObjectFieldCache& cache) {
+        return nullptr; //TODO !!
+        //FIXME still defining cache:
+        // if (cache.objectType == mType && cache.symId == fieldSymbolId ) {
+        //     if (cache.vop) return nullptr; // cant return pointer of vop
+        // } else {
+        //
+        //     cache.objectType = mType;
+        //     cache.symId = mType;
+        //     cache.fieldPtr = nullptr;
+        //     cache.vop = loopupValueObjectProperty(fieldSymbolId);
+        //     if (cache.vop) return nullptr; // cant return pointer of vop
+        // }
+        //
+        // new Trampolin :D
+        if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
+            auto fieldProp = prop->asField();
+            if (fieldProp && fieldProp->mGetFieldPtrCallback) {
+                return fieldProp->mGetFieldPtrCallback(this);
+            }
+        }
+
+         if (mDisableDynamicFieldReadWrite) [[unlikely]] return nullptr;
+        Value* valPtr = getDynamicFieldPtr(fieldSymbolId);
+        if (valPtr) {
+            return valPtr;
+        }
+        else if (mAutoCreateDynamicFields ) {
+            insertUpdateDynamicField(fieldSymbolId, NumberNullValue);
+            return  getDynamicFieldPtr(fieldSymbolId);
+        }
+        Tools::errorf("Runtime Error: Field %s not found.\n",SymbolTable::getName(fieldSymbolId).c_str());
+
+        return nullptr;
+
+    }
     // -------------------------------------------------------------------------
     // TODO add ObjectProperyCache& cache
     bool ValueObject::onSetField(uint32_t fieldSymbolId, const Value& value) {
         // new Trampolin :D
         if (const auto* prop = FindUserObjectProperty(mType, fieldSymbolId)) {
-            if (!prop->mIsMethod && prop->mGetFieldCallback) {
-                return prop->mSetFieldCallback(this,value);
+            auto fieldProp = prop->asField();
+            if (fieldProp && fieldProp->mSetFieldCallback) {
+                return fieldProp->mSetFieldCallback(this,value);
             }
         }
 

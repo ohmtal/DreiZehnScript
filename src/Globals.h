@@ -35,7 +35,7 @@
 // #define COLD_NOINLINE
 // #endif
 
-#define COLD_NOINLINE  // WITHOUT ITS FASTER?!
+#define COLD_NOINLINE  // WITHOUT ITS FASTER?! depends on CPU i guess ?
 // #define COLD_NOINLINE_STATIC_VOID static COLD_NOINLINE void
 #define COLD_NOINLINE_STATIC_VOID void
 

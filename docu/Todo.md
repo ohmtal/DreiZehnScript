@@ -169,10 +169,16 @@ start implementing the bytecode again.
         - test_var: 1.813u 0.006s 0:01.82 99.4% << thats good again :)
     - i guess i dont get methods faster 
     
+- [X] ValueObjectProperty much taller and saver! using variant
+    
 - [ ] Field Cache
     - [ ] static
     - [ ] dynamic 
     
+- Benchmark Tests:
+
+
+
 - [ ] native struct 
     - static Clone command -- should be also used for all other types ? 
         - clone stuff to a function so i can use it in Vector and everywhere . 
@@ -181,10 +187,15 @@ start implementing the bytecode again.
     - static fromVector ? 
     
     
-- Benchmark Tests:
     
     
+## Missing 
 
+- [ ] deny assign an function
+- [ ] assign an const should post an error and NOT a assign a shadow variable
+- [ ] "slow" for i = ....
+- [ ] switch / case ; break; end; should be simple some jumps 
+- [ ] will i add a constructor ?! foo = new Bar()  ? or keep the foo = Bar::new()
 
 ## Port SDL3
 

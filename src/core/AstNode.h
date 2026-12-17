@@ -332,8 +332,7 @@ struct ArrayVariableExpression : public Expression {
     }
     Value evaluate(Environment& env) override;
     bool evaluateAssign(Environment& env, const Value& newValue) override;
-
-    // // // Value* evaluatePtr(Environment& env) override;
+    Value* evaluatePtr(Environment& env) override;
 
     /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
@@ -351,6 +350,9 @@ struct ObjectFieldExpression : public Expression {
     ValueObject* mCachedObject = nullptr;
 
 
+    // if evaluatePtr did run before I cache the last variable Expression
+    Value mLastVariable = NilValue;
+
     // struct cache
     NativeStructField_Cache mNativeCache;
 
@@ -363,8 +365,7 @@ struct ObjectFieldExpression : public Expression {
     }
     Value evaluate(Environment& env) override;
     bool evaluateAssign(Environment& env, const Value& newValue) override;
-
-    // // // Value* evaluatePtr(Environment& env) override;
+    Value* evaluatePtr(Environment& env) override;
 
     /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
@@ -455,8 +456,7 @@ struct MethodExpression : public Expression {
 
     Value evaluate(Environment& env) override;
     bool evaluateAssign(Environment& env, const Value& newValue) override;
-
-    // // // Value* evaluatePtr(Environment& env) override;
+    Value* evaluatePtr(Environment& env) override;
 
     /* FIXME
     bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;

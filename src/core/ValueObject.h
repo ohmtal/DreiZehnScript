@@ -7,6 +7,7 @@
 #include <string>
 #include <algorithm>
 #include <iostream>
+#include <variant>
 #include <span>
 #include <memory>
 #include <functional>
@@ -43,21 +44,39 @@ using FieldPtrCallBack = std::function<Value*(ValueObject* self)>;
 // =============================================================================
 // --- ValueObjectProperty, UserObjectDefintion  ---
 // =============================================================================
-struct ValueObjectProperty {
-    uint32_t mSymbolId = 0;
-    bool mIsMethod = true;
-    std::string mName;
-    std::string mHelp;
+struct MethodProperties {
     uint32_t mMinParams = 0;
     uint32_t mMaxParams = 0;
     MethodCallBack mCallback = nullptr;
     AssignCallBack mAssignCallback = nullptr;
+};
 
+struct FieldProperties {
     // new field properties:
     bool mIsReadOnly = false;
     FieldGetCallBack mGetFieldCallback = nullptr;
     FieldSetCallBack mSetFieldCallback = nullptr;
     FieldPtrCallBack mGetFieldPtrCallback = nullptr;
+};
+
+
+struct ValueObjectProperty {
+    uint32_t mSymbolId = 0;
+    uint32_t mHelpId = 0;
+
+    std::variant<MethodProperties, FieldProperties> props;
+
+    // uint32_t mMinParams = 0;
+    // uint32_t mMaxParams = 0;
+    // MethodCallBack mCallback = nullptr;
+    // AssignCallBack mAssignCallback = nullptr;
+
+    // uint32_t mMinParams = 0;
+    // uint32_t mMaxParams = 0;
+    // MethodCallBack mCallback = nullptr;
+    // AssignCallBack mAssignCallback = nullptr;
+
+
 
     /// Static
     ValueObjectProperty(){}
@@ -65,20 +84,32 @@ struct ValueObjectProperty {
     // Method
     ValueObjectProperty(std::string name,  uint32_t minParams, uint32_t maxParams
     , std::string help, int valueObjectTypeId, MethodCallBack cb = 0 )
-    : mIsMethod(true),mName(name),  mHelp(help), mMinParams(minParams), mMaxParams(maxParams) {
+    {
         mSymbolId = SymbolTable::insert(name);
+        mHelpId = StringTable::insert(help);
         if (valueObjectTypeId > 0) RegisterAtType(valueObjectTypeId);
-        mCallback = cb;
+        props = MethodProperties {
+            .mMinParams = minParams,
+            .mMaxParams = maxParams,
+            .mCallback = cb,
+        };
     }
 
     // Field
     ValueObjectProperty(std::string name,  std::string help , int valueObjectTypeId )
-    : mIsMethod(false),mName(name),  mHelp(help), mMinParams(0), mMaxParams(0) {
+    {
         mSymbolId = SymbolTable::insert(name);
+        mHelpId = StringTable::insert(help);
         if (valueObjectTypeId > 0) RegisterAtType(valueObjectTypeId);
+        props = FieldProperties{};
     }
 
+    inline bool isMethod() const {
+        return std::holds_alternative<MethodProperties>(props);
+    }
     void RegisterAtType(int valueObjectTypeId);
+    const std::string& getName() const;
+    const std::string& getHelp() const;
 
     bool ValidateArgs( ValueSpan args);
     // -------------------------------------------------------------------------
@@ -92,6 +123,14 @@ struct ValueObjectProperty {
     inline bool matchField(uint32_t symbolId) {
         if (this->mSymbolId != symbolId) return false;
         return true;
+    }
+
+    const MethodProperties* asMethod() const noexcept {
+        return std::get_if<MethodProperties>(&props);
+    }
+
+    const FieldProperties* asField() const noexcept {
+        return std::get_if<FieldProperties>(&props);
     }
 
     // return values:
@@ -112,7 +151,7 @@ struct ValueObjectProperty {
 //          const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId)
 // for fast query!
 struct UserObjectDefintion {
-    std::string mName;
+    std::string mName; //FIXME FAT STRING!
     std::vector<ValueObjectProperty> mProperties;
 
     void addProperty(const ValueObjectProperty& prop);
@@ -135,22 +174,36 @@ struct MethodCache {
     const ValueObjectProperty* vop = nullptr;
 };
 
-enum class ObjectPropertyType {
-    Static,
-    Dynymic,
-    Method,
-    ScriptMethod,
-    NONE
+
+struct DynamicFieldCache {
+    ValueObject* obj;
+    Value* fieldPtr = nullptr;              // Dynamic
+
 };
-struct ObjectProperyCache {
-    union  {
-        Value* fieldPtr = nullptr;              // Dynamic
-        ValueObjectProperty* propertyPointer;   // Static .. too fat?!
-        FunctionMap::ScriptFunction* sfPtr;     // ScriptMethod
-        FunctionMap::CallBack* cbPtr;           // Method pointer
-    } ptr;
-    ObjectPropertyType mType = ObjectPropertyType::NONE;
+struct ObjectFieldCache {
+    uint32_t objectType = 0;
+    uint32_t symId = 0;
+    union {
+        const ValueObjectProperty* vop = nullptr;
+        const DynamicFieldCache* dynCache;
+    } data;
 };
+
+// // enum class ObjectPropertyType {
+// //     Static,
+// //     Dynymic,
+// //     Method,
+// //     ScriptMethod,
+// //     NONE
+// // };
+// // struct ObjectProperyCache {
+// //     union  {
+// //         ValueObjectProperty* propertyPointer;   // Static .. too fat?!
+// //         FunctionMap::ScriptFunction* sfPtr;     // ScriptMethod
+// //         FunctionMap::CallBack* cbPtr;           // Method pointer
+// //     } ptr;
+// //     ObjectPropertyType mType = ObjectPropertyType::NONE;
+// // };
 
 
 
@@ -194,7 +247,7 @@ struct ValueObject {
 
     // 1.0 not longer virtual
     bool onGetField(uint32_t fieldSymbolId, Value& ret);
-    // Value* onGetFieldPtr(uint32_t fieldSymbolId);
+    Value* onGetFieldPtr(uint32_t fieldSymbolId, ObjectFieldCache& cache);
     bool onSetField(uint32_t fieldSymbolId, const Value& value);
 
     // 1.0 need some more field infos for caching here :
@@ -207,10 +260,13 @@ struct ValueObject {
     bool addDynamicField(const std::string & fieldName, const Value& value);
 
     bool onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args, Value& ret,  MethodCache& cache );
-    /*virtual */bool onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args, Value& ret );
-    /*virtual */Value* onMethodCallGetAssignPtr(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args);
-    const ValueObjectProperty* loopupValueObjectProperty(Environment& env, uint32_t methodNameSymbolId);
-    const AssignCallBack lookupMethodAssignCallBack(Environment& env, uint32_t methodNameSymbolId);
+    bool onMethodCall(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args, Value& ret );
+
+    Value* onMethodCallGetAssignPtr(Environment& env, uint32_t methodNameSymbolId,  ValueSpan args);
+
+    const ValueObjectProperty* loopupValueObjectProperty(uint32_t symId);
+    const ValueObjectProperty* loopupValueObjectProperty(Environment& env, uint32_t symId);
+    const AssignCallBack lookupMethodAssignCallBack(Environment& env, uint32_t symId);
 
 
     virtual inline size_t onGetArraySize() {
@@ -285,76 +341,6 @@ inline const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t sy
     assert(typeID < gUserObjectDefintions.size() && "FindUserObjectProperty typeId out of bounds!");
     return gUserObjectDefintions[typeID].findBySymbol(symbolId);
 }
-// struct ValueObjectProperty {
-//     uint32_t mSymbolId = 0;
-//     bool mIsMethod = true;
-//     std::string mName;
-//     std::string mHelp;
-//     uint32_t mMinParams = 0;
-//     uint32_t mMaxParams = 0;
-//     MethodCallBack mCallback = nullptr;
-//     AssignCallBack mAssignCallback = nullptr;
-//
-//     // new field properties:
-//     bool mIsReadOnly = false;
-//     FieldGetCallBack mGetFieldCallback = nullptr;
-//     FieldSetCallBack mSetFieldCallback = nullptr;
-//     FieldPtrCallBack mGetFieldPtrCallback = nullptr;
-//
-//     /// Static
-//     ValueObjectProperty(){}
-//
-//     // Method
-//     ValueObjectProperty(std::string name,  uint32_t minParams, uint32_t maxParams
-//         , std::string help, int valueObjectTypeId, MethodCallBack cb = 0 )
-//     : mIsMethod(true),mName(name),  mHelp(help), mMinParams(minParams), mMaxParams(maxParams) {
-//         mSymbolId = SymbolTable::insert(name);
-//         if (valueObjectTypeId > 0) RegisterAtType(valueObjectTypeId);
-//         mCallback = cb;
-//     }
-//
-//     // Field
-//     ValueObjectProperty(std::string name,  std::string help , int valueObjectTypeId )
-//     : mIsMethod(false),mName(name),  mHelp(help), mMinParams(0), mMaxParams(0) {
-//         mSymbolId = SymbolTable::insert(name);
-//         if (valueObjectTypeId > 0) RegisterAtType(valueObjectTypeId);
-//     }
-//
-//     inline void RegisterAtType(int valueObjectTypeId) {
-//        assert(valueObjectTypeId < gUserObjectDefintions.size() && "register Object Property failed on unknown valueObjectTypeId");
-//        gUserObjectDefintions[valueObjectTypeId].addProperty(*this);
-//     }
-//
-//     bool ValidateArgs( ValueSpan args);
-//     // -------------------------------------------------------------------------
-//     // like ValidateArgs but also check the symbolId
-//     // NOTE return 1 on success 0 = no match = -1 == param error
-//     inline int matchMethod(uint32_t symbolId, ValueSpan args) {
-//         if (this->mSymbolId != symbolId) return 0;
-//         if ( !ValidateArgs(args) ) return -1;
-//         return 1;
-//     }
-//     inline bool matchField(uint32_t symbolId) {
-//         if (this->mSymbolId != symbolId) return false;
-//         return true;
-//     }
-//
-//     // return values:
-//     // -0 symbolId does not match
-//     // -1 args size does not match
-//     // -2 no callback set
-//     // -3 callback returned false
-//     //  1 success
-//     int callMethod(ValueObject* object,uint32_t symbolId, ValueSpan args, Value& ret);
-//
-// };
-//
-// // ============================================================================
-//     inline const ValueObjectProperty* FindUserObjectProperty(int typeID, uint32_t symbolId) {
-//         assert(typeID < gUserObjectDefintions.size() && "FindUserObjectProperty typeId out of bounds!");
-//         return gUserObjectDefintions[typeID].findBySymbol(symbolId);
-//     }
-
 
 
 

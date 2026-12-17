@@ -295,9 +295,9 @@ namespace DreiZehn {
                     Tools::printSeparator(80, std::string(gUserObjectDefintions[id].mName + "  [" + std::to_string(id) + "]").c_str());
                     for (int i = 0; i < gUserObjectDefintions[id].mProperties.size(); i++) {
                         Tools::printf(" %s%s  :: %s\n",
-                                      gUserObjectDefintions[id].mProperties[i].mIsMethod ? "->" : ".",
-                                      gUserObjectDefintions[id].mProperties[i].mName.c_str(),
-                                      gUserObjectDefintions[id].mProperties[i].mHelp.c_str()
+                                      gUserObjectDefintions[id].mProperties[i].isMethod() ? "->" : ".",
+                                      gUserObjectDefintions[id].mProperties[i].getName().c_str(),
+                                      gUserObjectDefintions[id].mProperties[i].getHelp().c_str()
 
                         );
                     }
@@ -306,9 +306,9 @@ namespace DreiZehn {
                     Tools::printSeparator(80,"base methods and fields");
                     for (int i = 0; i < gUserObjectDefintions[0].mProperties.size(); i++) {
                         Tools::printf(" %s%s  :: %s\n",
-                                      gUserObjectDefintions[0].mProperties[i].mIsMethod ? "->" : ".",
-                                      gUserObjectDefintions[0].mProperties[i].mName.c_str(),
-                                      gUserObjectDefintions[0].mProperties[i].mHelp.c_str()
+                                      gUserObjectDefintions[0].mProperties[i].isMethod()? "->" : ".",
+                                      gUserObjectDefintions[0].mProperties[i].getName().c_str(),
+                                      gUserObjectDefintions[0].mProperties[i].getHelp().c_str()
                         );
                     }
 

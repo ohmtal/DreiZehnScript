@@ -267,13 +267,13 @@ namespace DreiZehn {
         };
 
         ValueObjectProperty prop;
-        prop.mIsMethod  = true;
         prop.mSymbolId  = SymbolTable::insert(nameStr);
-        prop.mName      = std::move(nameStr);
-        prop.mHelp      = std::move(fullHelp);
-        prop.mMinParams = minParams;
-        prop.mMaxParams = maxParams;
-        prop.mCallback  = std::move(callback);
+        prop.mHelpId    = StringTable::insert(fullHelp);
+        prop.props = MethodProperties {
+            .mMinParams = minParams,
+            .mMaxParams = maxParams,
+            .mCallback  = std::move(callback)
+        };
 
         prop.RegisterAtType(typeID);
     }
@@ -338,13 +338,13 @@ namespace DreiZehn {
         };
 
         ValueObjectProperty prop;
-        prop.mIsMethod  = true;
         prop.mSymbolId  = SymbolTable::insert(nameStr);
-        prop.mName      = std::move(nameStr);
-        prop.mHelp      = std::move(fullHelp);
-        prop.mMinParams = minParams;
-        prop.mMaxParams = maxParams;
-        prop.mCallback  = std::move(callback);
+        prop.mHelpId    = StringTable::insert(fullHelp);
+        prop.props = MethodProperties {
+            .mMinParams = minParams,
+            .mMaxParams = maxParams,
+            .mCallback  = std::move(callback)
+        };
 
         prop.RegisterAtType(typeID);
     }
@@ -392,50 +392,48 @@ namespace DreiZehn {
 
         ValueObjectProperty prop;
         prop.mSymbolId  = SymbolTable::insert(nameStr);
-        prop.mIsMethod  = true;
-        prop.mName      = nameStr;
-        prop.mHelp      = fullHelp;
-        prop.mMinParams = minParams;
-        prop.mMaxParams = maxParams;
+        prop.mHelpId    = StringTable::insert(fullHelp);
+        prop.props = MethodProperties {
+            .mMinParams = minParams,
+            .mMaxParams = maxParams,
+            . mCallback = [func, defaults, nameStr, fullHelp](ValueObject* rawSelf, ValueSpan args, Value& ret) -> bool {
+                auto fail = [&]() -> bool {
+                    Tools::errorf("Error calling %s: %s\n", nameStr.c_str(), fullHelp.c_str());
+                    return false;
+                };
 
-        prop.mCallback = [func, defaults, nameStr, fullHelp](ValueObject* rawSelf, ValueSpan args, Value& ret) -> bool {
-            auto fail = [&]() -> bool {
-                Tools::errorf("Error calling %s: %s\n", nameStr.c_str(), fullHelp.c_str());
-                return false;
-            };
+                if (!rawSelf || !rawSelf->isA(UserObjectTraits<Class>::getTypeID())) return fail();
+                if (args.size() < minParams || args.size() > maxParams) return fail();
 
-            if (!rawSelf || !rawSelf->isA(UserObjectTraits<Class>::getTypeID())) return fail();
-            if (args.size() < minParams || args.size() > maxParams) return fail();
+                std::tuple<std::decay_t<Args>...> unpackedArgs;
+                auto unpack = [&]<size_t... Is>(std::index_sequence<Is...>) {
+                    return (extractArg<Is, defaultOffset>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
+                };
+                if (!unpack(std::index_sequence_for<Args...>{})) return fail();
 
-            std::tuple<std::decay_t<Args>...> unpackedArgs;
-            auto unpack = [&]<size_t... Is>(std::index_sequence<Is...>) {
-                return (extractArg<Is, defaultOffset>(args, defaults, std::get<Is>(unpackedArgs)) && ...);
-            };
-            if (!unpack(std::index_sequence_for<Args...>{})) return fail();
+                Class* typedSelf = static_cast<Class*>(rawSelf);
+                auto call = [&](auto&&... unpacked) -> decltype(auto) {
+                    return func(typedSelf, std::forward<decltype(unpacked)>(unpacked)...);
+                };
 
-            Class* typedSelf = static_cast<Class*>(rawSelf);
-            auto call = [&](auto&&... unpacked) -> decltype(auto) {
-                return func(typedSelf, std::forward<decltype(unpacked)>(unpacked)...);
-            };
+                if constexpr (std::is_void_v<Ret>) {
+                    std::apply(call, unpackedArgs);
+                    ret = Value();
+                } else {
+                    Ret result = std::apply(call, unpackedArgs);
+                    using RetConv = ValueConverter<std::decay_t<Ret>>;
 
-            if constexpr (std::is_void_v<Ret>) {
-                std::apply(call, unpackedArgs);
-                ret = Value();
-            } else {
-                Ret result = std::apply(call, unpackedArgs);
-                using RetConv = ValueConverter<std::decay_t<Ret>>;
-
-                if constexpr (requires { RetConv::isValidReturn(result); }) {
-                    if (!RetConv::isValidReturn(result)) {
-                        return fail();
+                    if constexpr (requires { RetConv::isValidReturn(result); }) {
+                        if (!RetConv::isValidReturn(result)) {
+                            return fail();
+                        }
                     }
+
+                    ret = RetConv::toValue(result);
                 }
-
-                ret = RetConv::toValue(result);
-            }
-            return true;
-        };
-
+                return true;
+            } // Lambda
+        }; // MethodProperties
         prop.RegisterAtType(typeID);
     }
 
@@ -522,13 +520,13 @@ namespace DreiZehn {
 
         ValueObjectProperty prop;
         prop.mSymbolId       = SymbolTable::insert(nameStr);
-        prop.mIsMethod       = true;
-        prop.mName           = std::move(nameStr);
-        prop.mHelp           = std::move(fullHelp);
-        prop.mMinParams      = minParams;
-        prop.mMaxParams      = maxParams;
-        prop.mCallback       = std::move(readCb);
-        prop.mAssignCallback = std::move(assignCb);
+        prop.mHelpId    = StringTable::insert(fullHelp);
+        prop.props = MethodProperties {
+            .mMinParams = minParams,
+            .mMaxParams = maxParams,
+            .mCallback       = std::move(readCb),
+            .mAssignCallback = std::move(assignCb)
+        };
 
         prop.RegisterAtType(typeID);
     }
@@ -604,13 +602,13 @@ namespace DreiZehn {
 
         ValueObjectProperty prop;
         prop.mSymbolId       = SymbolTable::insert(nameStr);
-        prop.mIsMethod       = true;
-        prop.mName           = std::move(nameStr);
-        prop.mHelp           = std::move(fullHelp);
-        prop.mMinParams      = minParams;
-        prop.mMaxParams      = maxParams;
-        prop.mCallback       = std::move(readCb);
-        prop.mAssignCallback = std::move(assignCb);
+        prop.mHelpId    = StringTable::insert(fullHelp);
+        prop.props = MethodProperties {
+            .mMinParams = minParams,
+            .mMaxParams = maxParams,
+            .mCallback       = std::move(readCb),
+            .mAssignCallback = std::move(assignCb)
+        };
 
         prop.RegisterAtType(typeID);
     }
@@ -646,66 +644,135 @@ namespace DreiZehn {
         std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
 
         ValueObjectProperty prop;
-        prop.mSymbolId   = SymbolTable::insert(nameStr);
-        prop.mIsMethod   = false;
-        prop.mIsReadOnly = readOnly;
-        prop.mName       = std::move(nameStr);
-        prop.mHelp       = std::move(fullHelp);
+        prop.mSymbolId = SymbolTable::insert(nameStr);
+        prop.mHelpId   = StringTable::insert(fullHelp);
+
+        // using emplace !!
+        auto& field = prop.props.emplace<FieldProperties>();
+        field.mIsReadOnly = readOnly;
+
+        if (readOnly) {
+            field.mSetFieldCallback = [nameStr](ValueObject*, const Value&) -> bool {
+                Tools::errorf("Error: Field '%s' is read-only!\n", nameStr.c_str());
+                return false;
+            };
+        }
 
         if constexpr (std::is_same_v<CleanType, Value>) {
-            prop.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
+            field.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
                 ret = resolveMemberChain(*static_cast<Class*>(self), members...);
                 return true;
             };
 
             if (!readOnly) {
-                prop.mSetFieldCallback = [members...](ValueObject* self, const Value& val) -> bool {
+                field.mSetFieldCallback = [members...](ValueObject* self, const Value& val) -> bool {
                     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
                     resolveMemberChain(*static_cast<Class*>(self), members...) = val;
                     return true;
                 };
 
-                prop.mGetFieldPtrCallback = [members...](ValueObject* self) -> Value* {
+                field.mGetFieldPtrCallback = [members...](ValueObject* self) -> Value* {
                     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return nullptr;
                     return &resolveMemberChain(*static_cast<Class*>(self), members...);
                 };
-            } else {
-                // prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* { return nullptr; };
-                std::string fieldStr(fieldName);
-                prop.mSetFieldCallback = [fieldStr](ValueObject*, const Value&) -> bool {
-                    Tools::errorf("Error: Field '%s' is read-only!\n", fieldStr.c_str());
-                    return false;
-                };
             }
         } else {
-            prop.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
+            field.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
                 ret = ValueConverter<CleanType>::toValue(resolveMemberChain(*static_cast<Class*>(self), members...));
                 return true;
             };
 
             if (!readOnly) {
-                prop.mSetFieldCallback = [members...](ValueObject* self, const Value& val) -> bool {
+                field.mSetFieldCallback = [members...](ValueObject* self, const Value& val) -> bool {
                     if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
                     if (!ValueConverter<CleanType>::check(val)) return false;
                     resolveMemberChain(*static_cast<Class*>(self), members...) = ValueConverter<CleanType>::fromValue(val);
                     return true;
                 };
-            } else {
-                std::string fieldStr(fieldName);
-                prop.mSetFieldCallback = [fieldStr](ValueObject*, const Value&) -> bool {
-                    Tools::errorf("Error: Field '%s' is read-only!\n", fieldStr.c_str());
-                    return false;
-                };
             }
-            // // prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
-            // //     return nullptr;
-            // // };
         }
 
         prop.RegisterAtType(typeID);
     }
+
+    // // // template<typename Class, typename... Members>
+    // // // requires (sizeof...(Members) >= 1)
+    // // // void RegisterAutoFieldImpl(
+    // // //     int typeID,
+    // // //     std::string_view fieldName,
+    // // //     bool readOnly,
+    // // //     std::string_view help,
+    // // //     Members... members
+    // // // ) {
+    // // //     using CleanType = ResolvedFieldType<Class, Members...>;
+    // // //
+    // // //     std::string nameStr(fieldName);
+    // // //     std::string sig = buildFieldSignature<CleanType>(fieldName, readOnly);
+    // // //     std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
+    // // //
+    // // //     ValueObjectProperty prop;
+    // // //     prop.mSymbolId   = SymbolTable::insert(nameStr);
+    // // //     prop.mIsMethod   = false;
+    // // //     prop.mIsReadOnly = readOnly;
+    // // //     prop.mHelpId    = StringTable::insert(fullHelp);
+    // // //
+    // // //
+    // // //     if constexpr (std::is_same_v<CleanType, Value>) {
+    // // //         prop.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
+    // // //             if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+    // // //             ret = resolveMemberChain(*static_cast<Class*>(self), members...);
+    // // //             return true;
+    // // //         };
+    // // //
+    // // //         if (!readOnly) {
+    // // //             prop.mSetFieldCallback = [members...](ValueObject* self, const Value& val) -> bool {
+    // // //                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+    // // //                 resolveMemberChain(*static_cast<Class*>(self), members...) = val;
+    // // //                 return true;
+    // // //             };
+    // // //
+    // // //             prop.mGetFieldPtrCallback = [members...](ValueObject* self) -> Value* {
+    // // //                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return nullptr;
+    // // //                 return &resolveMemberChain(*static_cast<Class*>(self), members...);
+    // // //             };
+    // // //         } else {
+    // // //             // prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* { return nullptr; };
+    // // //             std::string fieldStr(fieldName);
+    // // //             prop.mSetFieldCallback = [fieldStr](ValueObject*, const Value&) -> bool {
+    // // //                 Tools::errorf("Error: Field '%s' is read-only!\n", fieldStr.c_str());
+    // // //                 return false;
+    // // //             };
+    // // //         }
+    // // //     } else {
+    // // //         prop.mGetFieldCallback = [members...](ValueObject* self, Value& ret) -> bool {
+    // // //             if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+    // // //             ret = ValueConverter<CleanType>::toValue(resolveMemberChain(*static_cast<Class*>(self), members...));
+    // // //             return true;
+    // // //         };
+    // // //
+    // // //         if (!readOnly) {
+    // // //             prop.mSetFieldCallback = [members...](ValueObject* self, const Value& val) -> bool {
+    // // //                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+    // // //                 if (!ValueConverter<CleanType>::check(val)) return false;
+    // // //                 resolveMemberChain(*static_cast<Class*>(self), members...) = ValueConverter<CleanType>::fromValue(val);
+    // // //                 return true;
+    // // //             };
+    // // //         } else {
+    // // //             std::string fieldStr(fieldName);
+    // // //             prop.mSetFieldCallback = [fieldStr](ValueObject*, const Value&) -> bool {
+    // // //                 Tools::errorf("Error: Field '%s' is read-only!\n", fieldStr.c_str());
+    // // //                 return false;
+    // // //             };
+    // // //         }
+    // // //         // // prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+    // // //         // //     return nullptr;
+    // // //         // // };
+    // // //     }
+    // // //
+    // // //     prop.RegisterAtType(typeID);
+    // // // }
     template<typename Class, typename FieldType>
     void RegisterAutoField(
         int typeID,
@@ -734,7 +801,6 @@ namespace DreiZehn {
     //------------------------------------------------------------------------------
     // Object Field as getter/setter property
     //------------------------------------------------------------------------------
-
     template<typename Class, typename Ret, typename SetterRet, typename SetterArg>
     void RegisterAutoProperty(
         int typeID,
@@ -749,30 +815,28 @@ namespace DreiZehn {
         using CleanRet = std::decay_t<Ret>;
         bool isReadOnly = (setter == nullptr);
 
-        // Automatische Signatur generieren (z.B. "float length [readonly]")
         std::string nameStr(propName);
         std::string sig = buildFieldSignature<CleanRet>(propName, isReadOnly);
         std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
 
         ValueObjectProperty prop;
-        prop.mSymbolId   = SymbolTable::insert(nameStr);
-        prop.mIsMethod   = false;
-        prop.mIsReadOnly = isReadOnly;
-        prop.mName       = std::move(nameStr);
-        prop.mHelp       = std::move(fullHelp);
+        prop.mSymbolId = SymbolTable::insert(nameStr);
+        prop.mHelpId   = StringTable::insert(fullHelp);
 
+        auto& field = prop.props.emplace<FieldProperties>();
+        field.mIsReadOnly = isReadOnly;
 
         // -- Getter --
-        prop.mGetFieldCallback = [getter](ValueObject* self, Value& ret) -> bool {
+        field.mGetFieldCallback = [getter](ValueObject* self, Value& ret) -> bool {
             if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
             Class* typedSelf = static_cast<Class*>(self);
-            ret = ValueConverter<std::decay_t<Ret>>::toValue((typedSelf->*getter)());
+            ret = ValueConverter<CleanRet>::toValue((typedSelf->*getter)());
             return true;
         };
 
         // -- Setter --
         if (setter != nullptr) {
-            prop.mSetFieldCallback = [setter](ValueObject* self, const Value& val) -> bool {
+            field.mSetFieldCallback = [setter](ValueObject* self, const Value& val) -> bool {
                 if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
                 using CleanArg = std::decay_t<SetterArg>;
                 if (!ValueConverter<CleanArg>::check(val)) return false;
@@ -785,18 +849,76 @@ namespace DreiZehn {
                     return true;
                 }
             };
-
-            prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
-                return nullptr;
-            };
-        } else {
-            prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
-                return nullptr;
-            };
         }
+
+        field.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+            return nullptr;
+        };
 
         prop.RegisterAtType(typeID);
     }
+
+    // // template<typename Class, typename Ret, typename SetterRet, typename SetterArg>
+    // // void RegisterAutoProperty(
+    // //     int typeID,
+    // //     std::string_view propName,
+    // //     Ret(Class::*getter)() const,
+    // //                           SetterRet(Class::*setter)(SetterArg),
+    // //                           std::string_view help = ""
+    // // ) {
+    // //     static_assert(std::is_void_v<SetterRet> || std::is_same_v<SetterRet, bool>,
+    // //                   "only void or bool as setter return type allowed");
+    // //
+    // //     using CleanRet = std::decay_t<Ret>;
+    // //     bool isReadOnly = (setter == nullptr);
+    // //
+    // //     // Automatische Signatur generieren (z.B. "float length [readonly]")
+    // //     std::string nameStr(propName);
+    // //     std::string sig = buildFieldSignature<CleanRet>(propName, isReadOnly);
+    // //     std::string fullHelp = help.empty() ? sig : (sig + " - " + std::string(help));
+    // //
+    // //     ValueObjectProperty prop;
+    // //     prop.mSymbolId   = SymbolTable::insert(nameStr);
+    // //     prop.mIsMethod   = false;
+    // //     prop.mIsReadOnly = isReadOnly;
+    // //     prop.mHelpId    = StringTable::insert(fullHelp);
+    // //
+    // //
+    // //     // -- Getter --
+    // //     prop.mGetFieldCallback = [getter](ValueObject* self, Value& ret) -> bool {
+    // //         if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+    // //         Class* typedSelf = static_cast<Class*>(self);
+    // //         ret = ValueConverter<std::decay_t<Ret>>::toValue((typedSelf->*getter)());
+    // //         return true;
+    // //     };
+    // //
+    // //     // -- Setter --
+    // //     if (setter != nullptr) {
+    // //         prop.mSetFieldCallback = [setter](ValueObject* self, const Value& val) -> bool {
+    // //             if (!self || !self->isA(UserObjectTraits<Class>::getTypeID())) return false;
+    // //             using CleanArg = std::decay_t<SetterArg>;
+    // //             if (!ValueConverter<CleanArg>::check(val)) return false;
+    // //
+    // //             Class* typedSelf = static_cast<Class*>(self);
+    // //             if constexpr (std::is_same_v<SetterRet, bool>) {
+    // //                 return (typedSelf->*setter)(ValueConverter<CleanArg>::fromValue(val));
+    // //             } else {
+    // //                 (typedSelf->*setter)(ValueConverter<CleanArg>::fromValue(val));
+    // //                 return true;
+    // //             }
+    // //         };
+    // //
+    // //         prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+    // //             return nullptr;
+    // //         };
+    // //     } else {
+    // //         prop.mGetFieldPtrCallback = [](ValueObject*) -> Value* {
+    // //             return nullptr;
+    // //         };
+    // //     }
+    // //
+    // //     prop.RegisterAtType(typeID);
+    // // }
 
     // READ ONLY OVERLOAD
     template<typename Class, typename Ret>

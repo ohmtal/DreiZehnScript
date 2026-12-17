@@ -49,6 +49,10 @@ constexpr uint64_t TAG_MASK         = 0x0007000000000000ULL; // for type safty -
 
 constexpr uint64_t QNAN_AND_TAG_MASK = 0x7FFF000000000000ULL; // ==> QNAN_MASK | TAG_MASK
 
+constexpr uint64_t TAG_INVALID_VALUE = 0xFFFFFFFFFFFFFFFFULL;
+constexpr uint64_t TAG_NIL_VALUE     = 0x1000000000000000ULL;
+
+
 
 struct Unsafe { };
 
@@ -121,6 +125,8 @@ public:
     }
 
 
+    // -------------------------------------------------------------------------
+    Value(uint64_t bits,bool,bool,bool) { mBits = bits;}
     // -------------------------------------------------------------------------
     // --- Typ-Check ---
     // -------------------------------------------------------------------------
@@ -373,6 +379,8 @@ public:
     static const Value EmptyStringValue = Value(EmptyString);
     static const Value NumberNullValue = Value(0);
     static const Value NaNValue = Value( std::numeric_limits<double>::quiet_NaN());
+    static const Value InvalidValue = Value(TAG_INVALID_VALUE,true,true,true);
+    static const Value NilValue    = Value(TAG_NIL_VALUE,true,true,true);
 
     // Trampolin
     inline Value gFieldUseGetSetSentinel = NaNValue;

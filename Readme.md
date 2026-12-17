@@ -2,6 +2,8 @@
 
 A modular, MIT-licenced, scripting language built from scratch in C++. 
 
+**Current Development Version: 1.0c**
+
 Last fast Version is 0.93. I added full nativ field and struct support at 1.0 
 and had to restructure the AST Interpreter. The ByteCode is currently disabled.
 

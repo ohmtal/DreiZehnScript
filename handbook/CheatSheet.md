@@ -10,11 +10,15 @@
 | `print(math::rand(),12);`|or use the non space after command paren with commas|
 | `if foo == 1; print "it's one"; end`|if, while, function need a `end`|
 | `if foo == 1; print "it's one";;`| lazy alias for end is `;;` |
+| 📌 comments |  |
 | `// this is a comment` | '//' comment. it can be used for one line| 
 | `# this is a comment` | '#' comment. it can be used for one line| 
 | `-- this is a comment` | '--' comment. it can be used for one line| 
 | `print "hello" # this is a comment` | '#' also on the end| 
 | `print "hello" // this is a comment` | '//' also on the end| 
+| 📌 linebreak |  |
+| `print "hello" \ ignored` | to break a line use `\`. everything behind is ignored| 
+| `      "World" ` | but on the next line the code continue.| 
 | 📌 Math | |
 | `f = (10 * 5 + 2 ) / 4 - 1`| basic math - it respect the order|
 | `b = true && false` |  boolean and, or |

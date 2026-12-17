@@ -2,15 +2,15 @@
 
 A modular, MIT-licenced, scripting language built from scratch in C++. 
 
-Last fast Version is 0.93. I added full nativ field and struct support and had
-to rewrite the AST Interpreter. The ByteCode is currently disabled. Field 
-access is much slower than before, because on Assign I have to load the 
-current Value to check Garbage Collection assignment and set the new Value. 
+Last fast Version is 0.93. I added full nativ field and struct support at 1.0 
+and had to restructure the AST Interpreter. The ByteCode is currently disabled.
 
-- ~~High optimized~~ AST-Interpreter
+-  High optimized AST-Interpreter
 - ~~High optimized Byte-Code Compiler (WiP)~~
 
 [Handbook](handbook/Main.md)
+
+[Cheat Sheet](handbook/CheatSheet.md)
 
 [Todo / Done List](docu/Todo.md)
 

@@ -1,14 +1,19 @@
+#include <SDL3/SDL.h>
+
 #include <string>
 #include <format>
-#include <SDL3/SDL.h>
+#include <optional>
+#include <span>
+
+// BaseFlux
 #include "BaseFlux/Main.h"
 #include "BaseFlux/Draw.h"
 #include "BaseFlux/Collision.h"
 #include "ColorConstants.h"
 #include "core/VectorFunctions.h"
 
+// DreiZehn
 #include "Globals.h"
-#include <span>
 #include "core/FunctionMap.h"
 #include "core/BaseObjects.h"
 #include "Environment.h"
@@ -31,8 +36,12 @@ typedef SDL_Color Color;
 */
 // -----------------------------------------------------------------------------
 
+
+
+
 static bool testInitDone = false;
 IMPLEMENT_DREIZEHN_STRUCT(::SDL_FPoint)
+IMPLEMENT_DREIZEHN_STRUCT(::SDL_FRect)
 
 void initStructs() {
     if (testInitDone) return;
@@ -40,6 +49,37 @@ void initStructs() {
     REGISTER_STRUCT(SDL_FPoint)
         .addField("x", &::SDL_FPoint::x)
         .addField("y", &::SDL_FPoint::y);
+
+    REGISTER_STRUCT(SDL_FRect)
+        .addField("x", &::SDL_FRect::x)
+        .addField("y", &::SDL_FRect::y)
+        .addField("w", &::SDL_FRect::w)
+        .addField("h", &::SDL_FRect::h)
+        ;
+
+        // RegisterAutoFunction("SDL_GetRectEnclosingPoints",
+        //                      [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::shared_ptr<SDL_FRect>
+        //                      {
+        //                          SDL_FRect result{};
+        //                          if (SDL_GetRectEnclosingPointsFloat(points.data(), static_cast<int>(points.size()), clip, &result)) {
+        //                              return std::make_shared<SDL_FRect>(result);
+        //                          }
+        //                          return nullptr;
+        //                      },
+        //                      std::make_tuple(static_cast<const SDL_FRect*>(nullptr))
+        // );
+
+    RegisterAutoFunction("SDL_GetRectEnclosingPoints",
+            [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect>
+            {
+                SDL_FRect result{};
+                if (SDL_GetRectEnclosingPointsFloat(points.data(), (int)points.size(), clip, &result)) {
+                    return result;
+                }
+                return std::nullopt;
+            },
+            std::make_tuple(static_cast<const SDL_FRect*>(nullptr))
+    );
 }
 
 

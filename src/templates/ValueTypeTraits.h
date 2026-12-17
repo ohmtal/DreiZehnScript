@@ -116,6 +116,38 @@ struct ValueConverter<T, std::enable_if_t<std::is_integral_v<T> && !std::is_same
         }
     }
 };
+// ------------- SHARED_PTR  ----------------
+template<typename T>
+struct ValueConverter<std::shared_ptr<T>, std::enable_if_t<!std::is_base_of_v<ValueObject, T>>> {
+    static std::string getTypeName() {
+        if constexpr (requires { ValueConverter<T>::getTypeName(); }) {
+            return std::string(ValueConverter<T>::getTypeName());
+        } else {
+            return std::string(ValueConverter<T>::typeName);
+        }
+    }
+
+    static bool check(const Value& v) {
+        if (v.isNaN()) {
+            return true;
+        }
+        return ValueConverter<T>::check(v);
+    }
+
+    static std::shared_ptr<T> fromValue(const Value& v) {
+        if (v.isNaN()) {
+            return nullptr;
+        }
+        return std::make_shared<T>(ValueConverter<T>::fromValue(v));
+    }
+
+    static Value toValue(const std::shared_ptr<T>& ptr) {
+        if (!ptr) {
+            return NaNValue;
+        }
+        return ValueConverter<T>::toValue(*ptr);
+    }
+};
 
 // ------------- String ----------------
 template<>

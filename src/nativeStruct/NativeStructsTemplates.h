@@ -7,7 +7,10 @@
 #pragma once
 #include <cinttypes>
 #include <unordered_map>
+#include <memory>
 #include <functional>
+#include <optional>
+
 #include "templates/BaseTypeTraits.h"
 #include "templates/ValueTypeTraits.h"
 #include "core/Value.h"
@@ -211,22 +214,39 @@ struct ValueConverter<std::vector<T>> {
     }
 };
 
-// NOTE Example: SDL_GetRectEnclosingPoints
-// RegisterAutoFunction("SDL_GetRectEnclosingPoints",
-//     [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect>
-// {
-//         SDL_FRect result{};
-//         if (SDL_GetRectEnclosingPointsFloat(points.data(), (int)points.size(), clip, &result)) {
-//             return result;
-//         }
-//         return std::nullopt;
-//     },
-//     std::make_tuple(static_cast<const SDL_FRect*>(nullptr))
-// );
 
+// ------------- OPTIONAL ----------------
+template<typename T>
+struct ValueConverter<std::optional<T>> {
+    static std::string getTypeName() {
+        if constexpr (requires { ValueConverter<T>::getTypeName(); }) {
+            return std::string(ValueConverter<T>::getTypeName());
+        } else {
+            return std::string(ValueConverter<T>::typeName);
+        }
+    }
 
+    static bool check(const Value& v) {
+        if (v == NaNValue) {
+            return true;
+        }
+        return ValueConverter<T>::check(v);
+    }
 
+    static std::optional<T> fromValue(const Value& v) {
+        if (v == NaNValue) {
+            return std::nullopt;
+        }
+        return ValueConverter<T>::fromValue(v);
+    }
 
+    static Value toValue(const std::optional<T>& val) {
+        if (!val.has_value()) {
+            return NaNValue;
+        }
+        return ValueConverter<T>::toValue(*val);
+    }
+};
 
 // -----------------------------------------------------------------------------
 // for types like SDL_Window with unload function
@@ -332,6 +352,22 @@ struct NativeStructTraits<ptrType> { \
 // .addField("x", &FooVec::x)
 // .addField("y", &FooVec::y);
 
+// -----------------------------------------------------------------------------
+// type with pointer and count as lambda
+// -----------------------------------------------------------------------------
+
+// NOTE Example: SDL_GetRectEnclosingPoints
+// RegisterAutoFunction("SDL_GetRectEnclosingPoints",
+//     [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect>
+// {
+//         SDL_FRect result{};
+//         if (SDL_GetRectEnclosingPointsFloat(points.data(), (int)points.size(), clip, &result)) {
+//             return result;
+//         }
+//         return std::nullopt;
+//     },
+//     std::make_tuple(static_cast<const SDL_FRect*>(nullptr))
+// );
 // -----------------------------------------------------------------------------
 // non PoD Type (HANDLE)
 // -----------------------------------------------------------------------------

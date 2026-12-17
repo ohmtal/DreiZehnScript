@@ -49,8 +49,12 @@ constexpr uint64_t TAG_MASK         = 0x0007000000000000ULL; // for type safty -
 
 constexpr uint64_t QNAN_AND_TAG_MASK = 0x7FFF000000000000ULL; // ==> QNAN_MASK | TAG_MASK
 
-constexpr uint64_t TAG_INVALID_VALUE = 0xFFFFFFFFFFFFFFFFULL;
-constexpr uint64_t TAG_NIL_VALUE     = 0x1000000000000000ULL;
+constexpr uint64_t VAL_NAN           = QNAN_MASK | 0x0000000000000000ULL;
+constexpr uint64_t VAL_NIL           = QNAN_MASK | 0x0000000000000001ULL;
+constexpr uint64_t VAL_INVALID       = QNAN_MASK | 0x0000000000000002ULL;
+
+constexpr uint64_t VAL_FALSE         = QNAN_MASK | 0x0000000000000003ULL;
+constexpr uint64_t VAL_TRUE          = QNAN_MASK | 0x0000000000000004ULL;
 
 
 
@@ -59,9 +63,6 @@ struct Unsafe { };
 class Value {
 private:
     uint64_t mBits; // 8 byte value
-
-    explicit Value(uint64_t b) : mBits(b) {}
-
     std::string toStringSlowPath() const;
 
 public:
@@ -70,35 +71,46 @@ public:
 
     bool operator==(const Value& other) const { return mBits == other.mBits;}
     // -------------------------------------------------------------------------
-    inline Value(Unsafe, uint64_t rawBits) noexcept : mBits(rawBits) {}
+    constexpr Value(Unsafe, uint64_t rawBits) noexcept : mBits(rawBits) {}
     // -------------------------------------------------------------------------
-    Value(double d) {
-        mBits = std::bit_cast<uint64_t>(d);
+    constexpr Value(double d) noexcept {
+        // Normalisiert alle NaN-Varianten (inkl. -NaN) auf das kanonische VAL_NAN
+        mBits = (d != d) ? VAL_NAN : std::bit_cast<uint64_t>(d);
     }
     // -------------------------------------------------------------------------
-    Value(bool b) {
+    constexpr Value(bool b)noexcept {
         // NaN Mask + Int-Tag + 32-Bit Integers
         mBits = QNAN_MASK | TAG_INT | static_cast<uint32_t>(b);
     }
     // -------------------------------------------------------------------------
-    Value(int32_t i) {
+    constexpr Value(int32_t i) noexcept{
         // NaN Mask + Int-Tag + 32-Bit Integers
         mBits = QNAN_MASK | TAG_INT | static_cast<uint32_t>(i);
     }
     // -------------------------------------------------------------------------
-    Value(uint8_t i) {
+    constexpr Value(uint8_t i) noexcept{
         mBits = QNAN_MASK | TAG_INT | static_cast<uint32_t>(i);
     }
     // -------------------------------------------------------------------------
-    Value(uint32_t i) {
+    constexpr Value(uint32_t i) noexcept{
         // NaN Mask + Int-Tag + 32-Bit Integers
         mBits = QNAN_MASK | TAG_INT | i;
     }
-
     // -------------------------------------------------------------------------
-    // cant save that completly :/
-    Value(int64_t i) {
-        mBits = QNAN_MASK | TAG_INT | static_cast<int64_t>(i);
+    constexpr Value(uint64_t i) noexcept {
+        if (i <= INT32_MAX) { // Oder UINT32_MAX, falls asFastInt() unsigned handhabt
+            mBits = QNAN_MASK | TAG_INT | static_cast<uint32_t>(i);
+        } else {
+            mBits = std::bit_cast<uint64_t>(static_cast<double>(i));
+        }
+    }
+    // -------------------------------------------------------------------------
+    constexpr Value(int64_t i) noexcept {
+        if (i >= INT32_MIN && i <= INT32_MAX) {
+            mBits = QNAN_MASK | TAG_INT | static_cast<uint32_t>(i);
+        } else {
+            mBits = std::bit_cast<uint64_t>(static_cast<double>(i));
+        }
     }
     // -------------------------------------------------------------------------
     Value(std::string str) {
@@ -113,20 +125,18 @@ public:
     // -------------------------------------------------------------------------
     // -------------------------------------------------------------------------
     // overwrite for stateless lambas: TAG_SF_ID
-    Value(U32 symId, uint64_t tagFlag) {
+    constexpr Value(U32 symId, uint64_t tagFlag)noexcept {
         mBits = QNAN_MASK | tagFlag | static_cast<uint32_t>(symId);
     }
     // -------------------------------------------------------------------------
     // TAG_NATIVE_STRUCT
-    Value(uint16_t nativeTypeId, uint32_t instanceId) {
+    constexpr Value(uint16_t nativeTypeId, uint32_t instanceId) noexcept{
         uint64_t typePart = static_cast<uint64_t>(nativeTypeId) << 32;
         uint64_t idPart   = static_cast<uint64_t>(instanceId);
         mBits = QNAN_MASK | TAG_NATIVE_STRUCT | typePart | idPart;
     }
 
 
-    // -------------------------------------------------------------------------
-    Value(uint64_t bits,bool,bool,bool) { mBits = bits;}
     // -------------------------------------------------------------------------
     // --- Typ-Check ---
     // -------------------------------------------------------------------------
@@ -143,6 +153,11 @@ public:
         | (static_cast<uint64_t>(expectedTypeId) << 32);
         return (mBits & TYPE_CHECK_MASK) == expectedHeader;
     }
+    // inline bool isNaN()     const { return mBits == VAL_NAN; }
+    inline bool isNaN() const { return (mBits & ~0x8000000000000000ULL) == VAL_NAN; }
+    inline bool isNil()     const { return mBits == VAL_NIL; }
+    inline bool isInvalid() const { return mBits == VAL_INVALID; }
+    inline bool isNullish() const { return mBits == VAL_NAN || mBits == VAL_NIL; }
 
     inline ValueType getType() const {
         if ((mBits & QNAN_MASK) != QNAN_MASK) {
@@ -375,12 +390,12 @@ public:
 };
 
 
-    static const std::string EmptyString("");
-    static const Value EmptyStringValue = Value(EmptyString);
-    static const Value NumberNullValue = Value(0);
-    static const Value NaNValue = Value( std::numeric_limits<double>::quiet_NaN());
-    static const Value InvalidValue = Value(TAG_INVALID_VALUE,true,true,true);
-    static const Value NilValue    = Value(TAG_NIL_VALUE,true,true,true);
+    inline const std::string EmptyString("");
+    inline const Value EmptyStringValue = Value(EmptyString);
+    inline constexpr Value NumberNullValue = Value(0);
+    inline constexpr Value NaNValue     = Value(Unsafe{}, VAL_NAN);
+    inline constexpr Value InvalidValue = Value(Unsafe{}, VAL_INVALID);
+    inline constexpr Value NilValue     = Value(Unsafe{}, VAL_NIL);
 
     // Trampolin
     inline Value gFieldUseGetSetSentinel = NaNValue;

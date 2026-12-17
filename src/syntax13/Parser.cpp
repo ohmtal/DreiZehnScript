@@ -767,10 +767,10 @@ namespace DreiZehn {
                     PrintParseError("Assignment but no Variable Expression!");
                     return nullptr;
                 }
-                if (left->mNodeType == NodeType::ValueExpression) {
-                    PrintParseError("const value can not be assigned.");
-                    return nullptr;
-                }
+                // // if (left->mNodeType == NodeType::ValueExpression) {
+                // //     PrintParseError("const value can not be assigned.");
+                // //     return nullptr;
+                // // }
 
                 auto rhs = parseMath(PRECEDENCE_ASSIGN);
                 if (!rhs || !rhs.get()) {

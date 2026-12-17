@@ -202,8 +202,8 @@ start implementing the bytecode again.
     - [X] [struct] static toString (look at print)
     - nö: static fromVector 
 
-- [X] deny assign an call expression
-- [X] assign an const should post an error and NOT a assign a shadow variable
+- [~] deny assign an call expression
+- [~] assign an const should post an error and NOT a assign a shadow variable
 
 - ...
 

@@ -34,7 +34,7 @@
 BaseFlux::Main app;
 ImConsole gConsole;
 SDL_Point gMousePos = {0,0};
-
+DreiZehn::Value FluxObjectValue = DreiZehn::NaNValue;
 
 
 namespace fs = std::filesystem;
@@ -237,7 +237,9 @@ bool RunScriptWrapper(Environment& env, std::string filename) {
     env.getVM().resetChunk(); // doesnt matter if it's bytecode mode reset anyway
     RegisterScriptEvents(env); //new register!
     // GarbageCollection::run(); // clean the old stuff
-    return RunScriptFile(filename, env, Globals::ByteCodeMode); // run
+    if (!RunScriptFile(filename, env, Globals::ByteCodeMode)) return false; // run
+    FunctionMap::FireScriptEvent(env,evInit,{FluxObjectValue});
+    return true;
 }
 // ----------------------------------------------------------------------------
 void onDraw(SDL_Renderer* renderer, Environment& env) {
@@ -310,7 +312,7 @@ int main(int argc, char* argv[]) {
     // inject Flux Object
     BaseValueObject* FluxObject = new BaseValueObject();
 
-    Value FluxObjectValue = Value(FluxObject);
+    FluxObjectValue = Value(FluxObject);
     size_t tmpid = env.reserveAndSaveGlobal(SymbolTable::insert("Flux"), FluxObjectValue);
     FluxObject->mClassName ="Flux";
 
@@ -357,7 +359,7 @@ int main(int argc, char* argv[]) {
     };
     // -------------------------------------------------------------------------
 
-    app.OnRender = [&env,  &FluxObjectValue](SDL_Renderer* renderer) {
+    app.OnRender = [&env](SDL_Renderer* renderer) {
         onDraw( renderer, env);
         // Core::Eval("Flux::Render", env);
         FunctionMap::FireScriptEvent(env,evRender,{FluxObjectValue,Value(BaseFlux::getFrameTime() * 100.f)});
@@ -365,11 +367,11 @@ int main(int argc, char* argv[]) {
     };
 
     // -------------------------------------------------------------------------
-    app.OnUpdate = [&env,  FluxObjectValue](const float dt) {
+    app.OnUpdate = [&env](const float dt) {
         FunctionMap::FireScriptEvent(env,evUpdate,{FluxObjectValue,Value(dt)});
     };
     // -------------------------------------------------------------------------
-    app.OnEvent = [&env, &FluxObjectValue](const SDL_Event& event) {
+    app.OnEvent = [&env](const SDL_Event& event) {
         if (app.getImGuiIO())  {
             if (app.getImGuiIO()->WantTextInput) {
             if (event.type == SDL_EVENT_KEY_DOWN ||
@@ -429,7 +431,7 @@ int main(int argc, char* argv[]) {
 
     };
 
-    app.OnShutDown = [&env, &FluxObjectValue]() {
+    app.OnShutDown = [&env]() {
         // Core::Eval("Flux::ShutDown", env);
         FireScriptEvent(env,evShutDown,{FluxObjectValue});
         DreiZehn::ShutDown();

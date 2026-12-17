@@ -43,9 +43,20 @@ static bool testInitDone = false;
 IMPLEMENT_DREIZEHN_STRUCT(::SDL_FPoint)
 IMPLEMENT_DREIZEHN_STRUCT(::SDL_FRect)
 
+IMPLEMENT_DREIZEHN_HANDLE(SDL_Window*, SDL_DestroyWindow)
+
+SDL_Window* _Construct_SDL_Window(const char* title, int w, int h, Uint32 flags) {
+    return SDL_CreateWindow(title, w, h, flags);
+}
+DEFINE_FUNCTION(CreateWindow, SDL_Window*, (const char* title, int w, int h, Uint32 flags), (0), "") {
+    return SDL_CreateWindow(title, w, h, flags);
+}
+
 void initStructs() {
-    if (testInitDone) return;
-    testInitDone = true;
+    if (testInitDone) return; testInitDone = true;
+
+    // RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
+
     REGISTER_STRUCT(SDL_FPoint)
         .addField("x", &::SDL_FPoint::x)
         .addField("y", &::SDL_FPoint::y);
@@ -57,17 +68,11 @@ void initStructs() {
         .addField("h", &::SDL_FRect::h)
         ;
 
-        // RegisterAutoFunction("SDL_GetRectEnclosingPoints",
-        //                      [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::shared_ptr<SDL_FRect>
-        //                      {
-        //                          SDL_FRect result{};
-        //                          if (SDL_GetRectEnclosingPointsFloat(points.data(), static_cast<int>(points.size()), clip, &result)) {
-        //                              return std::make_shared<SDL_FRect>(result);
-        //                          }
-        //                          return nullptr;
-        //                      },
-        //                      std::make_tuple(static_cast<const SDL_FRect*>(nullptr))
-        // );
+    RegisterAutoFunction("SDL_FPoint",[](F32 x,F32 y)->SDL_FPoint {
+        auto o = SDL_FPoint(x,y); return o;}, std::make_tuple(0.f,0.f));
+
+    RegisterAutoFunction("SDL_FRect",[](F32 x,F32 y,F32 w, F32 h)->SDL_FRect {
+        auto o = SDL_FRect(x,y,w,h); return o;}, std::make_tuple(0.f,0.f,0.f,0.f));
 
     RegisterAutoFunction("SDL_GetRectEnclosingPoints",
             [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect>
@@ -270,7 +275,7 @@ DEFINE_NS_FUNCTION(flux,maxfps,U32,(S32 fps),(-1),"set get max fps") {
 void RegisterBaseFluxFunctions(Environment& env) {
     static bool mSymbolsLoaded = false; if (mSymbolsLoaded) return; mSymbolsLoaded = true;
 
-
+    initStructs();
     // // // SDL_FRect_Object::RegisterSymbols();
     // // // FunctionMap::RegisterFunction("flux::rect", [](std::span<Value> args, Value& ret) -> bool {
     // // //     return SDL_FRect_Object::Construct(args,ret);

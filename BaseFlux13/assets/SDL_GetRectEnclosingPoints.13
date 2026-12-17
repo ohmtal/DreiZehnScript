@@ -1,0 +1,77 @@
+-- -----------------------------------------------------------------------------
+-- BaseFlux13 Main
+-- Testing Array with String index
+--   if you want performace dont use string/arrays for loops
+-- -----------------------------------------------------------------------------
+define SDLK_ESCAPE 0x0000001b
+define SDLK_PAGEDOWN               0x4000004e
+define SDLK_RIGHT                  0x4000004f
+define SDLK_LEFT                   0x40000050
+define SDLK_DOWN                   0x40000051
+define SDLK_UP                     0x40000052
+
+-- -----------------------------------------------------------------------------
+-- To set parameters before it open the window
+function Flux::Setup(this)
+    print " *** setup"
+end
+-- -----------------------------------------------------------------------------
+define WIDTH   300.0
+define HEIGHT  200.0
+
+define ranw = fn() => (math::random(50,WIDTH-10))
+define ranh = fn() => (math::random(50,HEIGHT-10))
+
+function Flux::CreatePoints(this)
+    this.points = []->fill(5,fn()=> (p=SDL_FPoint(ranw(),ranh()),p))
+//     print "POINTS:" this.points
+    clip = SDL_FRect(10,10,300,100)
+    v = SDL_GetRectEnclosingPoints(this.points, clip);
+    this.rect =struct::toVector(v);
+    this.rect[2]+=10
+    this.rect[3]+=10
+    print "RECT:" this.rect
+end
+
+function Flux::Init(this)
+    print " *** Init"
+    this->CreatePoints
+    this.counter = 0;
+end
+-- -----------------------------------------------------------------------------
+function Flux::Update(this, dt)
+    this.counter += dt;
+    if (this.counter >= 1)
+        this->CreatePoints
+        this.counter = 0;
+    end
+end
+-- -----------------------------------------------------------------------------
+function Flux::Render(this, ft)
+    forEach(p, this.points)
+        flux::DrawRect([p.x,p.y,10,10],@[50,50,100,255],true)
+    end
+    if (this.rect) flux::DrawRect(@[10,119,300,2],@[40,40,0,255],false);;
+    if (this.rect) flux::DrawRect(this.rect,@[240,240,0,255],false);;
+
+    flux::Text 10 260 "SDL_GetRectEnclosingPoints" 2.0 YELLOW true DARKGRAY
+    flux::DrawFPS 10.0 30.0 1.5
+
+//     flux::Text(150, 30, "FOO", 1.5, BLUE, true, DARKGRAY)
+    flux::Text(150, 30,str::format("%03u", (1.0-this.counter)*100), 1.5, BLUE, true, RED)
+end
+-- -----------------------------------------------------------------------------
+function Flux::ShutDown(this)
+end
+-- -----------------------------------------------------------------------------
+function Flux::OnKey(this, keycode, isDown, mod)
+    if isDown
+        if keycode == SDLK_ESCAPE
+            flux::Close
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+function Flux::OnMouse(this, x, y, button, isDown)
+end
+

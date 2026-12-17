@@ -74,7 +74,7 @@ start implementing the bytecode again.
     - onGetArrayIndexPtr
     - onGetArrayByStringSymId
     
-## Make it Faster again 
+## Make it Faster again (1.0b)
 
 - Fields and Methods:
     - The old onGet/SetField vitual methods should be removed since it's a call 
@@ -194,23 +194,23 @@ start implementing the bytecode again.
     - StarField6(defined structs): 7.572u 0.208s 0:08.01 97.0%  !!!why??!!
 
 
+    
+# new features and fixes (1.0c)
+    
 - [ ] native struct 
     - static Clone command -- should be also used for all other types ? 
         - clone stuff to a function so i can use it in Vector and everywhere . 
     - static toVector all values pushed into a vector (look at print)
     - static toString (look at print)
     - static fromVector ? 
-    
-    
-    
-    
-## Missing 
 
 - [ ] deny assign an function
 - [ ] assign an const should post an error and NOT a assign a shadow variable
+
 - [ ] "slow" for i = ....
 - [ ] switch / case ; break; end; should be simple some jumps 
 - [ ] will i add a constructor ?! foo = new Bar()  ? or keep the foo = Bar::new()
+
 
 ## Port SDL3
 

@@ -13,6 +13,7 @@ I used my Benchmark Script from ElfScript:
 - 👾 DreiZehn(0.9a): 1.410u 0.005s 0:01.42 99.2%     0+0k 0+0io 0pf+0w 
 - 🐏 DLS 0.71: 1.456u 0.003s 0:01.46 99.3%
 - 🐢 DreiZehn(0.91c): 1.746u 0.006s 0:01.75 99.4%
+- 🐞 DreiZehn(1.0b): 1.836u 0.003s 0:01.84 99.4%
 - 👾 DreiZehn(0.9b ?!): 1.873u 0.004s 0:01.88 99.4%     0+0k 0+0io 0pf+0w
 - 🐞 DreiZehn(1.0a): 2.035u 0.006s 0:02.05 99.0%
 - 🐏 DLS 0.61: 2.054u 0.004s 0:02.07 99.0%     0+0k 0+0io 0pf+0w
@@ -58,6 +59,7 @@ it can happen, that when i restart the prog that it's only peek 310 not 340
 - 👾 DreiZehn(0.9e): 5.391u 0.200s 0:05.82 96.0% (peek: 600FPS, low: 500FPS)
 - 🐏 DLS 0.61: 5.934u 0.222s 0:06.35 96.8%     0+0k 0+0io 0pf+0w
 - 🐏 DLS 0.71: 6.040u 0.168s 0:06.39 97.0%
+- 🐞 DreiZehn(1.0b): 6.046u 0.188s 0:06.50 95.6%  (StarField5)
 - 🐢 DreiZehn(0.91c): 6.213u 0.196s 0:06.65 96.2%
 - 🐏 DLS 0.6: 6.391u 0.212s 0:06.83 96.6%     0+0k 0+0io 0pf+0w
 - 🐞 DreiZehn(1.0a): 6.708u 0.235s 0:07.15 96.9%
@@ -118,22 +120,16 @@ print "---------------------"
 
 ```
 
-## Field Benchmark
-Same as before but with Vector3Object field. 
-
-Note on 0.5b: While Variables  uses fast "++"/"--" fields only have the slower assign
-
-Note on 0.5c: Added inline OP and OP assign :) Nearly as fast as global var
-
+##  Dynamic Field Benchmark
 - 👾 DreiZehn(0.9f): 1.575u 0.003s 0:01.58 99.3%
 - 👾 DreiZehn(0.9f): 1.780u 0.007s 0:01.79 99.4%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.91c): 2.122u 0.005s 0:02.13 99.5%
+- 🐞 DreiZehn(1.0b): 2.449u 0.009s 0:02.46 99.1%
 - 👾 DreiZehn(0.9d): 2.709u 0.001s 0:02.72 99.2%     0+0k 0+0io 0pf+0w
 - 👾 DreiZehn(0.9e): 2.774u 0.004s 0:02.78 99.6%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.9e): 3.234u 0.003s 0:03.24 99.6%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.9c): 3.709u 0.004s 0:03.72 99.4%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.8e): 3.969u 0.005s 0:03.98 99.4%     0+0k 0+0io 0pf+0w
-- 🐏 DLS 0.71: 4.269u 0.009s 0:04.28 99.5%
 - 🐢 DreiZehn(0.8b): 5.150u 0.003s 0:05.16 99.8%     0+0k 0+0io 0pf+0w 
 - 🐢 DreiZehn(0.8a): 5.529u 0.003s 0:05.55 99.4%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.7c): 7.448u 0.005s 0:07.47 99.5%     0+0k 0+0io 0pf+0w
@@ -143,6 +139,12 @@ Note on 0.5c: Added inline OP and OP assign :) Nearly as fast as global var
 - 🐢 DreiZehn 0.6a: 11.743u 0.004s 0:11.78 99.6%    0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn 0.5c: 13.057u 0.004s 0:13.09 99.6%    0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn 0.5b: 19.794u 0.004s 0:19.85 99.6%    0+0k 0+0io 0pf+0w
+
+
+##  Native Struct Field Benchmark
+- 🐏 DLS 0.71: 4.269u 0.009s 0:04.28 99.5%
+- 🐞 DreiZehn(1.0b): 5.165u 0.009s 0:05.18 99.6%
+- 🐞 DreiZehn(1.0a): 9.898u 0.013s 0:09.93 99.6%
 
 
 ## Recursive function call scripts/test_fibonacci.13 (33)
@@ -167,6 +169,7 @@ print "Fib recursiv" num "=" (fib num)
 - Python (3.14.7): 0.649u 0.006s 0:00.65 98.4%     0+0k 0+0io 0pf+0w
 - 🐢 DreiZehn(0.91c): 0.677u 0.007s 0:00.68 98.5% 
 - 🐞 DreiZehn(1.0a): 0.712u 0.000s 0:00.71 100.0%
+- 🐞 DreiZehn(1.0b): 0.758u 0.003s 0:00.76 98.6%
 - 🐏 DLS 0.61: 0.796u 0.001s 0:00.80 98.7%   (special globals with stack)
 - 🐏 DLS 0.6: 0.998u 0.002s 0:01.00 99.0%   (special globals with stack)
 - ElfScript 0.8a: 1.199u 0.001s 0:01.20 99.1%     0+0k 0+0io 0pf+0w

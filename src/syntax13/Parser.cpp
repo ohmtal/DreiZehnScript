@@ -778,11 +778,6 @@ namespace DreiZehn {
                     return nullptr;
                 }
 
-                if (rhs->mNodeType == NodeType::CallExpression) {
-                    PrintParseError("Call Expression can not be Assigned.");
-                    return nullptr;
-                }
-
 
                 left = std::make_unique<AssignStatement>(
                     std::move(left), std::move(rhs)

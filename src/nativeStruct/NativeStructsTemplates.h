@@ -99,16 +99,22 @@ template<typename T>
 using CleanStructType = std::remove_cvref_t<std::remove_pointer_t<T>>;
 
 template<typename T>
-struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType<T>>::getTypeID())>> {
+concept HasNativeStructTraits =
+requires { NativeStructTraits<std::remove_cvref_t<T>>::getTypeID(); } ||
+requires { NativeStructTraits<CleanStructType<T>>::getTypeID(); };
+
+template<typename T>
+requires HasNativeStructTraits<T>
+struct ValueConverter<T> {
     static constexpr bool isDirectHandle = []() {
-        if constexpr (requires { { NativeStructTraits<T>::isHandle } -> std::convertible_to<bool>; }) {
-            return NativeStructTraits<T>::isHandle;
+        using RawT = std::remove_cvref_t<T>;
+        if constexpr (requires { { NativeStructTraits<RawT>::isHandle } -> std::convertible_to<bool>; }) {
+            return NativeStructTraits<RawT>::isHandle;
         }
         return false;
     }();
 
-    using StorageT = std::conditional_t<isDirectHandle, T, CleanStructType<T>>;
-
+    using StorageT = std::conditional_t<isDirectHandle, std::remove_cvref_t<T>, CleanStructType<T>>;
     // -------------------------------------------------------------------------
     static bool check(const Value& v) {
         return v.isNativeStruct(NativeStructTraits<StorageT>::getTypeID());
@@ -126,18 +132,29 @@ struct ValueConverter<T, std::void_t<decltype(NativeStructTraits<CleanStructType
     // -------------------------------------------------------------------------
     static T fromValue(const Value& v) {
         uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
-        StorageT* storedPtr = NativeStructTraits<StorageT>::getStorage().get(id);
+        auto stored = NativeStructTraits<StorageT>::getStorage().get(id);
 
         if constexpr (isDirectHandle) {
-            return storedPtr ? *storedPtr : nullptr;
+            return stored;
         } else if constexpr (std::is_pointer_v<T>) {
-            //  Struct-Pointer like SDL_FPoint*
-            return storedPtr;
+            return stored;
         } else {
-            //  Struct-Values like SDL_FPoint
-            return storedPtr ? *storedPtr : StorageT{};
+            return stored ? *stored : StorageT{};
         }
     }
+
+    // static T fromValue(const Value& v) {
+    //     uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
+    //     StorageT* storedPtr = NativeStructTraits<StorageT>::getStorage().get(id);
+    //
+    //     if constexpr (isDirectHandle) {
+    //         return storedPtr ? *storedPtr : nullptr;
+    //     } else if constexpr (std::is_pointer_v<T>) {
+    //         return storedPtr;
+    //     } else {
+    //         return storedPtr ? *storedPtr : StorageT{};
+    //     }
+    // }
 
     // -------------------------------------------------------------------------
     static std::string getTypeName() {

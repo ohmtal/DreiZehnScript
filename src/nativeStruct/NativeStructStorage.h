@@ -24,6 +24,7 @@ namespace DreiZehn {
             return INVALID_ID;
         }
         virtual bool canClone() const { return false; }
+        // virtual bool destroy(uint32_t id);
     };
 
     template <typename T, void (*UnloadFunc)(T&) = nullptr>
@@ -176,6 +177,31 @@ namespace DreiZehn {
                 return add(copy);
             }
         }
+
+        // // --------------- Manual Destroy -----------------------
+        // bool destroy(uint32_t id) {
+        //     uint32_t index = getIndex(id);
+        //     uint16_t gen = getGen(id);
+        //
+        //     if (index == 0 || index >= mVec.size() || !mVec[index].isActive || mVec[index].generation != gen) {
+        //         return false;
+        //     }
+        //
+        //     auto& slot = mVec[index];
+        //     if constexpr (UnloadFunc != nullptr) {
+        //         UnloadFunc(slot.data);
+        //     }
+        //     slot.isActive = false;
+        //     slot.data = T{};
+        //     slot.refCount = 0;
+        //
+        //     slot.generation = (slot.generation + 1) & GEN_MASK;
+        //     if (slot.generation == 0) slot.generation = 1;
+        //
+        //     mFreeIndices.push_back(index);
+        //     return true;
+        // }
+
 
     }; // Class
 }

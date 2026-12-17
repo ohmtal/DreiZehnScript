@@ -30,7 +30,7 @@ function Flux::CreatePoints(this)
     this.rect =struct::toVector(v);
     this.rect[2]+=10
     this.rect[3]+=10
-    print "RECT:" this.rect
+//     print "RECT:" this.rect
 end
 
 function Flux::Init(this)
@@ -68,6 +68,12 @@ function Flux::OnKey(this, keycode, isDown, mod)
     if isDown
         if keycode == SDLK_ESCAPE
             flux::Close
+        elif (keycode == SDLK_UP) && (!this.extrawin)
+            this.extrawin = SDL_CreateWindow("Babsack",100,100);
+            print this.extrawin
+        elif (keycode == SDLK_DOWN)
+            this.extrawin = 0
+//             core::gc
         end
     end
 end

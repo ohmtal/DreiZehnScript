@@ -48,14 +48,20 @@ IMPLEMENT_DREIZEHN_HANDLE(SDL_Window*, SDL_DestroyWindow)
 SDL_Window* _Construct_SDL_Window(const char* title, int w, int h, Uint32 flags) {
     return SDL_CreateWindow(title, w, h, flags);
 }
-DEFINE_FUNCTION(CreateWindow, SDL_Window*, (const char* title, int w, int h, Uint32 flags), (0), "") {
-    return SDL_CreateWindow(title, w, h, flags);
-}
+
+// // DEFINE_FUNCTION(SDL_DestroyWindow, bool, (Value winVal), (), "") {
+// //     if (!winVal.isNativeStruct(DreiZehn::NativeStructTraits<SDL_Window*>::getTypeID())) {
+// //         return false;
+// //     }
+// //     uint32_t id = static_cast<uint32_t>(winVal.getNativeStruct());
+// //       Replaced by sweep but then it should not be assigned!
+// //     return DreiZehn::NativeStructTraits<SDL_Window*>::getStorage().remove(id);
+// // }
 
 void initStructs() {
     if (testInitDone) return; testInitDone = true;
 
-    // RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
+    RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
 
     REGISTER_STRUCT(SDL_FPoint)
         .addField("x", &::SDL_FPoint::x)

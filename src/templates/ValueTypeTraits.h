@@ -35,7 +35,12 @@ namespace DreiZehn {
     };
 
     template<typename T>
-    struct ValueConverter<ValidPtr<T*>, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
+    concept CompleteType = requires { sizeof(T); };
+
+    template<typename T>
+    requires CompleteType<T> && std::is_base_of_v<ValueObject, T>
+    struct ValueConverter<ValidPtr<T*>> {
+    // struct ValueConverter<ValidPtr<T*>, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
         static std::string getTypeName() {
             return ValueConverter<T*>::getTypeName();
         }
@@ -203,9 +208,11 @@ struct ValueConverter<const char*> {
 // -----------------------------------------------------------------------------
 
 
+// template<typename T>
+// struct ValueConverter<T*, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
 template<typename T>
-struct ValueConverter<T*, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
-
+requires requires { sizeof(T); } && std::is_base_of_v<ValueObject, T>
+struct ValueConverter<T*> {
     static std::string getTypeName() {
         using CleanT = std::remove_cv_t<T>;
         int id = UserObjectTraits<CleanT>::getTypeID();

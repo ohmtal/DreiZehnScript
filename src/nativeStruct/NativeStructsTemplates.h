@@ -22,7 +22,12 @@
 
 
 namespace DreiZehn {
-
+    // ---
+    // i added it for a slowpath test .. no difference
+    void* resolveNativeStructPtrView(const uint32_t instanceId);
+    // ---
+    // common via Value
+    // the findStorage is bad here - i'll try to speed up later!
     inline void* resolveNativeStructPtr(const Value& v) {
         uint16_t rawTypeId  = v.getNativeStructTypeId();
         uint32_t instanceId = v.getNativeStructInstanceId();
@@ -216,6 +221,11 @@ public:
                 outRet = Value(viewTypeId, viewId);
                 return true;
             } else {
+                // // // TEST ----> 400ms ! lol does not work anymore!
+                // // uint32_t instId  = self.getNativeStructInstanceId();
+                // // void* ptr = DreiZehn::NativeStructTraits<StructT>::getStorage().getRawPtr(instId);
+                // //
+                // // // TEST PREV:
                 void* ptr = resolveNativeStructPtr(self);
                 if (!ptr) [[unlikely]] return false;
 
@@ -233,6 +243,16 @@ public:
             if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
             if (!ValueConverter<CleanMember>::check(newVal)) [[unlikely]] return false;
 
+            // // // // TEST! ------> bringt NIX!!
+            // // // void* ptr;
+            // // // uint16_t rawTypeId  = self.getNativeStructTypeId();
+            // // // uint32_t instanceId = self.getNativeStructInstanceId();
+            // // // if ((rawTypeId & StructViewTable::VIEW_FLAG) == 0) {
+            // // //     ptr = DreiZehn::NativeStructTraits<StructT>::getStorage().getRawPtr(instanceId);
+            // // // } else {
+            // // //     ptr = resolveNativeStructPtr(instanceId);
+            // // // }
+            // // // //TEST PREV: //
             void* ptr = resolveNativeStructPtr(self);
             if (!ptr) [[unlikely]] return false;
 

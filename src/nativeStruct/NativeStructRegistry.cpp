@@ -158,6 +158,18 @@ namespace DreiZehn {
          return NaNValue;
      }
 
+     //---------------------------
+     void* resolveNativeStructPtrView(const uint32_t instanceId) {
+         const StructViewEntry* view = StructViewTable::get(instanceId);
+         if (!view) return nullptr;
+
+         auto* parentStorage = NativeStructRegistry::findStorage(view->parentStorageTypeId);
+         if (!parentStorage) return nullptr;
+
+         void* basePtr = parentStorage->getRawPtr(view->parentInstanceId);
+         return basePtr ? (static_cast<uint8_t*>(basePtr) + view->byteOffset) : nullptr;
+     }
+
 
 
 }

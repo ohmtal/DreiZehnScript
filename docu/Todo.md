@@ -210,27 +210,22 @@ start implementing the bytecode again.
     - brain damage 
     - ... it lives! ...
     - test_struct(float): 6.883u 0.006s 0:06.90 99.7%     0+0k 8+0io 0pf+0w 
-    - better but slower ^^ << should be faster since it use raw pointer now!
+    - better but slower !
     - Starfield3 7.054u 0.192s 0:07.45 97.1% :( lost a second
     - yes resolveNativeStructPtr need to be looked up ^^ and my flat vector is useless here 
+    - i dont care - more features is better than more speed. I'am the only one who use this anyway :P
     
-# new features and fixes (1.0d)
+- i started testing again - the only way would be separate get/set into flat cache if possible.
 
-- [ ] deny assign an call expression
-- [ ] assign an const should post an error and NOT a assign a shadow variable
-
-
-## Port SDL3 
-
-When i get the field access fast"er" again it's time to use it ;)
+## Port SDL3 (1.0d)
+Only Bugfixes now! Do not go to i want it faster madness - fast enough for small games.
+When i get the field access fast"er" again it's time to use it ;) << I did but i got it slower again *lol* 4.9sec => 6.8sec test_struct
 With native types and trampoline in place it should be much easier to "auto" link SDL3. 
-There are some functions expecting a pointer list - this will be tricky but the 
-basics should be easy. 
+I need to skip some but i will start with `SDL_rect.h` then renderer and input.
 
-## Interpreter
-- [ ] *maybe* Interpreter like in gc: i should lock gc and dissable the assign/release madness.    
 
-## ByteCode
+
+## ByteCode (after SDL3! and maybe raylib)
 
 Should i think about bytecode registers now ? since i disabled all i can 
 redesign it. But this in only fast for local variables not for fields or 
@@ -243,6 +238,11 @@ methods -- or i need a sync again --
 
     
 ## Maybe
+- [ ] Interpreter like in BC: i should lock gc and dissable the assign/release madness.    
+
+- [ ] deny assign an call expression `function foo();; foo = 3;` cause trouble on bad programming. 
+- [ ] assign an const should post an error and NOT a assign a shadow variable `math::pi = 9`
+    - i had added it but it colide with my option `=` in define. So it need to check if a define is set.
 
 - [ ] "slow" for i = ....
 - [ ] switch / case ; break; end; but elif does the same so really ? 

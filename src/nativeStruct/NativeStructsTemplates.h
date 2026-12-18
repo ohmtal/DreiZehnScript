@@ -23,6 +23,26 @@
 
 namespace DreiZehn {
 
+    inline void* resolveNativeStructPtr(const Value& v) {
+        uint16_t rawTypeId  = v.getNativeStructTypeId();
+        uint32_t instanceId = v.getNativeStructInstanceId();
+
+        if ((rawTypeId & StructViewTable::VIEW_FLAG) == 0) {
+            auto* storage = NativeStructRegistry::findStorage(rawTypeId);
+            return storage ? storage->getRawPtr(instanceId) : nullptr;
+        } else {
+            const StructViewEntry* view = StructViewTable::get(instanceId);
+            if (!view) return nullptr;
+
+            auto* parentStorage = NativeStructRegistry::findStorage(view->parentStorageTypeId);
+            if (!parentStorage) return nullptr;
+
+            void* basePtr = parentStorage->getRawPtr(view->parentInstanceId);
+            return basePtr ? (static_cast<uint8_t*>(basePtr) + view->byteOffset) : nullptr;
+        }
+    }
+
+
 template<typename T> struct MemberPointerTraits;
 template<typename C, typename M>
 struct MemberPointerTraits<M C::*> {

@@ -203,14 +203,17 @@ start implementing the bytecode again.
     - nö: static fromVector 
 
     
-
 - [X] enclosed Struct (see also baseFlux13 / EnclosedStruct in bindings)
     - `struct EnclosedStruct { SDL_FRect rect; SDL_FPoint point; };`
     - i can construct it
     - i can set complete rect or point but not it's members
     - brain damage 
     - ... it lives! ...
-
+    - test_struct(float): 6.883u 0.006s 0:06.90 99.7%     0+0k 8+0io 0pf+0w 
+    - better but slower ^^ << should be faster since it use raw pointer now!
+    - Starfield3 7.054u 0.192s 0:07.45 97.1% :( lost a second
+    - yes resolveNativeStructPtr need to be looked up ^^ and my flat vector is useless here 
+    
 # new features and fixes (1.0d)
 
 - [ ] deny assign an call expression

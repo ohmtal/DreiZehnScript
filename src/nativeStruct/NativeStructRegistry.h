@@ -252,12 +252,6 @@ public:
     }
 private:
 
-    // static INativeStructStorage* findStorage(uint16_t typeId) {
-    //     auto& map = getStorages();
-    //     if (typeId >= map.size()) return nullptr;
-    //     return map[typeId];
-    // }
-
     static std::vector<INativeStructStorage*>& getStorages() {
         static std::vector<INativeStructStorage*> storages;
 
@@ -344,7 +338,6 @@ inline void StructViewTable::sweep(uint64_t curTime, uint64_t maxAgeMs) {
     }
 }
 
-void* resolveNativeStructPtr(const Value& v);
-
+// void* resolveNativeStructPtr(const Value& v);
 
 } // namespace DreiZehn

@@ -38,8 +38,11 @@ typedef SDL_Color Color;
 struct EnclosedStruct { SDL_FRect rect; SDL_FPoint point; };
 
 static bool testInitDone = false;
-IMPLEMENT_DREIZEHN_STRUCT(::SDL_FPoint)
+IMPLEMENT_DREIZEHN_STRUCT(::SDL_Rect)
+IMPLEMENT_DREIZEHN_STRUCT(::SDL_Point)
 IMPLEMENT_DREIZEHN_STRUCT(::SDL_FRect)
+IMPLEMENT_DREIZEHN_STRUCT(::SDL_FPoint)
+
 IMPLEMENT_DREIZEHN_STRUCT(::EnclosedStruct)
 
 IMPLEMENT_DREIZEHN_HANDLE(SDL_Window*, SDL_DestroyWindow)
@@ -60,18 +63,28 @@ void initStructs() {
     if (testInitDone) return; testInitDone = true;
 
     RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
+    REGISTER_STRUCT(::SDL_Rect)
+    .addField("y", &::SDL_Rect::y)
+    .addField("x", &::SDL_Rect::x)
+    .addField("w", &::SDL_Rect::w)
+    .addField("h", &::SDL_Rect::h)
+    ;
+    REGISTER_STRUCT(::SDL_Point)
+    .addField("y", &::SDL_Point::y)
+    .addField("x", &::SDL_Point::x)
+    ;
+    REGISTER_STRUCT(::SDL_FRect)
+    .addField("y", &::SDL_FRect::y)
+    .addField("x", &::SDL_FRect::x)
+    .addField("w", &::SDL_FRect::w)
+    .addField("h", &::SDL_FRect::h)
+    ;
+    REGISTER_STRUCT(::SDL_FPoint)
+    .addField("y", &::SDL_FPoint::y)
+    .addField("x", &::SDL_FPoint::x)
+    ;
 
 
-    REGISTER_STRUCT(SDL_FPoint)
-        .addField("x", &::SDL_FPoint::x)
-        .addField("y", &::SDL_FPoint::y);
-
-    REGISTER_STRUCT(SDL_FRect)
-        .addField("x", &::SDL_FRect::x)
-        .addField("y", &::SDL_FRect::y)
-        .addField("w", &::SDL_FRect::w)
-        .addField("h", &::SDL_FRect::h)
-        ;
 
     REGISTER_STRUCT(EnclosedStruct)
         .addField("rect", &::EnclosedStruct::rect)

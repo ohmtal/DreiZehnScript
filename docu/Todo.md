@@ -217,13 +217,42 @@ start implementing the bytecode again.
     
 - i started testing again - the only way would be separate get/set into flat cache if possible.
 
+- [X] my json parser fail at : `{"file":"SDL_audio.h","kind":"callback","name":"SDL_AudioStreamDataCompleteCallback","return_type":"void","params":[{"index":0,"type":"void *"},{"index":1,"type":"const void *"},{"index":2,"type":"int"}]}`
+
+- [ ] Parser Error need to show the Filename !!! with includes it's guessing! 
+    - Include 
+        - Env has current file but this is not enough - it should be a vector 
+    - Console
+    
+- [ ] Parser did not detect an function call argument which is not defined and
+    cause drop an: `error] LOAD: LOCALS REGISTER OUT OF BOUNDS: [1|18] => 65536`
+
+- [ ] Foreach does not like paren and comma
+
+    
 ## Port SDL3 (1.0d)
 Only Bugfixes now! Do not go to i want it faster madness - fast enough for small games.
 When i get the field access fast"er" again it's time to use it ;) << I did but i got it slower again *lol* 4.9sec => 6.8sec test_struct
 With native types and trampoline in place it should be much easier to "auto" link SDL3. 
 I need to skip some but i will start with `SDL_rect.h` then renderer and input.
 
+- [ ] const: `./run.sh SDL_keycode.h`
+- [ ] structs: `/run.sh SDL_rect.h`
+- [ ] handles: 
+    - [ ] broke my json parser: `[error] Expected ',' or ']'`
+    - [ ] not in json file !!! ==> {"file":"SDL_video.h","kind":"handle","subkind":"opaque_struct","name":"SDL_Window"}
+        - SDL_Window => `kind::handle` + `subkind:opaque_struct`
+        - SDL_WindowID => `kind::handle` + `subkind:id`
+        - SDL_GLContext => `kind::handle` + `subkind:pointer` 
+    - [ ] `./run.sh SDL_video.h`
+- [ ] unions:
+    - SDL_Event => `kind:union` 
 
+    
+    
+    
+    
+    
 
 ## ByteCode (after SDL3! and maybe raylib)
 

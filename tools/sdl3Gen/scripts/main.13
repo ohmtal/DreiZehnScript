@@ -1,62 +1,72 @@
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 --  Copyright (c) 2026 Thomas Hühn (XXTH)
 --  SPDX-License-Identifier: MIT
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 --  SDL3 to  DreiZehn
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 import All
 include "../../common/FileTools.13" true
 include "../../common/JSONParser.13" true
 include "scripts/sourceGen.13" false
 include "scripts/tokens.13" true
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 if sys::args->size() < 3
     error "missing parameter Usage: main.13 SDL_File.h"
     return false
 end
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 headerFile = sys::args[2]
-baseName = str::substr  headerFile 0 -2
+baseName = str::substr(headerFile,0,-2)
 
-jsonFilename = str::concat "json/" headerFile  ".json"
+
+jsonFilename = str::format("json/%s.json", headerFile)
+
+// while core::breath(); core::sleep 16; end; //NOTE STOP NOTE
+
 print "** loading " jsonFilename
 fileTool = FileTool::new jsonFilename
 fileTool->load
-if fileTool.content == ""; error "Failed to load " jsonFilename; return; end
+if (fileTool.content == ""); error("Failed to load ",jsonFilename); return; end
 # print "*** CONTENT:" fileTool.content; return;
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 --  last boolean is debug flag
 print "** start json parser ....."
-parser = Parser::new fileTool.content false
+parser = Parser::new(fileTool.content, true)
+if (!parser)
+    print "Parse failed"
+end
 // // parser->dump
 print "** start tokens ....."
-tokenWorker  = Tokens::new parser true
+tokenWorker  = Tokens::new(baseName,parser,false)
 
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 --  TEST with CONSOLE
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 global doReload = false
 function postRL; doReload = false if sys::args->size() > 1; run(sys::args[1]) ;; end
 function rl; doReload = true;;
--- -----------------------------------------------------------------------------
-print "SAVING CONST: " (REGISTER_CONST != "")
-if (REGISTER_CONST != "")
+// -----------------------------------------------------------------------------
+print "SAVING CONST: " (tokenWorker.constBody != "")
+if (tokenWorker.constBody != "")
     fileTool.filename = "output/" .. baseName .. "_const.cpp"
-    fileTool.content = REGISTER_CONST
+    fileTool.content = tokenWorker.constBody
     fileTool->save
 end
 
-if (REGISTER_OBJ != "")
-    fileTool.filename = "output/" .. baseName .. "_objects.cpp"
-    fileTool.content = REGISTER_OBJ
-    fileTool->save
-end
+print "IMPLEMENT BODY:\n" tokenWorker.implementBody;
+print "REGISTER BODY:\n" tokenWorker.registerBody;
 
-if (REGISTER_STR != "")
-    fileTool.filename = "output/" .. baseName .. "_addreg.cpp"
-    fileTool.content = REGISTER_STR
-    fileTool->save
-end
+// if (REGISTER_OBJ != "")
+//     fileTool.filename = "output/" .. baseName .. "_objects.cpp"
+//     fileTool.content = REGISTER_OBJ
+//     fileTool->save
+// end
+//
+// if (REGISTER_STR != "")
+//     fileTool.filename = "output/" .. baseName .. "_addreg.cpp"
+//     fileTool.content = REGISTER_STR
+//     fileTool->save
+// end
 
 
 

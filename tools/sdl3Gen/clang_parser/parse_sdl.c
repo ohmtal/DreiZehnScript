@@ -120,37 +120,6 @@ static enum CXChildVisitResult visit(
                 clang_disposeString(fieldTypeStr);
             }
 
-            // *** enum / const ***
-            // else if (kind == CXCursor_EnumDecl && clang_isCursorDefinition(cursor)) {
-            //     printf("{\"file\":\"%s\",\"kind\":\"enum\",\"name\":\"%s\"}\n", short_filename, name);
-            // }
-            // else if (kind == CXCursor_EnumConstantDecl && parentKind == CXCursor_EnumDecl) {
-            //     long long enumValue = clang_getEnumConstantDeclValue(cursor);
-            //
-            //     CXString parentNameStr = clang_getCursorSpelling(parent);
-            //     const char *enumName = clang_getCString(parentNameStr);
-            //
-            //     char typedefName[256] = "";
-            //     if (enumName == NULL || enumName[0] == '\0') {
-            //         CXType parentType = clang_getCursorType(parent);
-            //         CXString typeNameStr = clang_getTypeSpelling(parentType);
-            //
-            //         const char* rawTypeName = clang_getCString(typeNameStr);
-            //         if (rawTypeName && strncmp(rawTypeName, "enum ", 5) != 0) {
-            //             snprintf(typedefName, sizeof(typedefName), "%s", rawTypeName);
-            //             enumName = typedefName;
-            //         } else {
-            //             enumName = "anonymous";
-            //         }
-            //         clang_disposeString(typeNameStr);
-            //     }
-            //
-            //     printf("{\"file\":\"%s\",\"kind\":\"enum_constant\",\"enum\":\"%s\",\"name\":\"%s\",\"value\":\"%lld\"}\n",
-            //            short_filename, enumName, name, enumValue);
-            //
-            //     clang_disposeString(parentNameStr);
-            // }
-
 
             else if (kind == CXCursor_EnumConstantDecl && parentKind == CXCursor_EnumDecl) {
                 CXString parentNameStr = clang_getCursorSpelling(parent);
@@ -164,58 +133,256 @@ static enum CXChildVisitResult visit(
 
             // *** macros ***
             else if (kind == CXCursor_MacroDefinition) {
-
-                if (clang_Cursor_isMacroFunctionLike(cursor)) {
+                if (clang_Cursor_isMacroBuiltin(cursor)) {
+                    clang_disposeString(nameStr);
+                    clang_disposeString(path);
                     return CXChildVisit_Continue;
                 }
 
-                CXSourceRange range = clang_getCursorExtent(cursor);
-                CXSourceLocation startLoc = clang_getRangeStart(range);
-                CXSourceLocation endLoc = clang_getRangeEnd(range);
-                unsigned startOffset = 0, endOffset = 0;
+                // Function Macros (#define SDL_WINDOWPOS_CENTERED_DISPLAY(X) ...)
+                if (clang_Cursor_isMacroFunctionLike(cursor)) {
+                    CXTranslationUnit tu = clang_Cursor_getTranslationUnit(cursor);
+                    CXSourceRange range = clang_getCursorExtent(cursor);
 
-                clang_getFileLocation(startLoc, &file, NULL, NULL, &startOffset);
-                clang_getFileLocation(endLoc, &file, NULL, NULL, &endOffset);
+                    CXToken *tokens = NULL;
+                    unsigned numTokens = 0;
+                    clang_tokenize(tu, range, &tokens, &numTokens);
 
-                if (endOffset > startOffset) {
-                    FILE *f = fopen(filename, "r");
-                    if (f) {
-                        unsigned length = endOffset - startOffset;
-                        char *buffer = malloc(length + 1);
-                        if (buffer) {
-                            fseek(f, startOffset, SEEK_SET);
-                            if (fread(buffer, 1, length, f) == length) {
-                                buffer[length] = '\0';
-                                char *ptr = buffer;
-                                if (strncmp(ptr, "#define", 7) == 0) ptr += 7;
-                                while (*ptr == ' ' || *ptr == '\t') ptr++;
-                                if (strncmp(ptr, name, strlen(name)) == 0) ptr += strlen(name);
-                                while (*ptr == ' ' || *ptr == '\t') ptr++;
+                    if (numTokens >= 3) {
+                        printf("{\"file\":\"%s\",\"kind\":\"function_macro\",\"name\":\"%s\",\"params\":[",
+                               short_filename, name);
 
-                                char *end = ptr + strlen(ptr) - 1;
-                                while (end >= ptr && (*end == '\n' || *end == '\r' || *end == ' ' || *end == '\t')) {
-                                    *end = '\0';
-                                    end--;
+                        unsigned i = 1;
+                        int firstParam = 1;
+
+                        CXString openParen = clang_getTokenSpelling(tu, tokens[i]);
+                        if (strcmp(clang_getCString(openParen), "(") == 0) {
+                            i++;
+                            while (i < numTokens) {
+                                CXString tokStr = clang_getTokenSpelling(tu, tokens[i]);
+                                const char *t = clang_getCString(tokStr);
+
+                                if (strcmp(t, ")") == 0) {
+                                    clang_disposeString(tokStr);
+                                    i++;
+                                    break;
                                 }
-
-                                if (strlen(ptr) > 0) {
-                                     char *safe_value = escape_json_string(ptr);
-                                    printf("{\"file\":\"%s\",\"kind\":\"constant_macro\",\"name\":\"%s\",\"value\":\"%s\"}\n",
-                                           short_filename, name, safe_value ? safe_value : "");
-
-                                    // printf("{\"file\":\"%s\",\"kind\":\"constant_macro\",\"name\":\"%s\",\"value\":\"%s\"}\n",
-                                           // short_filename, name, ptr);
+                                if (strcmp(t, ",") != 0) {
+                                    if (!firstParam) printf(",");
+                                    printf("\"%s\"", t);
+                                    firstParam = 0;
                                 }
+                                clang_disposeString(tokStr);
+                                i++;
                             }
-                            free(buffer);
                         }
-                        fclose(f);
+                        clang_disposeString(openParen);
+
+                        printf("],\"body\":\"");
+
+                        // other tokens
+                        for (; i < numTokens; i++) {
+                            CXString tokStr = clang_getTokenSpelling(tu, tokens[i]);
+                            char *safe_tok = escape_json_string(clang_getCString(tokStr));
+                            if (safe_tok) {
+                                printf("%s", safe_tok);
+                                free(safe_tok);
+                            }
+                            if (i < numTokens - 1) {
+                                printf(" ");
+                            }
+                            clang_disposeString(tokStr);
+                        }
+
+                        printf("\"}\n");
+                    }
+
+                    clang_disposeTokens(tu, tokens, numTokens);
+                }
+                // const macros =>  #define SDL_INIT_VIDEO 0x20u)
+                else {
+                    CXSourceRange range = clang_getCursorExtent(cursor);
+                    CXSourceLocation startLoc = clang_getRangeStart(range);
+                    CXSourceLocation endLoc = clang_getRangeEnd(range);
+                    unsigned startOffset = 0, endOffset = 0;
+
+                    clang_getFileLocation(startLoc, &file, NULL, NULL, &startOffset);
+                    clang_getFileLocation(endLoc, &file, NULL, NULL, &endOffset);
+
+                    if (endOffset > startOffset) {
+                        FILE *f = fopen(filename, "r");
+                        if (f) {
+                            unsigned length = endOffset - startOffset;
+                            char *buffer = malloc(length + 1);
+                            if (buffer) {
+                                fseek(f, startOffset, SEEK_SET);
+                                if (fread(buffer, 1, length, f) == length) {
+                                    buffer[length] = '\0';
+                                    char *ptr = buffer;
+                                    if (strncmp(ptr, "#define", 7) == 0) ptr += 7;
+                                    while (*ptr == ' ' || *ptr == '\t') ptr++;
+                                    if (strncmp(ptr, name, strlen(name)) == 0) ptr += strlen(name);
+                                    while (*ptr == ' ' || *ptr == '\t') ptr++;
+
+                                    char *end = ptr + strlen(ptr) - 1;
+                                    while (end >= ptr && (*end == '\n' || *end == '\r' || *end == ' ' || *end == '\t')) {
+                                        *end = '\0';
+                                        end--;
+                                    }
+
+                                    if (strlen(ptr) > 0) {
+                                        char *safe_value = escape_json_string(ptr);
+                                        printf("{\"file\":\"%s\",\"kind\":\"constant_macro\",\"name\":\"%s\",\"value\":\"%s\"}\n",
+                                               short_filename, name, safe_value ? safe_value : "");
+                                        if (safe_value) free(safe_value);
+                                    }
+                                }
+                                free(buffer);
+                            }
+                            fclose(f);
+                        }
                     }
                 }
             }
 
+            // else if (kind == CXCursor_MacroDefinition) {
+            //
+            //     if (clang_Cursor_isMacroFunctionLike(cursor)) {
+            //         return CXChildVisit_Continue;
+            //     }
+            //
+            //     CXSourceRange range = clang_getCursorExtent(cursor);
+            //     CXSourceLocation startLoc = clang_getRangeStart(range);
+            //     CXSourceLocation endLoc = clang_getRangeEnd(range);
+            //     unsigned startOffset = 0, endOffset = 0;
+            //
+            //     clang_getFileLocation(startLoc, &file, NULL, NULL, &startOffset);
+            //     clang_getFileLocation(endLoc, &file, NULL, NULL, &endOffset);
+            //
+            //     if (endOffset > startOffset) {
+            //         FILE *f = fopen(filename, "r");
+            //         if (f) {
+            //             unsigned length = endOffset - startOffset;
+            //             char *buffer = malloc(length + 1);
+            //             if (buffer) {
+            //                 fseek(f, startOffset, SEEK_SET);
+            //                 if (fread(buffer, 1, length, f) == length) {
+            //                     buffer[length] = '\0';
+            //                     char *ptr = buffer;
+            //                     if (strncmp(ptr, "#define", 7) == 0) ptr += 7;
+            //                     while (*ptr == ' ' || *ptr == '\t') ptr++;
+            //                     if (strncmp(ptr, name, strlen(name)) == 0) ptr += strlen(name);
+            //                     while (*ptr == ' ' || *ptr == '\t') ptr++;
+            //
+            //                     char *end = ptr + strlen(ptr) - 1;
+            //                     while (end >= ptr && (*end == '\n' || *end == '\r' || *end == ' ' || *end == '\t')) {
+            //                         *end = '\0';
+            //                         end--;
+            //                     }
+            //
+            //                     if (strlen(ptr) > 0) {
+            //                          char *safe_value = escape_json_string(ptr);
+            //                         printf("{\"file\":\"%s\",\"kind\":\"constant_macro\",\"name\":\"%s\",\"value\":\"%s\"}\n",
+            //                                short_filename, name, safe_value ? safe_value : "");
+            //
+            //                         // printf("{\"file\":\"%s\",\"kind\":\"constant_macro\",\"name\":\"%s\",\"value\":\"%s\"}\n",
+            //                                // short_filename, name, ptr);
+            //                     }
+            //                 }
+            //                 free(buffer);
+            //             }
+            //             fclose(f);
+            //         }
+            //     }
+            // }
+            // ** Opaque Struct Handles (typedef struct SDL_Window SDL_Window;) **
+            else if (kind == CXCursor_StructDecl && !clang_isCursorDefinition(cursor)) {
+                // Prüfen, ob in der gesamten Translation Unit irgendwo eine Definition existiert
+                CXCursor def = clang_getCursorDefinition(cursor);
+                if (clang_Cursor_isNull(def) && name && strlen(name) > 0) {
+                    printf("{\"file\":\"%s\",\"kind\":\"handle\",\"subkind\":\"opaque_struct\",\"name\":\"%s\"}\n",
+                           short_filename, name);
+                }
+            }
+
+            // **  Typedef Handles (typedef void *SDL_GLContext; oder ID-Handles) **
+            else if (kind == CXCursor_TypedefDecl) {
+                CXType underlying = clang_getTypedefDeclUnderlyingType(cursor);
+                CXType canonical = clang_getCanonicalType(underlying);
+
+                // Fall A: Pointer-Handles wie SDL_GLContext (typedef void *SDL_GLContext;)
+                // if (canonical.kind == CXType_Pointer) {
+                //     CXType pointee = clang_getPointeeType(canonical);
+                //     // Nur void* abfangen (Funktionspointer-Typedefs wie SDL_AudioCallback ausschließen!)
+                //     if (pointee.kind == CXType_Void) {
+                //         printf("{\"file\":\"%s\",\"kind\":\"handle\",\"subkind\":\"pointer\",\"name\":\"%s\"}\n",
+                //                short_filename, name);
+                //     }
+                // }
+                if (canonical.kind == CXType_Pointer) {
+                    CXType pointee = clang_getPointeeType(canonical);
+
+                    // A: Void-Pointer Handle (wie SDL_GLContext)
+                    if (pointee.kind == CXType_Void) {
+                        printf("{\"file\":\"%s\",\"kind\":\"handle\",\"subkind\":\"pointer\",\"name\":\"%s\"}\n",
+                               short_filename, name);
+                    }
+                    // B: Callback / Functionspointer (SDL_HintCallback)
+                    else if (pointee.kind == CXType_FunctionProto) {
+                        CXType returnType = clang_getResultType(pointee);
+                        CXString retTypeStr = clang_getTypeSpelling(returnType);
+                        int num_args = clang_getNumArgTypes(pointee);
+
+                        printf("{\"file\":\"%s\",\"kind\":\"callback\",\"name\":\"%s\",\"return_type\":\"%s\",\"params\":[",
+                               short_filename, name, clang_getCString(retTypeStr));
+
+                        for (int i = 0; i < num_args; i++) {
+                            CXType argType = clang_getArgType(pointee, i);
+                            CXString argTypeStr = clang_getTypeSpelling(argType);
+
+                            printf("{\"index\":%d,\"type\":\"%s\"}", i, clang_getCString(argTypeStr));
+                            if (i < num_args - 1) {
+                                printf(",");
+                            }
+                            clang_disposeString(argTypeStr);
+                        }
+
+                        printf("]}\n");
+                        clang_disposeString(retTypeStr);
+                    }
+                }
+
+                // ID-Handles like SDL_WindowID, SDL_JoystickID, SDL_AudioDeviceID
+                else if (canonical.kind == CXType_UInt || canonical.kind == CXType_ULong || canonical.kind == CXType_ULongLong) {
+                    size_t len = strlen(name);
+                    if (len > 2 && strcmp(name + len - 2, "ID") == 0) {
+                        CXString typeStr = clang_getTypeSpelling(underlying);
+                        printf("{\"file\":\"%s\",\"kind\":\"handle\",\"subkind\":\"id\",\"name\":\"%s\",\"type\":\"%s\"}\n",
+                               short_filename, name, clang_getCString(typeStr));
+                        clang_disposeString(typeStr);
+                    }
+                }
+
+            }
+            // ** unions & union fields **
+            else if (kind == CXCursor_UnionDecl && clang_isCursorDefinition(cursor)) {
+                printf("{\"file\":\"%s\",\"kind\":\"union\",\"name\":\"%s\"}\n", short_filename, name);
+            }
+            else if (kind == CXCursor_FieldDecl && parentKind == CXCursor_UnionDecl) {
+                CXString parentNameStr = clang_getCursorSpelling(parent);
+                CXString fieldTypeStr = clang_getTypeSpelling(clang_getCursorType(cursor));
+
+                printf("{\"file\":\"%s\",\"kind\":\"union_field\",\"union\":\"%s\",\"field\":\"%s\",\"type\":\"%s\"}\n",
+                       short_filename, clang_getCString(parentNameStr), name, clang_getCString(fieldTypeStr));
+
+                clang_disposeString(parentNameStr);
+                clang_disposeString(fieldTypeStr);
+            }
+
+
             clang_disposeString(nameStr);
         }
+
         clang_disposeString(path);
     }
 

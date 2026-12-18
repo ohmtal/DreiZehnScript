@@ -159,7 +159,8 @@ namespace DreiZehn {
 
     void Parser::PrintParseError(const std::string& message
     , const std::string& p1 ,const std::string& p2 ,const std::string& p3 ) {
-        Tools::errorf("[Parser LINE:%d]: %s %s %s %s\n  ==> %s\n",lineNumber
+        Tools::errorf("[Parser FILE:%s,LINE:%d]: %s %s %s %s\n  ==> %s\n"
+            , mEnvPtr ? mEnvPtr->getCurrentFilename().c_str() : "", lineNumber
             , message.c_str(),p1.c_str(),p2.c_str(),p3.c_str()
             , getLine().c_str());
         PacMan(); // WE got an error in a line let him eat all current tokens!
@@ -167,15 +168,17 @@ namespace DreiZehn {
     }
     void Parser::PrintParseWarning(const std::string& message
     , const std::string& p1 ,const std::string& p2 ,const std::string& p3 ) {
-        Tools::warnf("[Parser LINE:%d]: %s %s %s %s\n==>%s\n",lineNumber
+        Tools::warnf("[Parser FILE:%s,LINE:%d]: %s %s %s %s\n==>%s\n"
+         , mEnvPtr ? mEnvPtr->getCurrentFilename().c_str() : "",lineNumber
         , message.c_str(),p1.c_str(),p2.c_str(),p3.c_str()
         , getLine().c_str());
     }
     void Parser::PrintParseInfo(const std::string& message
     , const std::string& p1 ,const std::string& p2 ,const std::string& p3 ) {
-        Tools::infof("[Parser-INFO LINE:%d]: %s %s %s %s\n==>%s\n",lineNumber
-            , message.c_str(),p1.c_str(),p2.c_str(),p3.c_str()
-            , getLine().c_str());
+        Tools::infof("[Parser-INFO FILE:%s,LINE:%d]: %s %s %s %s\n==>%s\n"
+         , mEnvPtr ? mEnvPtr->getCurrentFilename().c_str() : "",lineNumber
+         , message.c_str(),p1.c_str(),p2.c_str(),p3.c_str()
+         , getLine().c_str());
     }
 
     // ----------------------------------------------------------------------------

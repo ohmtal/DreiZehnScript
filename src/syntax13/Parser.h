@@ -124,7 +124,6 @@ private:
     std::unique_ptr<Expression> parsePostFixField(std::unique_ptr<Expression> currentExpression);
     std::unique_ptr<Expression> parsePostFixMethod(std::unique_ptr<Expression> currentExpression);
 
-
     std::istream* mCurrentCodeStream;
 
     bool checkCommaContinue();
@@ -145,6 +144,7 @@ public:
         mCurrentCodeStream = in;
         mEnvPtr = &env;
         parserFrame.mEnvPtr = mEnvPtr;
+
     }
 
     // std::vector<std::unique_ptr<ASTNode>> parse();

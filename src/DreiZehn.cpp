@@ -110,6 +110,14 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
         return true;
     }, "Print a separator printSep([int len, str headline])");
 
+    RegisterFunction("warn", [](ValueSpan args, Value& ret) -> bool {
+        std::string line = "";
+        for ( auto& value : args) {
+            line = line + value.toString() + " ";
+        }
+        Tools::warnf("%s\n", line.c_str());
+        return true;
+    }, "Print a warning to console. @param value value value ...");
 
     RegisterFunction("error", [](ValueSpan args, Value& ret) -> bool {
         std::string line = "";

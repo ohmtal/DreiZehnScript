@@ -1,15 +1,13 @@
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 --  Copyright (c) 2026 Thomas Hühn (XXTH)
 --  SPDX-License-Identifier: MIT
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 --  SDL3 Tokens DreiZehn
 -- NOTE: WiP
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 import All
 
-
-
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 function Tokens::debug this p1 p2 p3 p4 p5
     if this._debug_
         if p1==0 p1 ="";; if p2==0 p2 ="";; if p3==0 p3 ="";; if p4==0 p4 ="";;
@@ -17,21 +15,21 @@ function Tokens::debug this p1 p2 p3 p4 p5
         print (str::format "PARSER DEBUG: %s %s %s %s %s" p1 p2 p3 p4 p5 )
     end
 end
--- -----------------------------------------------------------------------------
-function Tokens::run this jsonTree
+// -----------------------------------------------------------------------------
+function Tokens::run(this,jsonTree)
 
     forEach token jsonTree
         if (token.kind == "param")
-            this->debug "SKIP PARAM: " token.function token.name
+            this->debug("SKIP PARAM: ", token.function, token.name)
         elif (token.kind == "struct_field")
             structname = token.struct
-            field = this->getField structname
-            if field && field->getType == TypeObject
+            field = this->getField(structname)
+            if field && field->getType() == TypeObject
 //                 print "ISFIELD:" (field->isField "params") "FIELD:" field
 //                 print "ISVECTOR:" (field.params->getType == TypeVector)
-                if (field->isField "params") && field.params->getType == TypeVector
+                if (field->isField("params")) && field.params->getType() == TypeVector
                     if this._debug_; print "*add* >>>>" token.field "<<<<< to" structname;;
-                    field.params->push token
+                    field.params->push(token)
                 else
                     if this._debug_; print "add >>>>" token.field "<<<<< to" structname;;
                     field->setField "params" Vector::new
@@ -56,13 +54,8 @@ function Tokens::run this jsonTree
 
 end
 
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 function Tokens::generateSource this
-
-print "........ SDL_Rect.params >>>>>>>>>>"
-    this.SDL_Rect.params->dump
-print "<<<<<<<< SDL_Rect.params "
-
 
     count = this->getFieldCount
 
@@ -83,20 +76,25 @@ print "<<<<<<<< SDL_Rect.params "
         end
         if (token.kind == "constant_macro")
         elif token->isField "params"
-            forEach subToken token.params
-                forRange j subToken->getFieldCount
-                    this->debug "          " (subToken->getFieldName j) "=" (subToken->getField j)
+            if (token.params->getType() != TypeObject)
+                this->debug "          " token)
+            else
+                forEach subToken token.params
+                    forRange j subToken->getFieldCount
+                        this->debug "          " (subToken->getFieldName j) "=" (subToken->getField j)
+                    end
+                    this->debug "          ...."
                 end
-                this->debug "          ...."
             end
         end
 
-        if (token.kind == "struct"); print(createStruct token)
-        elif (token.kind == "constant_macro") print(createConst token)
-        elif (token.kind) == "function" print(createFunction token)
---         if (token.kind == "struct"); createStruct token
---         elif (token.kind == "constant_macro") createConst token
-        else this->debug "================ TODO:" token.kind token.name" =========================="
+        if (token.kind == "constant_macro") this->processConstToken(token)
+        elif (token.kind == "struct"); this->processStructToken(token)
+        elif (token.kind == "handle"); this->processHandleToken(token)
+//         elif (token.kind) == "function" print(createFunction token)
+// --         if (token.kind == "struct"); createStruct token
+// --         elif (token.kind == "constant_macro") createConst token
+         else this->debug "================ TODO:" token.kind token.name" =========================="
         end
     end
 
@@ -108,13 +106,19 @@ print "<<<<<<<< SDL_Rect.params "
     end
 end
 
--- -----------------------------------------------------------------------------
-function Tokens::new jsonTree debug
+// -----------------------------------------------------------------------------
+function Tokens::new(baseName,jsonTree,debug)
     this = Vector::new
     this->setClassName "Tokens"
+    this.baseName = baseName;
+    this.constBody = "";
+    this.implementBody = "";
+    this.topBody = "";
+    this.registerBody = "";
     this._debug_ = debug
-    this->run jsonTree
+    this->run(jsonTree)
     this->generateSource
+
     return this
 end
 

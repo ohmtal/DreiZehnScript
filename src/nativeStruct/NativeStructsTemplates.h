@@ -227,7 +227,6 @@ public:
             }
         };
 
-
         // SAVE FIELD
         cb.set = [](const Value& self, uint32_t offset, const Value& newVal) -> bool {
             const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
@@ -244,6 +243,23 @@ public:
             return true;
         };
 
+        // NOTE: pre subfield
+        // cb.get = [](const Value& self, uint32_t offset, Value& outRet) -> bool {
+        //     const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
+        //     if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
+        //
+        //     uint32_t id = static_cast<uint32_t>(self.getNativeStruct());
+        //     StructT* ptr = DreiZehn::NativeStructTraits<StructT>::getStorage().get(id);
+        //     if (!ptr) [[unlikely]] return false;
+        //
+        //     const auto* fieldPtr = reinterpret_cast<const CleanMember*>(
+        //         reinterpret_cast<const uint8_t*>(ptr) + offset
+        //     );
+        //     outRet = ValueConverter<CleanMember>::toValue(*fieldPtr);
+        //     return true;
+        // };
+        //
+        // // SAVE FIELD (Captureless Lambda -> pointer)
         // cb.set = [](const Value& self, uint32_t offset, const Value& newVal) -> bool {
         //     const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
         //     if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;

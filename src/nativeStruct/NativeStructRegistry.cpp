@@ -158,25 +158,6 @@ namespace DreiZehn {
          return NaNValue;
      }
 
-    // --------------- ptr for subfields and non copy ---------------
-    // void* resolveNativeStructPtr(const Value& v) {
-    //     uint16_t rawTypeId  = v.getNativeStructTypeId();
-    //     uint32_t instanceId = v.getNativeStructInstanceId();
-    //
-    //     if ((rawTypeId & StructViewTable::VIEW_FLAG) == 0) {
-    //         auto* storage = NativeStructRegistry::findStorage(rawTypeId);
-    //         return storage ? storage->getRawPtr(instanceId) : nullptr;
-    //     } else {
-    //         const StructViewEntry* view = StructViewTable::get(instanceId);
-    //         if (!view) return nullptr;
-    //
-    //         auto* parentStorage = NativeStructRegistry::findStorage(view->parentStorageTypeId);
-    //         if (!parentStorage) return nullptr;
-    //
-    //         void* basePtr = parentStorage->getRawPtr(view->parentInstanceId);
-    //         return basePtr ? (static_cast<uint8_t*>(basePtr) + view->byteOffset) : nullptr;
-    //     }
-    // }
 
 
 }

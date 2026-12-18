@@ -98,6 +98,7 @@ namespace DreiZehn {
     }
 
     std::string NativeStructRegistry::structToString(uint16_t typeId, const Value& self) {
+        typeId &= StructViewTable::TYPE_MASK;
         auto& infos = getTypeInfos();
         if (typeId >= infos.size()) return "<UnknownStruct>";
 
@@ -140,17 +141,53 @@ namespace DreiZehn {
          return false;
      }
 
-    Value NativeStructRegistry::clone(const Value& v) {
-        uint16_t typeId = v.getNativeStructTypeId();
-        auto& storages = getStorages();
 
-        if (typeId > 0 && typeId < storages.size() && storages[typeId]) {
-            uint32_t newId = storages[typeId]->clone(v.getNativeStructInstanceId());
-            if (newId != INVALID_ID) {
-                return Value(typeId, newId);
-            }
+
+     Value NativeStructRegistry::clone(const Value& v) {
+         uint16_t typeId = v.getNativeStructTypeId();
+         auto& storages = getStorages();
+
+         if (typeId > 0 && typeId < storages.size() && storages[typeId]) {
+             void* rawPtr = resolveNativeStructPtr(v);
+             uint32_t newId = storages[typeId]->cloneFromPtr(rawPtr);
+             if (newId != INVALID_ID) {
+                 return Value(typeId, newId); // erzeugt eine echte, eigenständige Kopie!
+             }
+         }
+         return NaNValue;
+     }
+
+    // Value NativeStructRegistry::clone(const Value& v) {
+    //     uint16_t typeId = v.getNativeStructTypeId();
+    //     auto& storages = getStorages();
+    //
+    //     if (typeId > 0 && typeId < storages.size() && storages[typeId]) {
+    //         uint32_t newId = storages[typeId]->clone(v.getNativeStructInstanceId());
+    //         if (newId != INVALID_ID) {
+    //             return Value(typeId, newId);
+    //         }
+    //     }
+    //     return NaNValue;
+    // }
+
+    // --------------- ptr for subfields and non copy ---------------
+    void* resolveNativeStructPtr(const Value& v) {
+        uint16_t rawTypeId  = v.getNativeStructTypeId();
+        uint32_t instanceId = v.getNativeStructInstanceId();
+
+        if ((rawTypeId & StructViewTable::VIEW_FLAG) == 0) {
+            auto* storage = NativeStructRegistry::findStorage(rawTypeId);
+            return storage ? storage->getRawPtr(instanceId) : nullptr;
+        } else {
+            const StructViewEntry* view = StructViewTable::get(instanceId);
+            if (!view) return nullptr;
+
+            auto* parentStorage = NativeStructRegistry::findStorage(view->parentStorageTypeId);
+            if (!parentStorage) return nullptr;
+
+            void* basePtr = parentStorage->getRawPtr(view->parentInstanceId);
+            return basePtr ? (static_cast<uint8_t*>(basePtr) + view->byteOffset) : nullptr;
         }
-        return NaNValue;
     }
 
 

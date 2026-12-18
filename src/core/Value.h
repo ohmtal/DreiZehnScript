@@ -145,14 +145,25 @@ public:
     inline bool isObjectPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_OBJ_PTR); }
     inline bool isString() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_STRING_ID); }
     inline bool isFunctionId() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_SF_ID); }
-    inline bool isAnyNativeStruct() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_NATIVE_STRUCT); }
+    inline bool isAnyNativeStruct() const {
+        return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_NATIVE_STRUCT);
+    }
     inline bool isNativeStruct(uint16_t expectedTypeId) const {
-        constexpr uint64_t TYPE_CHECK_MASK = 0xFFFFFFFF00000000ULL;
+        constexpr uint64_t TYPE_CHECK_MASK = 0xFFFF7FFF00000000ULL;
         uint64_t expectedHeader = QNAN_MASK
         | TAG_NATIVE_STRUCT
-        | (static_cast<uint64_t>(expectedTypeId) << 32);
+        | (static_cast<uint64_t>(expectedTypeId & 0x7FFF) << 32);
         return (mBits & TYPE_CHECK_MASK) == expectedHeader;
     }
+
+    // inline bool isAnyNativeStruct() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_NATIVE_STRUCT); }
+    // inline bool isNativeStruct(uint16_t expectedTypeId) const {
+    //     constexpr uint64_t TYPE_CHECK_MASK = 0xFFFFFFFF00000000ULL;
+    //     uint64_t expectedHeader = QNAN_MASK
+    //     | TAG_NATIVE_STRUCT
+    //     | (static_cast<uint64_t>(expectedTypeId) << 32);
+    //     return (mBits & TYPE_CHECK_MASK) == expectedHeader;
+    // }
     // inline bool isNaN()     const { return mBits == VAL_NAN; }
     inline bool isNaN() const { return (mBits & ~0x8000000000000000ULL) == VAL_NAN; }
     inline bool isNil()     const { return mBits == VAL_NIL; }
@@ -238,6 +249,14 @@ public:
     inline uint16_t getNativeStructTypeId() const {
         return static_cast<uint16_t>((mBits >> 32) & 0xFFFF);
     }
+    inline uint16_t getRawNativeStructTypeId() const {
+        return static_cast<uint16_t>((mBits >> 32) & 0xFFFF);
+    }
+
+    inline bool isNativeStructView() const {
+        return (mBits & (uint64_t(0x8000) << 32)) != 0;
+    }
+
 
     inline uint32_t getNativeStructInstanceId() const {
         return static_cast<uint32_t>(mBits & 0xFFFFFFFF);
@@ -320,6 +339,7 @@ public:
         if (isString())   return !getStringRef().empty();
         // if (isRawPointer())  return asPointer() != nullptr;
         if (isFunctionId()) return true; // else it's not functionId
+        if (isAnyNativeStruct()) return true; // WARNING pointer on handles is not checked
         return false;
     }
 

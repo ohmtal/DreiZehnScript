@@ -35,13 +35,12 @@ typedef SDL_Color Color;
     p = Point::new(1,2);Point::dump(p); print Point::setbyname(p,"x",7);Point::dump(p);
 */
 // -----------------------------------------------------------------------------
-
-
-
+struct EnclosedStruct { SDL_FRect rect; SDL_FPoint point; };
 
 static bool testInitDone = false;
 IMPLEMENT_DREIZEHN_STRUCT(::SDL_FPoint)
 IMPLEMENT_DREIZEHN_STRUCT(::SDL_FRect)
+IMPLEMENT_DREIZEHN_STRUCT(::EnclosedStruct)
 
 IMPLEMENT_DREIZEHN_HANDLE(SDL_Window*, SDL_DestroyWindow)
 
@@ -49,19 +48,19 @@ SDL_Window* _Construct_SDL_Window(const char* title, int w, int h, Uint32 flags)
     return SDL_CreateWindow(title, w, h, flags);
 }
 
-// // DEFINE_FUNCTION(SDL_DestroyWindow, bool, (Value winVal), (), "") {
-// //     if (!winVal.isNativeStruct(DreiZehn::NativeStructTraits<SDL_Window*>::getTypeID())) {
-// //         return false;
-// //     }
-// //     uint32_t id = static_cast<uint32_t>(winVal.getNativeStruct());
-// //       Replaced by sweep but then it should not be assigned!
-// //     return DreiZehn::NativeStructTraits<SDL_Window*>::getStorage().remove(id);
-// // }
+DEFINE_FUNCTION(SDL_DestroyWindow, bool, (const Value& winVal), (), "") {
+    if (!winVal.isNativeStruct(DreiZehn::NativeStructTraits<SDL_Window*>::getTypeID())) {
+        return false;
+    }
+    uint32_t id = static_cast<uint32_t>(winVal.getNativeStruct());
+    return DreiZehn::NativeStructTraits<SDL_Window*>::getStorage().destroy(id);
+}
 
 void initStructs() {
     if (testInitDone) return; testInitDone = true;
 
     RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
+
 
     REGISTER_STRUCT(SDL_FPoint)
         .addField("x", &::SDL_FPoint::x)
@@ -73,6 +72,14 @@ void initStructs() {
         .addField("w", &::SDL_FRect::w)
         .addField("h", &::SDL_FRect::h)
         ;
+
+    REGISTER_STRUCT(EnclosedStruct)
+        .addField("rect", &::EnclosedStruct::rect)
+        .addField("point", &::EnclosedStruct::point)
+        ;
+
+    RegisterAutoFunction("EnclosedStruct",[](SDL_FRect r,SDL_FPoint p)->EnclosedStruct {
+        auto o = EnclosedStruct(r,p); return o;}, std::make_tuple(SDL_FRect(),SDL_FPoint()));
 
     RegisterAutoFunction("SDL_FPoint",[](F32 x,F32 y)->SDL_FPoint {
         auto o = SDL_FPoint(x,y); return o;}, std::make_tuple(0.f,0.f));

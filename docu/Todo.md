@@ -202,12 +202,22 @@ start implementing the bytecode again.
     - [X] [struct] static toString (look at print)
     - nö: static fromVector 
 
-- [~] deny assign an call expression
-- [~] assign an const should post an error and NOT a assign a shadow variable
+    
 
-- ...
+- [X] enclosed Struct (see also baseFlux13 / EnclosedStruct in bindings)
+    - `struct EnclosedStruct { SDL_FRect rect; SDL_FPoint point; };`
+    - i can construct it
+    - i can set complete rect or point but not it's members
+    - brain damage 
+    - ... it lives! ...
 
-## Port SDL3 (1.0d)
+# new features and fixes (1.0d)
+
+- [ ] deny assign an call expression
+- [ ] assign an const should post an error and NOT a assign a shadow variable
+
+
+## Port SDL3 
 
 When i get the field access fast"er" again it's time to use it ;)
 With native types and trampoline in place it should be much easier to "auto" link SDL3. 

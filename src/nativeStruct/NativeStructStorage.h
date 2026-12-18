@@ -20,11 +20,11 @@ namespace DreiZehn {
         virtual void sweep(uint64_t curTime, uint64_t maxAgeMs) = 0;
         virtual void clear() = 0;
         virtual void printStats(const char* typeName, uint16_t typeId) const = 0;
-        virtual uint32_t clone(uint32_t instanceId) {
-            return INVALID_ID;
-        }
+        virtual uint32_t cloneFromPtr(const void* srcPtr) = 0;
         virtual bool canClone() const { return false; }
-        // virtual bool destroy(uint32_t id);
+        virtual bool destroy(uint32_t id) = 0;
+
+        virtual void* getRawPtr(uint32_t id) = 0;
     };
 
     template <typename T, void (*UnloadFunc)(T&) = nullptr>
@@ -166,42 +166,53 @@ namespace DreiZehn {
             return (UnloadFunc == nullptr && !std::is_pointer_v<T>);
         }
 
-        uint32_t clone(uint32_t instanceId) override {
+        uint32_t cloneFromPtr(const void* srcPtr) override {
             if constexpr (UnloadFunc != nullptr || std::is_pointer_v<T>) {
                 return INVALID_ID;
             } else {
-                T* item = get(instanceId);
-                if (!item) return INVALID_ID;
-
-                T copy = *item;
+                if (!srcPtr) return INVALID_ID;
+                T copy = *static_cast<const T*>(srcPtr);
                 return add(copy);
             }
         }
+        // --------------- Manual Destroy -----------------------
+        bool destroy(uint32_t id) override{
+            uint32_t index = getIndex(id);
+            uint16_t gen = getGen(id);
 
-        // // --------------- Manual Destroy -----------------------
-        // bool destroy(uint32_t id) {
-        //     uint32_t index = getIndex(id);
-        //     uint16_t gen = getGen(id);
-        //
-        //     if (index == 0 || index >= mVec.size() || !mVec[index].isActive || mVec[index].generation != gen) {
-        //         return false;
-        //     }
-        //
-        //     auto& slot = mVec[index];
-        //     if constexpr (UnloadFunc != nullptr) {
-        //         UnloadFunc(slot.data);
-        //     }
-        //     slot.isActive = false;
-        //     slot.data = T{};
-        //     slot.refCount = 0;
-        //
-        //     slot.generation = (slot.generation + 1) & GEN_MASK;
-        //     if (slot.generation == 0) slot.generation = 1;
-        //
-        //     mFreeIndices.push_back(index);
-        //     return true;
-        // }
+            if (index == 0 || index >= mVec.size() || !mVec[index].isActive || mVec[index].generation != gen) {
+                return false;
+            }
+
+            auto& slot = mVec[index];
+            if constexpr (UnloadFunc != nullptr) {
+                UnloadFunc(slot.data);
+            }
+            slot.isActive = false;
+            slot.data = T{};
+            slot.refCount = 0;
+
+            slot.generation = (slot.generation + 1) & GEN_MASK;
+            if (slot.generation == 0) slot.generation = 1;
+
+            mFreeIndices.push_back(index);
+            return true;
+        }
+
+        // --------------- Raw Access for subfields! -----------------------
+        void* getRawPtr(uint32_t id) override {
+            if constexpr (std::is_pointer_v<T>) {
+                return static_cast<void*>(get(id));
+            } else {
+                return static_cast<void*>(get(id));
+            }
+        }
+
+
+
 
 
     }; // Class
+
+
 }

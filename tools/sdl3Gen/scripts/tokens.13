@@ -94,10 +94,8 @@ function Tokens::generateSource this
         elif (token.kind == "handle"); this->processHandleToken(token)
         elif (token.kind == "function_macro"); this->processFunctionMacroToken(token)
         elif (token.kind == "function"); this->processFunctionToken(token)
-//         elif (token.kind) == "function" print(createFunction token)
-// --         if (token.kind == "struct"); createStruct token
-// --         elif (token.kind == "constant_macro") createConst token
-         else this->debug "================ TODO:" token.kind token.name" =========================="
+        elif (token.kind == "union"); this->processUnionToken(token)
+        else this.implementBody .= "// ================ TODO:" token.kind token.name" ==========================\n"
         end
     end
 

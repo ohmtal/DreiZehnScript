@@ -264,6 +264,7 @@ I need to skip some but i will start with `SDL_rect.h` then renderer and input.
             - `typedef struct SDL_GLContextState *SDL_GLContext;` no idea what todo with it
             -  add to code as "hint"
     - [ ] `./run.sh SDL_video.h`
+
 - [ ] Functions
     - []
     

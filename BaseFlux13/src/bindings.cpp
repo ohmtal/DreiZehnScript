@@ -100,21 +100,21 @@ void initStructs() {
 
     RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
 
-    REGISTER_STRUCT_NAMED_CTOR(::SDL_Point,"SDL_Point::new")
+    REGISTER_STRUCT_NAMED_CTOR(::SDL_Point,"SDL_Point")
     .addField("x", &::SDL_Point::x)
     .addField("y", &::SDL_Point::y)
     ;
-    REGISTER_STRUCT_NAMED_CTOR(::SDL_FPoint,"SDL_FPoint::new")
+    REGISTER_STRUCT_NAMED_CTOR(::SDL_FPoint,"SDL_FPoint")
     .addField("x", &::SDL_FPoint::x)
     .addField("y", &::SDL_FPoint::y)
     ;
-    REGISTER_STRUCT_NAMED_CTOR(::SDL_Rect,"SDL_Rect::new")
+    REGISTER_STRUCT_NAMED_CTOR(::SDL_Rect,"SDL_Rect")
     .addField("x", &::SDL_Rect::x)
     .addField("y", &::SDL_Rect::y)
     .addField("w", &::SDL_Rect::w)
     .addField("h", &::SDL_Rect::h)
     ;
-    REGISTER_STRUCT_NAMED_CTOR(::SDL_FRect,"SDL_FRect::new")
+    REGISTER_STRUCT_NAMED_CTOR(::SDL_FRect,"SDL_FRect")
     .addField("x", &::SDL_FRect::x)
     .addField("y", &::SDL_FRect::y)
     .addField("w", &::SDL_FRect::w)
@@ -172,6 +172,7 @@ void initStructs() {
     RegisterAutoFunction("SDL_GetAudioStreamGain", &::SDL_GetAudioStreamGain);
     RegisterAutoFunction("SDL_SetAudioStreamGain", &::SDL_SetAudioStreamGain);
 
+    // RegisterAutoFunction("SDL_GetRectEnclosingPointsFloat", &::SDL_GetRectEnclosingPointsFloat);
 
 
 
@@ -184,14 +185,17 @@ void initStructs() {
 
     RegisterAutoFunction("EnclosedStruct",[](SDL_FRect r,SDL_FPoint p)->EnclosedStruct {
         auto o = EnclosedStruct(r,p); return o;}, std::make_tuple(SDL_FRect(),SDL_FPoint()));
-/*
-    RegisterAutoFunction("SDL_FPoint",[](F32 x,F32 y)->SDL_FPoint {
-        auto o = SDL_FPoint(x,y); return o;}, std::make_tuple(0.f,0.f));
-
-    RegisterAutoFunction("SDL_FRect",[](F32 x,F32 y,F32 w, F32 h)->SDL_FRect {
-        auto o = SDL_FRect(x,y,w,h); return o;}, std::make_tuple(0.f,0.f,0.f,0.f));*/
 
     RegisterAutoFunction("SDL_GetRectEnclosingPoints",
+                         [](const std::vector<SDL_Point>& points, const SDL_Rect* clip) -> std::optional<SDL_Rect> {
+                             SDL_Rect result{};
+                             if (SDL_GetRectEnclosingPoints(points.data(), (int)points.size(), clip, &result)) { return result; }
+                             return std::nullopt;
+                         }, std::make_tuple(static_cast<const SDL_Rect*>(nullptr)) );
+
+
+
+    RegisterAutoFunction("XXSDL_GetRectEnclosingPoints",
             [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect>
             {
                 SDL_FRect result{};
@@ -202,6 +206,69 @@ void initStructs() {
             },
             std::make_tuple(static_cast<const SDL_FRect*>(nullptr))
     );
+
+
+
+    //...................................................
+    RegisterAutoFunction("SDL_RectToFRect", [](const SDL_Rect * arg0, SDL_FRect * arg1) { return ::SDL_RectToFRect(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<SDL_FRect *>(nullptr)));
+    RegisterAutoFunction("SDL_PointInRect", [](const SDL_Point * arg0, const SDL_Rect * arg1) { return ::SDL_PointInRect(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Point *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+    RegisterAutoFunction("SDL_RectEmpty", [](const SDL_Rect * arg0) { return ::SDL_RectEmpty(arg0); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr)));
+    RegisterAutoFunction("SDL_RectsEqual", [](const SDL_Rect * arg0, const SDL_Rect * arg1) { return ::SDL_RectsEqual(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+    RegisterAutoFunction("SDL_HasRectIntersection", [](const SDL_Rect * arg0, const SDL_Rect * arg1) { return ::SDL_HasRectIntersection(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+    RegisterAutoFunction("SDL_GetRectIntersection", [](const SDL_Rect * arg0, const SDL_Rect * arg1) -> std::optional<SDL_Rect> { SDL_Rect outResult{};
+    if (::SDL_GetRectIntersection(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+    RegisterAutoFunction("SDL_GetRectUnion", [](const SDL_Rect * arg0, const SDL_Rect * arg1) -> std::optional<SDL_Rect> { SDL_Rect outResult{};
+    if (::SDL_GetRectUnion(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+    RegisterAutoFunction("SDL_GetRectEnclosingPoints",
+                         [](const std::vector<SDL_Point>& points, const SDL_Rect* clip) -> std::optional<SDL_Rect>
+                         {
+                             SDL_Rect result{};
+                             if (SDL_GetRectEnclosingPoints(points.data(), (int)points.size(), clip, &result)) {
+                                 return result;
+                             }
+                             return std::nullopt;
+                         },
+                         std::make_tuple(static_cast<const SDL_Rect*>(nullptr))
+    );
+    RegisterAutoFunction("SDL_GetRectAndLineIntersection",
+                         [](const SDL_Rect& rect, int x1, int y1, int x2, int y2) -> std::optional<std::vector<SDL_Point>> {
+                             if (::SDL_GetRectAndLineIntersection(&rect, &x1, &y1, &x2, &y2)) {
+                                 return std::vector<SDL_Point>{ SDL_Point{x1, y1}, SDL_Point{x2, y2} };
+                             }
+                             return std::nullopt;
+                         }
+    );
+    RegisterAutoFunction("SDL_PointInRectFloat", [](const SDL_FPoint * arg0, const SDL_FRect * arg1) { return ::SDL_PointInRectFloat(arg0, arg1); }, std::make_tuple(static_cast<const SDL_FPoint *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+    RegisterAutoFunction("SDL_RectEmptyFloat", [](const SDL_FRect * arg0) { return ::SDL_RectEmptyFloat(arg0); }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr)));
+    RegisterAutoFunction("SDL_RectsEqualEpsilon", [](const SDL_FRect * arg0, const SDL_FRect * arg1, float arg2) { return ::SDL_RectsEqualEpsilon(arg0, arg1, arg2); }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr), float{}));
+    RegisterAutoFunction("SDL_RectsEqualFloat", [](const SDL_FRect * arg0, const SDL_FRect * arg1) { return ::SDL_RectsEqualFloat(arg0, arg1); }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+    RegisterAutoFunction("SDL_HasRectIntersectionFloat", [](const SDL_FRect * arg0, const SDL_FRect * arg1) { return ::SDL_HasRectIntersectionFloat(arg0, arg1); }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+    RegisterAutoFunction("SDL_GetRectIntersectionFloat", [](const SDL_FRect * arg0, const SDL_FRect * arg1) -> std::optional<SDL_FRect> { SDL_FRect outResult{};
+    if (::SDL_GetRectIntersectionFloat(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+    RegisterAutoFunction("SDL_GetRectUnionFloat", [](const SDL_FRect * arg0, const SDL_FRect * arg1) -> std::optional<SDL_FRect> { SDL_FRect outResult{};
+    if (::SDL_GetRectUnionFloat(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+    RegisterAutoFunction("SDL_GetRectEnclosingPointsFloat",
+                         [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect>
+                         {
+                             SDL_FRect result{};
+                             if (SDL_GetRectEnclosingPointsFloat(points.data(), (int)points.size(), clip, &result)) {
+                                 return result;
+                             }
+                             return std::nullopt;
+                         },
+                         std::make_tuple(static_cast<const SDL_FRect*>(nullptr))
+    );
+    RegisterAutoFunction("SDL_GetRectAndLineIntersectionFloat",
+                         [](const SDL_FRect& rect, float x1, float y1, float x2, float y2) -> std::optional<std::vector<SDL_FPoint>> {
+                             if (::SDL_GetRectAndLineIntersectionFloat(&rect, &x1, &y1, &x2, &y2)) {
+                                 return std::vector<SDL_FPoint>{ SDL_FPoint{x1, y1}, SDL_FPoint{x2, y2} };
+                             }
+                             return std::nullopt;
+                         }
+    );
+
+
+    //...................................................
 }
 
 

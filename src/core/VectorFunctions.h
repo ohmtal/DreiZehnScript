@@ -31,7 +31,8 @@ namespace DreiZehn {
         ~VectorValueObject();
         // -------------------------------------------------------------------------
         inline size_t elementSize() { return mElements.size();}
-        inline const ValueVector& getElements() const { return mElements;}
+        ValueVector& getElements() { return mElements; }
+        const ValueVector& getElements() const { return mElements; }
         inline ValueVector& getElementsRef()  { return mElements;}
         inline void reserveElements(size_t count) { mElements.reserve(count);}
 

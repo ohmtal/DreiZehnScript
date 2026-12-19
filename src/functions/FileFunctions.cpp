@@ -1,4 +1,8 @@
+#include <filesystem>
+#include <iostream>
+
 #include "FileFunctions.h"
+#include "core/engineApi.h"
 namespace DreiZehn {
     // -------------------------------------------------------------------------
     bool FileStreamObject::file_seek(std::streamoff offset, std::ios_base::seekdir whence) {
@@ -160,6 +164,54 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     void RegisterFileFunctions(Environment& env) {
         static bool registered = false; if (registered) return; registered = true;
+
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("file::exists", [](const std::string& path) -> bool {
+            std::error_code ec;
+            return std::filesystem::exists(path, ec);
+        }, {}, "return true if the file or directory exists");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("file::readText", [](const std::string& path) -> std::string {
+            std::ifstream file(path, std::ios::in | std::ios::binary);
+            if (!file.is_open()) return "";
+            std::ostringstream ss;
+            ss << file.rdbuf();
+            return ss.str();
+        }, {}, "read entire file content as string");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("file::writeText", [](const std::string& path, const std::string& content) -> bool {
+            std::ofstream file(path, std::ios::out | std::ios::binary | std::ios::trunc);
+            if (!file.is_open()) return false;
+            file << content;
+            return file.good();
+        }, {}, "write string content to file (overwrites existing file)");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("file::appendText", [](const std::string& path, const std::string& content) -> bool {
+            std::ofstream file(path, std::ios::out | std::ios::binary | std::ios::app);
+            if (!file.is_open()) return false;
+            file << content;
+            return file.good();
+        }, {}, "append string content to file");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("file::listFiles", [](const std::string& dirPath) -> std::vector<std::string> {
+            std::vector<std::string> result;
+            std::error_code ec;
+            for (const auto& entry : std::filesystem::directory_iterator(dirPath, ec)) {
+                if (entry.is_regular_file(ec)) {
+                    result.push_back(entry.path().filename().string());
+                }
+            }
+            return result;
+        }, {}, "return list of filenames in directory");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("file::createDir", [](const std::string& dirPath) -> bool {
+            std::error_code ec;
+            return std::filesystem::create_directories(dirPath, ec);
+        }, {}, "create directory and any missing parent directories");
+        // ---------------------------------------------------------------------
+
+        // ---------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         using namespace FunctionMap;
 
         RegisterConstants("fs::seek_beg", NumberNullValue);

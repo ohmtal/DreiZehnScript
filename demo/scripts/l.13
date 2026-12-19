@@ -1,5 +1,10 @@
-x
-   define tan_sin = fn(x) => math::tan(math::sin(x))
+// include "scripts/include_error.13"
+
+forEach(foo, @[1,2,3]) print foo;;end end
+i = 10;
+while(i>0 ) i--;;
+
+define tan_sin = fn(x) => math::tan(math::sin(x))
 
    foo = fn(a)
         print "bar"

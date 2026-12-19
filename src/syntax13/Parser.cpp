@@ -473,7 +473,7 @@ namespace DreiZehn {
         if (peek().mType == TokenType::EqualGreater) {
             advance();
             auto rhs = parseMath(PRECEDENCE_ASSIGN);
-            if (!rhs) {
+            if (!rhs.get()) {
                 PrintParseError("fn lambda failed to parse single statement after '=>'");
                 return nullptr;
             }
@@ -539,7 +539,7 @@ namespace DreiZehn {
 
         while(peek().mType == TokenType::Identifier) {
             std::unique_ptr<Expression> expr = parsePostFix(parseIdentifier());
-            if (!expr) {
+            if (!expr.get()) {
                 PrintParseError("In Tuple Assign invalid parameter!");
                 return nullptr;
             }
@@ -568,7 +568,7 @@ namespace DreiZehn {
         advance(); //"="
 
         auto rhs = parseMath(PRECEDENCE_ASSIGN);
-        if (!rhs) {
+        if (!rhs.get()) {
             PrintParseError("Tuple Assignment but no Assign Expression!");
             return nullptr;
         }
@@ -788,13 +788,13 @@ namespace DreiZehn {
                 continue;
             }
             else  if (isMathAssignOperatorType(op.mType)) {
-                if (!left) {
+                if (!left || !left.get()) {
                     PrintParseError("OP Assignment but no Expression!");
                     return nullptr;
                 }
                 auto rhs = parseMath(PRECEDENCE_ASSIGN);
 
-                if (!rhs) {
+                if (!rhs || !rhs.get()) {
                     PrintParseError("OP Assignment but no Assign Expression!");
                     return nullptr;
                 }
@@ -804,13 +804,13 @@ namespace DreiZehn {
                 continue;
             }
             else  if (isBitAssignOperatorType(op.mType)) {
-                if (!left) {
+                if (!left || !left.get()) {
                     PrintParseError("Bit OP Assignment but no Expression!");
                     return nullptr;
                 }
                 auto rhs = parseMath(PRECEDENCE_ASSIGN);
 
-                if (!rhs) {
+                if (!rhs || !rhs.get()) {
                     PrintParseError("Bit OP Assignment but no Assign Expression!");
                     return nullptr;
                 }
@@ -835,12 +835,12 @@ namespace DreiZehn {
                 continue;
             }
             else if (isInlineMathType(op.mType)) {
-                if (!left) {
+                if (!left || !left.get()) {
                     // wenn we have no left we maybe have a right! for ++
 
                     left = parseMath(PRECEDENCE_ASSIGN);
 
-                    if (!left) {
+                    if (!left || !left.get()) {
                         PrintParseError("Inline OP but no Expression!");
                         return nullptr;
                     }
@@ -856,14 +856,14 @@ namespace DreiZehn {
                 continue;
             }
             else if (op.mType == TokenType::EqualGreater) {
-                if (!left) {
+                if (!left || !left.get()) {
                     PrintParseError("Key Value Assignment but no Key Expression!");
                     return nullptr;
                 }
 
                 auto rhs = parseMath(PRECEDENCE_ASSIGN);
 
-                if (!rhs) {
+                if (!rhs || !rhs.get()) {
                     PrintParseError("Key Value Assignment but no Value Expression!");
                     return nullptr;
                 }
@@ -874,12 +874,12 @@ namespace DreiZehn {
                 continue;
             }
             else if (op.mType == TokenType::DotDot) {
-                if (!left) {
+                if (!left || !left.get()) {
                     PrintParseError("String Concat Dot Dot but no left!");
                     return nullptr;
                 }
                 auto rhs = parseMath(80);
-                if (!rhs) {
+                if (!rhs || !rhs.get()) {
                     PrintParseError("String Concat Dot Dot but no right!");
                     return nullptr;
                 }
@@ -890,13 +890,13 @@ namespace DreiZehn {
                 continue;
             }
             else if (op.mType == TokenType::DotAssign) {
-                if (!left) {
+                if (!left || !left.get()) {
                     PrintParseError("String Concat Dot Assign but no left!");
                     return nullptr;
                 }
                 auto rhs = parseMath(PRECEDENCE_ASSIGN);
 
-                if (!rhs) {
+                if (!rhs || !rhs.get()) {
                     PrintParseError("String Concat Dot Assign but no right!");
                     return nullptr;
                 }
@@ -908,7 +908,7 @@ namespace DreiZehn {
             }
             else if (op.mType == TokenType::Comma) {
                 auto rhs = parseMath(1);
-                if (!rhs) return nullptr;
+                if (!rhs || !rhs.get()) return nullptr;
                 left = std::make_unique<SequenceExpression>(std::move(left), std::move(rhs));
                 continue;
             }
@@ -1001,7 +1001,7 @@ namespace DreiZehn {
                 std::string varName = advance().mValue;
                 checkCommaContinue();
                 auto countExpr = parseMath(PRECEDENCE_ASSIGN);
-                if (!countExpr) {
+                if (!countExpr  || !countExpr.get()) {
                     PrintParseError("forRange invalid count expresssion.");
                     return nullptr;
                 }
@@ -1028,7 +1028,7 @@ namespace DreiZehn {
                 std::string varName = advance().mValue;
                 checkCommaContinue();
                 auto varExpr = parseMath(PRECEDENCE_ASSIGN);
-                if (!varExpr) {
+                if (!varExpr  || !varExpr.get()) {
                     PrintParseError("Invalid variable expression");
                     return nullptr;
                 }
@@ -1059,7 +1059,7 @@ namespace DreiZehn {
                 checkCommaContinue();
                 auto step= parseMath(PRECEDENCE_ASSIGN);
 
-                if (!start || !end ){
+                if (!start || !end  || !start.get() || !end.get()){
                     PrintParseError("for invalid  borders:");
                     return nullptr;
                 }
@@ -1095,6 +1095,9 @@ namespace DreiZehn {
                     // TokenType startToken = parserFrame.mBlockOpenTypes.back();
                     parserFrame.mBlockOpenTypes.pop_back();
                     return std::make_unique<FunctionDefineEndNode>();
+                } else {
+                    PrintParseError("Unexpected end");
+                    return nullptr;
                 }
             }
             break;
@@ -1162,7 +1165,7 @@ namespace DreiZehn {
 
                 auto expr = parseMath();
 
-                if (!expr) {
+                if (!expr  || !expr.get()) {
                     PrintParseError("Value after define expected");
                     return nullptr;
                 }
@@ -1214,6 +1217,7 @@ namespace DreiZehn {
             case TokenType::Include: {
                 advance();
 
+                U32 savLineNumber = lineNumber;
                 if (peek().mType != TokenType::StringLiteral) {
                     PrintParseError("Filename after include expected");
                     return nullptr;
@@ -1226,8 +1230,15 @@ namespace DreiZehn {
                 }
                 auto noExecCond = parseMath();
 
+                std::string curFile = mEnvPtr->getCurrentFilename();
+                mEnvPtr->setCurrentFilename(filename);
                 auto script = IncludeScriptFile(*mEnvPtr, filename);
-                if (!script) return nullptr;
+                lineNumber = savLineNumber;
+                mEnvPtr->setCurrentFilename(curFile);
+                if (!script.get()) {
+                    PrintParseError("Failed to parse include file:",filename);
+                    return nullptr;
+                }
 
                 return std::make_unique<IncludeStatement>(std::move(script), std::move(noExecCond));
             }
@@ -1267,7 +1278,7 @@ namespace DreiZehn {
         if (peekPrev().mType == TokenType::EOLToken || peekPrev().mType == TokenType::End) {
             for (size_t iter = statment_peek; iter < statements.size(); iter++) {
                 auto& ast = statements[iter];
-                if (!ast) return false;
+                if (!ast.get()) return false;
 
                 // --- fn ---
                 if (ast->mNodeType == NodeType::FunctionDefineStartNode) {

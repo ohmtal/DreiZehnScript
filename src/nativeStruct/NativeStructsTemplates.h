@@ -599,12 +599,26 @@ struct ValueConverter<std::vector<T>> {
         auto& elements = arrayObj->getElements();
         elements.reserve(vec.size());
         for (const auto& item : vec) {
-            item.Assign();
-            elements.push_back(ValueConverter<T>::toValue(item));
+            Value scriptVal = ValueConverter<T>::toValue(item);
+            scriptVal.Assign();
+            elements.push_back(std::move(scriptVal));
         }
 
         return ValueConverter<VectorValueObject*>::toValue(arrayObj);
     }
+
+    // // static Value toValue(const std::vector<T>& vec) {
+    // //     auto* arrayObj = new VectorValueObject();
+    // //
+    // //     auto& elements = arrayObj->getElements();
+    // //     elements.reserve(vec.size());
+    // //     for (const auto& item : vec) {
+    // //         item.Assign();
+    // //         elements.push_back(ValueConverter<T>::toValue(item));
+    // //     }
+    // //
+    // //     return ValueConverter<VectorValueObject*>::toValue(arrayObj);
+    // // }
 };
 
 

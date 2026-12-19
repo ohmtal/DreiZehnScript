@@ -91,7 +91,8 @@ function Tokens::processStructToken(this,tokenObject)
     this.implementBody .= str::format("IMPLEMENT_DREIZEHN_STRUCT(::%s)\n",name)
 
     if  tokenObject->isField "params"
-        this.registerBody .= str::format('   REGISTER_STRUCT_NAMED_CTOR(::%s,"%s::new")\n',name,name)
+// or with new?!!?!        this.registerBody .= str::format('   REGISTER_STRUCT_NAMED_CTOR(::%s,"%s::new")\n',name,name)
+        this.registerBody .= str::format('   REGISTER_STRUCT_NAMED_CTOR(::%s,"%s")\n',name,name)
         forEach param tokenObject.params
             this.registerBody .= str::format('      .addField("%s", &::%s::%s)\n',param.field,name,param.field)
             end
@@ -211,12 +212,26 @@ function Tokens::processFunctionMacroToken(this, tokenObject)
     )
     this.functionBody .= str
 end
+// -----------------------------------------------------------------------------
+function Tokens::FunctionSpecialHandler(this,tokenObject)
+    basePath = "FunctionSpecialHandler/";
+    filename = str::format("%s%s.cpp",basePath,tokenObject.name)
+    if (file::exists(filename))
+        this.functionBody .= file::readText( filename )
+        return true;
+    end
 
+
+    return false;
+end
+
+// -----------------------------------------------------------------------------
 // {"file":"SDL_audio.h","kind":"function","name":"SDL_AudioStreamDevicePaused","return_type":"int","params":[{"name":"stream","type":"SDL_AudioStream *"}]}
 // SPECIAL: {"file":"SDL_rect.h","kind":"function","name":"SDL_GetRectEnclosingPointsFloat","return_type":"int","params":[{"name":"points","type":"const SDL_FPoint *"},{"name":"count","type":"int"},{"name":"clip","type":"const SDL_FRect *"},{"name":"result","type":"SDL_FRect *"}]}
 function Tokens::processFunctionToken(this, tokenObject)
+    if (this->FunctionSpecialHandler(tokenObject)) return;;
     params = tokenObject.params
-    paramCount = params->length()
+    paramCount = params->size()
     retType = tokenObject.return_type
 
     // complex c types
@@ -225,6 +240,15 @@ function Tokens::processFunctionToken(this, tokenObject)
         str::contains(p.type, "(*)") || \
         p.type == "..." \
     )
+
+    hasCount = params->some(fn(p) => str::contains(p.name, "count") )
+
+    if (hasCount)
+        this.functionBody .= str::format("    // FIXME !!! (need FunctionSpecialHandler): %s\n", tokenObject.name)
+        return
+    end
+
+
     if (hasUnsupported || str::contains(retType, "void *") || str::contains(retType, "(*)"))
         this.functionBody .= str::format("    // SKIPPED (complex pointer/callback): %s\n", tokenObject.name)
         return
@@ -281,9 +305,8 @@ function Tokens::processFunctionToken(this, tokenObject)
         pType = params[i].type
         isConst = str::startsWith(pType, "const ")
         isPtr = str::endsWith(pType, "*")
-        argName = "arg" .. argIdx
+        argName = "arg" .. int::cast(argIdx)
 
-        // Out-Parameter am Ende wird nicht Teil der Skript-Argumente
         if (hasOutParam && i == paramCount - 1)
             if (str::strlen(callArgs) > 0) callArgs .= ", " end
             callArgs .= "&outResult"
@@ -314,7 +337,7 @@ function Tokens::processFunctionToken(this, tokenObject)
             lambdaParams .= str::format("const std::vector<%s>& %s", baseType, argName)
             callArgs .= str::format("%s.data(), static_cast<%s>(%s.size())", argName, params[i + 1].type, argName)
             defaultsList .= str::format("std::vector<%s>{}", baseType)
-            i += 2 // Beide Parameter (ptr + count) verbraucht
+            i += 2
             argIdx += 1
             continue
         end
@@ -334,7 +357,11 @@ function Tokens::processFunctionToken(this, tokenObject)
 
         lambdaParams .= str::format("%s %s", pType, argName)
         callArgs .= argName
-        defaultsList .= str::format("%s{}", pType)
+        if (str::endsWith(pType, "*"))
+            defaultsList .= str::format("static_cast<%s>(nullptr)", pType)
+        else
+            defaultsList .= str::format("%s{}", pType)
+        end
         i += 1
         argIdx += 1
     end
@@ -346,7 +373,7 @@ function Tokens::processFunctionToken(this, tokenObject)
 
     if (hasOutParam)
         this.functionBody .= str::format( \
-            '    RegisterAutoFunction("%s", [](%s) -> std::optional<%s> { %s outResult{}; if (::%s(%s)) { return outResult; } return std::nullopt; }%s);\n', \
+            '    RegisterAutoFunction("%s", [](%s) -> std::optional<%s> { %s outResult{}; \nif (::%s(%s)) { return outResult; } return std::nullopt; }%s);\n', \
             tokenObject.name, lambdaParams, outType, outType, tokenObject.name, callArgs, defaultTupleStr \
         )
     else

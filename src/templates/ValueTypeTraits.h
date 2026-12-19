@@ -40,7 +40,6 @@ namespace DreiZehn {
     template<typename T>
     requires CompleteType<T> && std::is_base_of_v<ValueObject, T>
     struct ValueConverter<ValidPtr<T*>> {
-    // struct ValueConverter<ValidPtr<T*>, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
         static std::string getTypeName() {
             return ValueConverter<T*>::getTypeName();
         }
@@ -53,6 +52,10 @@ namespace DreiZehn {
             return ValueConverter<T*>::toValue(val.ptr);
         }
     };
+
+
+
+
 
 // ------------- FLOAT ----------------
 template<typename T>
@@ -239,10 +242,6 @@ struct ValueConverter<char> {
 
 
 // -----------------------------------------------------------------------------
-
-
-// template<typename T>
-// struct ValueConverter<T*, std::enable_if_t<std::is_base_of_v<ValueObject, T>>> {
 template<typename T>
 requires requires { sizeof(T); } && std::is_base_of_v<ValueObject, T>
 struct ValueConverter<T*> {
@@ -270,6 +269,19 @@ struct ValueConverter<T*> {
     }
 };
 
+// ---------------- NOTE raw Pointer test again --------
+template<>
+struct ValueConverter<void*> {
+    static bool check(const Value& v) { return v.isRawPointer(); }
+    static void* fromValue(const Value& v) { return v.getPointer(); }
+    static Value toValue(void* ptr) { return Value(ptr); }
+};
+// template<typename T>
+// struct ValueConverter<T*, std::enable_if_t<!std::is_base_of_v<ValueObject, T> && !std::is_same_v<std::remove_const_t<T>, char>>> {
+//     static bool check(const Value& v) { return v.isRawPointer(); }
+//     static T* fromValue(const Value& v) { return static_cast<T*>(v.getPointer()); }
+//     static Value toValue(T* ptr) { return Value(static_cast<void*>(ptr)); }
+// };
 // -------------------------------------------------------------------------
 // ValueSpan
 // -------------------------------------------------------------------------

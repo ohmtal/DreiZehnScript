@@ -247,10 +247,10 @@ I need to skip some but i will start with `SDL_rect.h` then renderer and input.
     - [X] they are unknown when add as a struct member ==> `struct ValueConverter<T, std::enable_if_t<std::is_enum_v<T>>>`
     
     
-- [ ] const: `./run.sh SDL_keycode.h`
-- [ ] structs: `/run.sh SDL_rect.h`
+- [X] const: `./run.sh SDL_keycode.h`
+- [X] structs: `/run.sh SDL_rect.h`
 
-- [ ] handles: 
+- [X] handles: 
     - [X] broke my json parser: `[error] Expected ',' or ']'`
     - [X]  {"file":"SDL_video.h","kind":"handle","subkind":"opaque_struct","name":"SDL_Window"}
         - [X] SDL_Window => `kind::handle` + `subkind:opaque_struct`
@@ -266,13 +266,28 @@ I need to skip some but i will start with `SDL_rect.h` then renderer and input.
             -  add to code as "hint"
     - [ ] `./run.sh SDL_video.h`
 
-- [ ] Functions
-    - []
+- [X] Functions
+    
+- NOTE errors in files: 
+    - json/SDL_endian.h.json
+        - [warn] Field `union (unnamed at /usr/include/SDL3/SDL_endian.h:410:5)` is not a valid variable name
+            - SDL_SwapFloat
+    - json/SDL_haptic.h.json
+        - [error] usage size: int size() - get to size (count)
+            - must be a empty param ???
+    - json/SDL_gamepad.h.json 
+        - LOTS OF: [warn] Field `union (unnamed at /usr/include/SDL3/SDL_gamepad.h:271:5)` is not a valid variable name
+            - SDL_GamepadBinding
+    
+- [ ] not created in
+    - SDL_pixels: IMPLEMENT_DREIZEHN_HANDLE(SDL_Color*, nullptr) ??
+    - SDL_Surface:  IMPLEMENT_DREIZEHN_HANDLE(SDL_Surface*, SDL_DestroySurface)   
+    
     
 - [ ] unions:
     - SDL_Event => `kind:union` 
 
-        
+- [ ] callback        
 
 ## ByteCode (after SDL3! and maybe raylib)
 

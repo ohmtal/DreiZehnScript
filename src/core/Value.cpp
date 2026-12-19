@@ -27,7 +27,7 @@ std::string Value::toStringSlowPath() const {
     constexpr uint32_t ID_DUMMY_3 = 3;
     constexpr uint32_t ID_NATIVE_STRUCT = 5;
     constexpr uint32_t ID_SF_ID = 6;
-    constexpr uint32_t ID_DUMMY_7 = 7;
+    constexpr uint32_t ID_RAW_PTR = 7;
 
 
     switch (tag) {
@@ -53,11 +53,11 @@ std::string Value::toStringSlowPath() const {
         case ID_NATIVE_STRUCT: {
             return NativeStructField_toString(*this);
         }
-        // case ID_RAW_PTR: {
-        //     char buffer[32];
-        //     snprintf(buffer, sizeof(buffer), "[%p]", asRawPointer());
-        //     return std::string(buffer);
-        // }
+        case ID_RAW_PTR: {
+            char buffer[32];
+            snprintf(buffer, sizeof(buffer), "[%p]", asPointer());
+            return std::string(buffer);
+        }
         case ID_SF_ID: {
             char buffer[32];
             snprintf(buffer, sizeof(buffer), "lambda[sym:%d]", asFastInt());

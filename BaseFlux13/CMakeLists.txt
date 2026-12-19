@@ -7,6 +7,16 @@ set(PROJECT_SRC
     src/main.cpp
     src/bindings.cpp
     # src/bindings/FileDialog.cpp
+
+    # ../tools/sdl3Gen/output/
+    # ../tools/sdl3Gen/output/SDL_hapticFunctions.cpp
+    ../tools/sdl3Gen/output/SDL_rectFunctions.cpp
+    # ../tools/sdl3Gen/output/SDL_keyboardFunctions.cpp
+    ../tools/sdl3Gen/output/SDL_keycodeFunctions.cpp
+    # ../tools/sdl3Gen/output/SDL_pixelsFunctions.cpp
+    # ../tools/sdl3Gen/output/SDL_surfaceFunctions.cpp
+    # ../tools/sdl3Gen/output/SDL_videoFunctions.cpp
+    # ../tools/sdl3Gen/output/
 )
 
 set(PROJECT_INCLUDES

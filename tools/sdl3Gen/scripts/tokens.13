@@ -21,33 +21,30 @@ function Tokens::run(this,jsonTree)
     forEach token jsonTree
         if (token.kind == "param")
             this->debug("SKIP PARAM: ", token.function, token.name)
-        elif (token.kind == "struct_field")
-            structname = token.struct
-            field = this->getField(structname)
+        elif (token.kind == "struct_field" || token.kind == "union_field")
+            structname = (token.kind == "struct_field") ? token.struct : token.union
+            field = this.tokenList->getField(structname)
             if field && field->getType() == TypeObject
-//                 print "ISFIELD:" (field->isField "params") "FIELD:" field
-//                 print "ISVECTOR:" (field.params->getType == TypeVector)
                 if (field->isField("params")) && field.params->getType() == TypeVector
                     if this._debug_; print "*add* >>>>" token.field "<<<<< to" structname;;
                     field.params->push(token)
                 else
                     if this._debug_; print "add >>>>" token.field "<<<<< to" structname;;
-                    field->setField "params" Vector::new
-                    field.params->push token
+                    field->setField("params",Vector::new)
+                    field.params->push(token)
                     // field->dump
                 end
             else
                 this->debug "DID NOT FIND" structname "LET SEE IN AFTER PARSE!"
-                this->push token
+                this->push(token)
             end
 
         else
-
             if token.name
-                this->setField token.name token
+                this.tokenList->setField(token.name,token)
             else
-                -- pus"h unknown
-                this->push token
+                -- push unknown
+                this->push(token)
             end
         end
     end
@@ -55,17 +52,17 @@ function Tokens::run(this,jsonTree)
 end
 
 // -----------------------------------------------------------------------------
-function Tokens::generateSource this
+function Tokens::generateSource(this)
 
-    count = this->getFieldCount
+    count = this.tokenList->getFieldCount()
 
     forRange i count
-        fieldName = this->getFieldName i
+        fieldName = this.tokenList->getFieldName(i)
         if (fieldName == "_debug_") continue;;
         this->debug "----------------------" fieldName "------------------------------"
-        token = this->getField i
+        token = this.tokenList->getField(i)
 
-        varType = getType token
+        varType = getType(token)
         if varType != type::object
             this->debug "UNKNOWN TOKEN" token
             continue
@@ -75,7 +72,7 @@ function Tokens::generateSource this
             this->debug "    " (token->getFieldName j) "=" (token->getField j)
         end
         if (token.kind == "constant_macro")
-        elif token->isField "params"
+        elif token->isField("params")
             if (token.params->getType() != TypeObject)
                 this->debug("          ",token)
             else
@@ -95,14 +92,23 @@ function Tokens::generateSource this
         elif (token.kind == "function_macro"); this->processFunctionMacroToken(token)
         elif (token.kind == "function"); this->processFunctionToken(token)
         elif (token.kind == "union"); this->processUnionToken(token)
-        else this.implementBody .= "// ================ TODO:" token.kind token.name" ==========================\n"
+        elif (token.kind == "callback"); this->processCallBackToken(token)
+        elif (token.kind == 0) this->debug("token.kind == 0")
+        else this.implementBody .= "// ==== TODO:" .. token.kind .. "=>" .. token.name "\n"
         end
     end
 
 
-    if (this->size > 0)
+    if (this->size() > 0)
         error "------------------------------------------------------------------------------"
-        error "        WE STILL HAVE " this->size " TOKENS IN THE BAG!!!!"
+        error "        WE STILL HAVE " this->size() " TOKENS IN THE BAG!!!!"
+        error "------------------------------------------------------------------------------"
+        if (this._debug_)
+            forEach(tok this)
+                tok->dump()
+                error "-------------------------------------------------------------"
+            end
+        end
         error "------------------------------------------------------------------------------"
     end
 end
@@ -123,8 +129,11 @@ function Tokens::new(baseName,jsonTree,debug)
     this.registerBody = "";
 
     this._debug_ = debug
+
+    this.tokenList = Object::new
+
     this->run(jsonTree)
-    this->generateSource
+    this->generateSource()
 
     return this
 end

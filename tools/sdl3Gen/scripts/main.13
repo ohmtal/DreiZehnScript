@@ -10,7 +10,7 @@ include "../../common/JSONParser.13" true
 include "scripts/sourceGen.13" false
 include "scripts/tokens.13" true
 // -----------------------------------------------------------------------------
-if sys::args->size() < 3
+if (sys::args->size() < 3)
     error "missing parameter Usage: main.13 SDL_File.h"
     return false
 end
@@ -18,6 +18,8 @@ end
 headerFile = sys::args[2]
 baseName = str::substr(headerFile,0,-2)
 
+DEBUG=false
+if (sys::args->size() > 2 && sys::args[3] == "debug") DEBUG=true;;
 
 jsonFilename = str::format("json/%s.json", headerFile)
 
@@ -37,7 +39,7 @@ if (!parser)
 end
 // // parser->dump
 print "** start tokens ....."
-tokenWorker  = Tokens::new(baseName,parser,false)
+tokenWorker  = Tokens::new(baseName,parser,DEBUG)
 
 
 // -----------------------------------------------------------------------------
@@ -47,19 +49,23 @@ global doReload = false
 function postRL; doReload = false if sys::args->size() > 1; run(sys::args[1]) ;; end
 function rl; doReload = true;;
 // -----------------------------------------------------------------------------
-// FIXME BUILD ONE FILE!
-// print "SAVING CONST: " (tokenWorker.constBody != "")
-// if (tokenWorker.constBody != "")
-//     fileTool.filename = "output/" .. baseName .. "_const.cpp"
-//     fileTool.content = tokenWorker.constBody
-//     fileTool->save
-// end
+if (DEBUG)
+    print "CONSTANTS BODY:\n" tokenWorker.constBody; // go into Register
+    print "IMPLEMENT BODY:\n" tokenWorker.implementBody;
+    print "REGISTER BODY:\n"  tokenWorker.registerBody;
+    print "FUNCTION BODY:\n"  tokenWorker.functionBody; // go into Register
+end
 
-print "CONSTANTS BODY:\n" tokenWorker.constBody; // go into Register
-print "IMPLEMENT BODY:\n" tokenWorker.implementBody;
-print "REGISTER BODY:\n" tokenWorker.registerBody;
-print "FUNCTION BODY:\n" tokenWorker.functionBody; // go into Register
+template = file::readText("template/Template.cpp")
 
+source = str::replace(template,"{_BASENAME_}",baseName)
+source = str::replace(source,"{_IMPLEMENTATION_BODY_}",tokenWorker.implementBody)
+source = str::replace(source,"{_CONSTS_BODY_}",tokenWorker.constBody)
+source = str::replace(source,"{_REGISTER_BODY_}",tokenWorker.registerBody)
+source = str::replace(source,"{_FUNCTIONS_BODY_}",tokenWorker.functionBody)
+
+print "Writing" baseName
+file::writeText("output/".. baseName .. "Functions.cpp",source)
 
 
 

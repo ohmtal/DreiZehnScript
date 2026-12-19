@@ -43,7 +43,7 @@ constexpr uint64_t TAG_STRING_ID    = 0x0004000000000000ULL; // 4 (binary 100) =
 
 constexpr uint64_t TAG_NATIVE_STRUCT= 0x0005000000000000ULL; // 5 (binary 101) => FFFF:Type, FFFFFFFF: ID from ??
 constexpr uint64_t TAG_SF_ID        = 0x0006000000000000ULL; // 6 (binary 110) => for stateless lamda
-constexpr uint64_t TAG_DUMMY_7      = 0x0007000000000000ULL; // 7 (binary 111)
+constexpr uint64_t TAG_RAW_PTR      = 0x0007000000000000ULL; // 7 (binary 111) ==> the raw pointer is back !
 // ----
 constexpr uint64_t TAG_MASK         = 0x0007000000000000ULL; // for type safty - last type
 
@@ -136,13 +136,17 @@ public:
         mBits = QNAN_MASK | TAG_NATIVE_STRUCT | typePart | idPart;
     }
 
-
+    Value(Unsafe, void* ptr) {
+        uint64_t ptrBits = std::bit_cast<uint64_t>(ptr);
+        mBits = QNAN_MASK | TAG_RAW_PTR| (ptrBits & 0x0000FFFFFFFFFFFFULL);
+    }
     // -------------------------------------------------------------------------
     // --- Typ-Check ---
     // -------------------------------------------------------------------------
     inline bool isDouble()  const { return (mBits & QNAN_MASK) != QNAN_MASK; }
     inline bool isInt()     const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_INT); }
     inline bool isObjectPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_OBJ_PTR); }
+    inline bool isRawPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_RAW_PTR); }
     inline bool isString() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_STRING_ID); }
     inline bool isFunctionId() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_SF_ID); }
     inline bool isAnyNativeStruct() const {
@@ -230,6 +234,13 @@ public:
         uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
         return std::bit_cast<void*>(ptrBits);
     }
+
+
+    // inline void* asRawPointer() const {
+    //     assert(isRawPointer());
+    //     uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
+    //     return std::bit_cast<void*>(ptrBits);
+    // }
 
     // -------------------------------------------------------------------------
     inline ValueObject* asPointerObject() const {

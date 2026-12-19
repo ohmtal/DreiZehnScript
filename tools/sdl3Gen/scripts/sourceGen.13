@@ -14,6 +14,7 @@ import All
 global REGISTER_OBJ = ""
 global REGISTER_STR = ""
 global getFieldSetFieldStr = ""
+global leftSpace = "    "
 // -----------------------------------------------------------------------------
 function Tokens::initUnloadTable(this)
     // ------------- UnloadFuncTable -----------------
@@ -48,14 +49,14 @@ end
 // -----------------------------------------------------------------------------
 function Tokens::processConstToken(this, tokenObject)
 
-    l = str::format('RegisterAutoConstant("%s",%s);\n', tokenObject.name,tokenObject.name)
+    l = str::format(leftSpace..'RegisterAutoConstant("%s",%s);\n', tokenObject.name,tokenObject.name)
     this.constBody .= l;
     return l;
 end
 // -----------------------------------------------------------------------------
 // {"file":"SDL_audio.h","kind":"enum_constant","enum":"SDL_AudioFormat","name":"SDL_AUDIO_UNKNOWN","value":"0"}
 function Tokens::processEnumConstToken(this, tokenObject)
-    l = str::format('RegisterAutoConstant("%s",%s); //ENUM: %s\n', tokenObject.name,tokenObject.name,tokenObject.name)
+    l = str::format(leftSpace..'RegisterAutoConstant("%s",%s); //ENUM: %s\n', tokenObject.name,tokenObject.name,tokenObject.name)
     this.constBody .= l;
     return l;
 end
@@ -81,22 +82,16 @@ end
 // -----------------------------------------------------------------------------
 function Tokens::processStructToken(this,tokenObject)
 
-// this.implementBody
-// this.registerBody
-
-// IMPLEMENT_DREIZEHN_STRUCT(::SDL_FPoint)
-// print "TOKENNAME:" tokenObject.name
-
     name = tokenObject.name;
     this.implementBody .= str::format("IMPLEMENT_DREIZEHN_STRUCT(::%s)\n",name)
 
     if  tokenObject->isField "params"
-// or with new?!!?!        this.registerBody .= str::format('   REGISTER_STRUCT_NAMED_CTOR(::%s,"%s::new")\n',name,name)
-        this.registerBody .= str::format('   REGISTER_STRUCT_NAMED_CTOR(::%s,"%s")\n',name,name)
+        // or with new?!!?!  this.registerBody .= str::format(leftSpace..'REGISTER_STRUCT_NAMED_CTOR(::%s,"%s::new")\n',name,name)
+        this.registerBody .= str::format(leftSpace..'REGISTER_STRUCT_NAMED_CTOR(::%s,"%s")\n',name,name)
         forEach param tokenObject.params
-            this.registerBody .= str::format('      .addField("%s", &::%s::%s)\n',param.field,name,param.field)
+            this.registerBody .= str::format(leftSpace..'  .addField("%s", &::%s::%s)\n',param.field,name,param.field)
             end
-        this.registerBody .= "   ;\n"
+        this.registerBody .= leftSpace..";\n"
     end
 
 
@@ -112,12 +107,13 @@ function Tokens::processHandleToken(this,tokenObject)
     if (tokenObject.subkind == "opaque_struct")
         unloadFunc = this.UnloadFuncTable[name];
         this->debug(str::concat("lookup name ", name, ", unload=", unloadFunc))
-
-        this.implementBody .= str::format("IMPLEMENT_DREIZEHN_HANDLE(%s*, %s)\n",name,unloadFunc)
+        if (unloadFunc) this.implementBody .= str::format("IMPLEMENT_DREIZEHN_HANDLE(%s*, %s)\n",name,unloadFunc)
+        else this.implementBody .= str::format("IMPLEMENT_DREIZEHN_HANDLE(%s*, nullptr) //FIXME unloadfunc?!\n",name)
+        end
     elif (tokenObject.subkind == "id")
-        this.implementBody .= str::format("//NOTE Subtype(id) >>%s<< is unhandled!\n",name)
+        this.implementBody .= str::format("// NOTE Subtype(id) >>%s<< is unhandled!\n",name)
     elif (tokenObject.subkind == "pointer")
-        this.implementBody .= str::format("//NOTE Subtype(pointer) >>%s<< is unhandled!\n",name)
+        this.implementBody .= str::format("// NOTE Subtype(pointer) >>%s<< is unhandled!\n",name)
     end
 
 
@@ -169,7 +165,15 @@ function macroBlackList(tokenObject)
         "SDL_COMPILE_TIME_ASSERT", \
         "SDL_OutOfMemory", \
         "SDL_Unsupported", \
-        "SDL_InvalidParamError" \
+        "SDL_InvalidParamError", \
+        \ VIDEO!
+        "", \
+        "", \
+        "", \
+        "", \
+        "", \
+        "", \
+        "", \
     ]
 
     blackList.__name__ = name
@@ -207,7 +211,7 @@ function Tokens::processFunctionMacroToken(this, tokenObject)
         idx += 1
     end
 
-    str = str::format('   RegisterAutoFunction("%s", [](%s) { return %s(%s); });\n' \
+    str = str::format(leftSpace..'RegisterAutoFunction("%s", [](%s) { return %s(%s); });\n' \
         tokenObject.name, paramStr, tokenObject.name, commandParamStr \
     )
     this.functionBody .= str
@@ -244,20 +248,20 @@ function Tokens::processFunctionToken(this, tokenObject)
     hasCount = params->some(fn(p) => str::contains(p.name, "count") )
 
     if (hasCount)
-        this.functionBody .= str::format("    // FIXME !!! (need FunctionSpecialHandler): %s\n", tokenObject.name)
+        this.functionBody .= str::format(leftSpace.."// FIXME !!! (need FunctionSpecialHandler): %s\n", tokenObject.name)
         return
     end
 
 
     if (hasUnsupported || str::contains(retType, "void *") || str::contains(retType, "(*)"))
-        this.functionBody .= str::format("    // SKIPPED (complex pointer/callback): %s\n", tokenObject.name)
+        this.functionBody .= str::format(leftSpace.."// SKIPPED (complex pointer/callback): %s\n", tokenObject.name)
         return
     end
 
     if (str::endsWith(retType, "*"))
         retBase = str::trim(str::replace(str::replace(retType, "const ", ""), "*", ""))
         if (this.UnloadFuncTable[retBase] == null && retBase != "char")
-            this.functionBody .= str::format("    // SKIPPED (pointer return type %s): %s\n", retType, tokenObject.name)
+            this.functionBody .= str::format(leftSpace.."// SKIPPED (pointer return type %s): %s\n", retType, tokenObject.name)
             return
         end
     end
@@ -290,7 +294,7 @@ function Tokens::processFunctionToken(this, tokenObject)
 
     // default
     if (!needsWrapper)
-        this.functionBody .= str::format('    RegisterAutoFunction("%s", &::%s);\n', tokenObject.name, tokenObject.name)
+        this.functionBody .= str::format(leftSpace..'RegisterAutoFunction("%s", &::%s);\n', tokenObject.name, tokenObject.name)
         return
     end
 
@@ -373,12 +377,12 @@ function Tokens::processFunctionToken(this, tokenObject)
 
     if (hasOutParam)
         this.functionBody .= str::format( \
-            '    RegisterAutoFunction("%s", [](%s) -> std::optional<%s> { %s outResult{}; \nif (::%s(%s)) { return outResult; } return std::nullopt; }%s);\n', \
+            leftSpace..'RegisterAutoFunction("%s", [](%s) -> std::optional<%s> { %s outResult{}; if (::%s(%s)) { return outResult; } return std::nullopt; }%s);\n', \
             tokenObject.name, lambdaParams, outType, outType, tokenObject.name, callArgs, defaultTupleStr \
         )
     else
         this.functionBody .= str::format( \
-            '    RegisterAutoFunction("%s", [](%s) { return ::%s(%s); }%s);\n', \
+            leftSpace..'RegisterAutoFunction("%s", [](%s) { return ::%s(%s); }%s);\n', \
             tokenObject.name, lambdaParams, tokenObject.name, callArgs, defaultTupleStr \
         )
     end
@@ -387,7 +391,34 @@ end
 // union
 // -----------------------------------------------------------------------------
 function Tokens::processUnionToken(this, tokenObject)
-    this.implementBody = "// ====> FIXME union " .. tokenObject.name .."\n"
+//     this.implementBody .= "// ====> FIXME union: " .. tokenObject.name "\n"
+//     forEach(p tokenObject.params)
+//         this.implementBody .= "   // union_fiels: " .. p.field .. "\n"
+//     end
+//     this.implementBody .= "\n"
+
+
+    name = tokenObject.name;
+    this.implementBody .= str::format("IMPLEMENT_DREIZEHN_STRUCT(::%s) // NOTE UNION!!\n",name)
+
+    if  tokenObject->isField "params"
+        // or with new?!!?!  this.registerBody .= str::format(leftSpace..'REGISTER_STRUCT_NAMED_CTOR(::%s,"%s::new")\n',name,name)
+        this.registerBody .= str::format(leftSpace..'REGISTER_STRUCT_NAMED(::%s,"%s")\n',name,name)
+        forEach param tokenObject.params
+            this.registerBody .= str::format(leftSpace..'  .addField("%s", &::%s::%s)\n',param.field,name,param.field)
+            end
+        this.registerBody .= leftSpace..";\n"
+    end
 
 end
+// -----------------------------------------------------------------------------
+// callback
+// -----------------------------------------------------------------------------
+function Tokens::processCallBackToken(this, tokenObject)
+this.implementBody .= "// ====> FIXME callback: " .. tokenObject.name .."\n"
+
+end
+
+
+
 

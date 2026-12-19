@@ -77,7 +77,7 @@ function Tokens::generateSource this
         if (token.kind == "constant_macro")
         elif token->isField "params"
             if (token.params->getType() != TypeObject)
-                this->debug "          " token)
+                this->debug("          ",token)
             else
                 forEach subToken token.params
                     forRange j subToken->getFieldCount
@@ -111,6 +111,10 @@ function Tokens::new(baseName,jsonTree,debug)
     this = Vector::new
     this->setClassName "Tokens"
     this.baseName = baseName;
+
+    // unload func table
+    this->initUnloadTable()
+
     this.constBody = "";
     this.implementBody = "";
     this.topBody = "";

@@ -1,0 +1,70 @@
+include "../../../common/FileTools.13" true
+
+
+function UnloadFuncTable::parseLine(this)
+    tokens = str::explode(this.line,",");
+    if (!tokens || tokens->size() == 0) return;;
+//     print(this.line,"\n TOKEN:", tokens[0],"\n");
+    if (tokens[0] != "SDL_DYNAPI_PROC(void") return;;
+    if (str::strpos(tokens[1],"SDL_Close") != 0 && str::strpos(tokens[1],"SDL_Destroy") != 0)
+        return;
+    end;
+    func = tokens[1];
+    blankPos =  str::strpos(tokens[2],' ');
+    class = str::substr(tokens[2],1,blankPos - 1)
+    this.lookup[class] = func;
+end
+
+function UnloadFuncTable::new(filename)
+    this = Object::new()
+    this->setClassName("UnloadFuncTable")
+    this.lookup = Array::new();
+    if filename == ""; return NaN;;
+    fs = FileStream::open(filename, "r")
+    if (!fs); return NaN;;
+    while true
+        this.line = fs->read(1024)
+        if (this.line == 0) break;;
+        this->parseLine()
+    end
+    fs->close()
+    return this
+end
+
+function genSource()
+    u = UnloadFuncTable::new("/opt/DreiZehnScript/tools/sdl3Gen/dynapi/SDL_dynapi_procs.h")
+    u.lookup->tree();
+    size = u.lookup->size();
+    print "// ------------- UnloadFuncTable -----------------"
+    print "UnloadFuncTable = Array::new();"
+    forRange i size
+        print str::format('UnloadFuncTable["%s"] = "%s"',u.lookup->key(i),u.lookup->value(i))
+    end
+
+    return u
+end
+// SDL_DYNAPI_PROC(void,SDL_CloseAudioDevice,(SDL_AudioDeviceID a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_CloseCamera,(SDL_Camera *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_CloseGamepad,(SDL_Gamepad *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_CloseHaptic,(SDL_Haptic *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_CloseJoystick,(SDL_Joystick *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_CloseSensor,(SDL_Sensor *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyAudioStream,(SDL_AudioStream *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyCondition,(SDL_Condition *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyCursor,(SDL_Cursor *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyEnvironment,(SDL_Environment *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyGPUDevice,(SDL_GPUDevice *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyHapticEffect,(SDL_Haptic *a, SDL_HapticEffectID b),(a,b),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyMutex,(SDL_Mutex *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyPalette,(SDL_Palette *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyProcess,(SDL_Process *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyProperties,(SDL_PropertiesID a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyRWLock,(SDL_RWLock *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyRenderer,(SDL_Renderer *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroySemaphore,(SDL_Semaphore *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroySurface,(SDL_Surface *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyTexture,(SDL_Texture *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyWindow,(SDL_Window *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyAsyncIOQueue,(SDL_AsyncIOQueue *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyTray,(SDL_Tray *a),(a),)
+// SDL_DYNAPI_PROC(void,SDL_DestroyGPURenderState,(SDL_GPURenderState *a),(a),)

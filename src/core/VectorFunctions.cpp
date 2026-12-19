@@ -17,11 +17,10 @@
 #include "Environment.h"
 #include "Globals.h"
 #include "core/engineApi.h"
-
 #include "VectorFunctions.h"
-
+#include "VectorFunctionsImpl.h"
 namespace DreiZehn {
-    IMPLEMENT_CLASS(VectorValueObject, TypeVectorObject);
+
     // -------------------------------------------------------------------------
     VectorValueObject::~VectorValueObject() {
         // GarbageCollection: cleanup assigned flags for object members

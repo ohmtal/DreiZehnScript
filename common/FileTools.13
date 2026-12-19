@@ -21,7 +21,7 @@ function FileTool::load(this, asLines)
         if (buff == 0) break;;
         this.content .= buff
     end
-    fs->close
+    fs->close()
     return true
 end
 // -----------------------------------------------------------------------------
@@ -56,45 +56,45 @@ end
 // -----------------------------------------------------------------------------
 //   TEST
 // -----------------------------------------------------------------------------
-global doReload = false
-function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
-function rl; doReload = true;;
-// -----------------------------------------------------------------------------
-function testLoad()
-    if sys::args->size() < 2; error "no script param for test avaiable :P";;
-    filename = sys::args[1]
-    ft = FileTool::new(filename)
-    ft->load(false)
-    print ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>"
-    print ft.content
-    print "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
-end
-// -------------------^^----------------------------------------------------------
-function testLoad2()
-    filename = "../tools/sdl3Gen/json/SDL_rect.h.json"
-    filename = sys::args[1]
-    ft = FileTool::new(filename)
-    ft->load(true)
-    print ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>"
-    print ft.content
-    print "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
-end
-// -----------------------------------------------------------------------------
-function testSave
-    ft = FileTool::new "testFileTool.txt"
-    ft.content = "Gude alder babsack!".. core::time .."\n"
-    if (ft->save) print "save success!"
-    else error "save failed!"
-    end
-end
-
-function testAppend
-    ft = FileTool::new "testFileTool.txt"
-    ft.content = "Gude alder babsack!".. core::time .."\n"
-    if (ft->append) print "save success!"
-    else error "append failed!"
-    end
-end
-// -----------------------------------------------------------------------------
-
-while core::breath && !doReload; core::sleep 16; end; if (doReload) postRL;;
+// global doReload = false
+// function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
+// function rl; doReload = true;;
+// // -----------------------------------------------------------------------------
+// function testLoad()
+//     if sys::args->size() < 2; error "no script param for test avaiable :P";;
+//     filename = sys::args[1]
+//     ft = FileTool::new(filename)
+//     ft->load(false)
+//     print ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>"
+//     print ft.content
+//     print "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
+// end
+// // -------------------^^----------------------------------------------------------
+// function testLoad2()
+//     filename = "../tools/sdl3Gen/json/SDL_rect.h.json"
+//     filename = sys::args[1]
+//     ft = FileTool::new(filename)
+//     ft->load(true)
+//     print ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>"
+//     print ft.content
+//     print "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
+// end
+// // -----------------------------------------------------------------------------
+// function testSave
+//     ft = FileTool::new "testFileTool.txt"
+//     ft.content = "Gude alder babsack!".. core::time .."\n"
+//     if (ft->save) print "save success!"
+//     else error "save failed!"
+//     end
+// end
+//
+// function testAppend
+//     ft = FileTool::new "testFileTool.txt"
+//     ft.content = "Gude alder babsack!".. core::time .."\n"
+//     if (ft->append) print "save success!"
+//     else error "append failed!"
+//     end
+// end
+// // -----------------------------------------------------------------------------
+//
+// while core::breath && !doReload; core::sleep 16; end; if (doReload) postRL;;

@@ -79,6 +79,7 @@ namespace DreiZehn {
 
 
     // -------------------------------------------------------------------------
+
     void RegisterVectorFunctions(Environment& env);
 
 }

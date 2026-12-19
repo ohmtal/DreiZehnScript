@@ -181,7 +181,18 @@ struct ValueConverter<const char*> {
     static Value toValue(const char* val) { return val ? Value(std::string(val)) : Value(std::string("")); }
 };
 
-
+// ------------- char ----------------
+template<>
+struct ValueConverter<char> {
+    static constexpr std::string_view typeName = "char";
+    static bool check(const Value& v) { return v.isString(); }
+    static char fromValue(const Value& v) {
+        const std::string& str = v.getStringRef();
+        if (str.empty()) return ' ';
+        return v.getStringRef()[0];
+    }
+    static Value toValue(char val) { return Value(std::string(1,val));}
+};
 // -----------------------------------------------------------------------------
 // Object moved here
 // -----------------------------------------------------------------------------

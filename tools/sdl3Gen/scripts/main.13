@@ -31,13 +31,14 @@ if (fileTool.content == ""); error("Failed to load ",jsonFilename); return; end
 // -----------------------------------------------------------------------------
 --  last boolean is debug flag
 print "** start json parser ....."
-parser = Parser::new(fileTool.content, true)
+parser = Parser::new(fileTool.content, false)
 if (!parser)
     print "Parse failed"
 end
 // // parser->dump
 print "** start tokens ....."
 tokenWorker  = Tokens::new(baseName,parser,false)
+
 
 // -----------------------------------------------------------------------------
 --  TEST with CONSOLE

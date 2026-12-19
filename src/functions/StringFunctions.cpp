@@ -9,11 +9,15 @@
 //-----------------------------------------------------------------------------
 // String Functions and Object
 //-----------------------------------------------------------------------------
+#include <string.h>
+#include <vector>
 #include "core/FunctionMap.h"
 #include "ScriptLoader.h"
-#include <string.h>
 
-#include <toolbox/fluxStr.h>
+#include "toolbox/fluxStr.h"
+#include "core/VectorFunctions.h"
+#include "core/VectorFunctionsImpl.h"
+#include "core/engineApi.h"
 
 namespace DreiZehn {
 
@@ -517,6 +521,29 @@ namespace DreiZehn {
 
             return true;
         }, "Remove a words at index - optional separator char");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("str::explode",[](const std::string str,char delim) -> VectorValueObject* {
+            U32 count = FluxStr::getWordCount(str,delim);
+            if (count == 0) return nullptr;
+            VectorValueObject* obj = new VectorValueObject();
+            ValueVector& vec = obj->getElementsRef();
+            vec.resize(count);
+            for (S32 i = 0; i < count; i++) {
+                vec[i] = FluxStr::getWord(str,i,delim);
+            }
+
+            return obj;
+        },std::make_tuple(' '), "break string in parts be delimiter char and return a Vector Object.");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("str::implode",[](VectorValueObject* obj,char delim) -> std::string {
+            std::string result = "";
+            for(auto elem: obj->getElementsRef()) {
+                if (!result.empty()) result += delim;
+                result += elem.toString();
+            }
+            return result;
+        },std::make_tuple(' '), "join Vector elements to a string separated by delim");
+
         // ---------------------------------------------------------------------
 
 

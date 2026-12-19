@@ -219,6 +219,8 @@ start implementing the bytecode again.
 
 - [X] my json parser fail at : `{"file":"SDL_audio.h","kind":"callback","name":"SDL_AudioStreamDataCompleteCallback","return_type":"void","params":[{"index":0,"type":"void *"},{"index":1,"type":"const void *"},{"index":2,"type":"int"}]}`
 
+- [X] str::implode/str::explode
+
 - [ ] Parser Error need to show the Filename !!! with includes it's guessing! 
     - Include 
         - Env has current file but this is not enough - it should be a vector 
@@ -272,6 +274,8 @@ methods -- or i need a sync again --
 
     
 ## Maybe
+- [ ] regular expressions.
+
 - [ ] Interpreter like in BC: i should lock gc and dissable the assign/release madness.    
 
 - [ ] deny assign an call expression `function foo();; foo = 3;` cause trouble on bad programming. 

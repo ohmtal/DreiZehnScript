@@ -216,10 +216,11 @@ namespace DreiZehn {
         Vector3Object::RegisterSymbols();
         Vector4Object::RegisterSymbols();
 
-        REGISTER_STRUCT_NAMED(Point3F,Point3F)
+        REGISTER_STRUCT_NAMED(Point3F,"Point3F")
             .addField("x", &Point3F::x)
             .addField("y", &Point3F::y)
             .addField("z", &Point3F::z);
+
         RegisterAutoFunction("Point3F",[](float x ,float y,float z)->Point3F{
             return Point3F(x,y,z);
         }, std::make_tuple(0.0,0.0,0.0), "Construct a Point3F.");

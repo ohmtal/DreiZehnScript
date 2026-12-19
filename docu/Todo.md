@@ -241,23 +241,31 @@ When i get the field access fast"er" again it's time to use it ;) << I did but i
 With native types and trampoline in place it should be much easier to "auto" link SDL3. 
 I need to skip some but i will start with `SDL_rect.h` then renderer and input.
 
+- [X] enum problem : SDL_AudioFormat
+    - [X] they are not handled as CONST ==> "kind":"enum_constant"
+    - [X] they are unknown when add as a struct member ==> `struct ValueConverter<T, std::enable_if_t<std::is_enum_v<T>>>`
+    
+    
 - [ ] const: `./run.sh SDL_keycode.h`
 - [ ] structs: `/run.sh SDL_rect.h`
+
 - [ ] handles: 
     - [X] broke my json parser: `[error] Expected ',' or ']'`
-    - [ ]  {"file":"SDL_video.h","kind":"handle","subkind":"opaque_struct","name":"SDL_Window"}
-        - [ ] SDL_Window => `kind::handle` + `subkind:opaque_struct`
-            - [ ] need a list of destructors: example: SDL_Window => SDL_DestroyWindow
+    - [X]  {"file":"SDL_video.h","kind":"handle","subkind":"opaque_struct","name":"SDL_Window"}
+        - [X] SDL_Window => `kind::handle` + `subkind:opaque_struct`
+            - [X] need a list of destructors: example: SDL_Window => SDL_DestroyWindow
                 - `src/dynapi/SDL_dynapi_procs.h`
                     - `SDL_DYNAPI_PROC(void,SDL_DestroyWindow,(SDL_Window *a),(a),)`
                     - `SDL_Destroy*`, `SDL_Close`
-        - [ ] SDL_WindowID => `kind::handle` + `subkind:id`
+        - [X] SDL_WindowID => `kind::handle` + `subkind:id`
             - `typedef Uint32 SDL_WindowID;` it's a type alias ... do i need it ?  
-            - [ ] add to code as "hint"
-        - [ ] SDL_GLContext => `kind::handle` + `subkind:pointer` 
+            -  add to code as "hint"
+        - [X] SDL_GLContext => `kind::handle` + `subkind:pointer` 
             - `typedef struct SDL_GLContextState *SDL_GLContext;` no idea what todo with it
-            - [ ] add to code as "hint"
+            -  add to code as "hint"
     - [ ] `./run.sh SDL_video.h`
+- [ ] Functions
+    - []
     
 - [ ] unions:
     - SDL_Event => `kind:union` 

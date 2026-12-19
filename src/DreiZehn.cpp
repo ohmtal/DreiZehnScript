@@ -61,6 +61,7 @@ void Init(Environment& env, int argc, char* argv[], Tools::LogCallback customLog
     RegisterConstants("true", Value(1));
     RegisterConstants("false", NumberNullValue);
     RegisterConstants("NaN", NaNValue);
+    RegisterConstants("null", NumberNullValue);
 
     // ---------------------------------------------------------------------
 

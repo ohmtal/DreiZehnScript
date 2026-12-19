@@ -545,7 +545,18 @@ namespace DreiZehn {
         },std::make_tuple(' '), "join Vector elements to a string separated by delim");
 
         // ---------------------------------------------------------------------
-
+        RegisterAutoFunction("str::startsWith",[](const std::string& str, const std::string& substr) -> bool {
+            return str.starts_with(substr);
+        },{}, "return true if the string start with substr");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("str::endsWith",[](const std::string& str, const std::string& substr) -> bool {
+            return str.ends_with(substr);
+        },{}, "return true if the string end with substr");
+        // ---------------------------------------------------------------------
+        RegisterAutoFunction("str::contains",[](const std::string& str, const std::string& substr) -> bool {
+            return str.find(substr) != std::string::npos;
+        },{}, "return true if the string contain substr");
+        // ---------------------------------------------------------------------
 
 
     } //RegisterStringFunctions

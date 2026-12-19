@@ -89,8 +89,11 @@ function Tokens::generateSource this
         end
 
         if (token.kind == "constant_macro") this->processConstToken(token)
+        elif (token.kind == "enum_constant"); this->processEnumConstToken(token)
         elif (token.kind == "struct"); this->processStructToken(token)
         elif (token.kind == "handle"); this->processHandleToken(token)
+        elif (token.kind == "function_macro"); this->processFunctionMacroToken(token)
+        elif (token.kind == "function"); this->processFunctionToken(token)
 //         elif (token.kind) == "function" print(createFunction token)
 // --         if (token.kind == "struct"); createStruct token
 // --         elif (token.kind == "constant_macro") createConst token
@@ -116,9 +119,11 @@ function Tokens::new(baseName,jsonTree,debug)
     this->initUnloadTable()
 
     this.constBody = "";
+    this.functionBody = ""
     this.implementBody = "";
     this.topBody = "";
     this.registerBody = "";
+
     this._debug_ = debug
     this->run(jsonTree)
     this->generateSource

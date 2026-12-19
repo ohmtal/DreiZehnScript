@@ -18,6 +18,7 @@
 #include "core/BaseObjects.h"
 #include "Environment.h"
 #include "core/engineApi.h"
+#include <SDL3/SDL_audio.h>
 
 
 
@@ -47,6 +48,12 @@ IMPLEMENT_DREIZEHN_STRUCT(::EnclosedStruct)
 
 IMPLEMENT_DREIZEHN_HANDLE(SDL_Window*, SDL_DestroyWindow)
 
+IMPLEMENT_DREIZEHN_STRUCT(::SDL_AudioSpec)
+IMPLEMENT_DREIZEHN_HANDLE(SDL_AudioStream*, SDL_DestroyAudioStream)
+//NOTE Subtype(id) >>SDL_AudioDeviceID<< is unhandled!
+
+
+
 SDL_Window* _Construct_SDL_Window(const char* title, int w, int h, Uint32 flags) {
     return SDL_CreateWindow(title, w, h, flags);
 }
@@ -62,29 +69,113 @@ DEFINE_FUNCTION(SDL_DestroyWindow, bool, (const Value& winVal), (), "") {
 void initStructs() {
     if (testInitDone) return; testInitDone = true;
 
+    RegisterAutoConstant("SDL_AUDIO_UNKNOWN",SDL_AUDIO_UNKNOWN); //ENUM: SDL_AUDIO_UNKNOWN
+    RegisterAutoConstant("SDL_AUDIO_U8",SDL_AUDIO_U8); //ENUM: SDL_AUDIO_U8
+    RegisterAutoConstant("SDL_AUDIO_S8",SDL_AUDIO_S8); //ENUM: SDL_AUDIO_S8
+    RegisterAutoConstant("SDL_AUDIO_S32",SDL_AUDIO_S32); //ENUM: SDL_AUDIO_S32
+    RegisterAutoConstant("SDL_AUDIO_S32LE",SDL_AUDIO_S32LE); //ENUM: SDL_AUDIO_S32LE
+    RegisterAutoConstant("SDL_AUDIO_S32BE",SDL_AUDIO_S32BE); //ENUM: SDL_AUDIO_S32BE
+    RegisterAutoConstant("SDL_AUDIO_S16",SDL_AUDIO_S16); //ENUM: SDL_AUDIO_S16
+    RegisterAutoConstant("SDL_AUDIO_S16LE",SDL_AUDIO_S16LE); //ENUM: SDL_AUDIO_S16LE
+    RegisterAutoConstant("SDL_AUDIO_S16BE",SDL_AUDIO_S16BE); //ENUM: SDL_AUDIO_S16BE
+    RegisterAutoConstant("SDL_AUDIO_F32",SDL_AUDIO_F32); //ENUM: SDL_AUDIO_F32
+    RegisterAutoConstant("SDL_AUDIO_F32LE",SDL_AUDIO_F32LE); //ENUM: SDL_AUDIO_F32LE
+    RegisterAutoConstant("SDL_AUDIO_F32BE",SDL_AUDIO_F32BE); //ENUM: SDL_AUDIO_F32BE
+    RegisterAutoConstant("SDL_PROP_AUDIOSTREAM_AUTO_CLEANUP_BOOLEAN",SDL_PROP_AUDIOSTREAM_AUTO_CLEANUP_BOOLEAN);
+    RegisterAutoConstant("SDL_AUDIO_MASK_SIGNED",SDL_AUDIO_MASK_SIGNED);
+    RegisterAutoConstant("SDL_AUDIO_MASK_FLOAT",SDL_AUDIO_MASK_FLOAT);
+    RegisterAutoConstant("SDL_AUDIO_MASK_BITSIZE",SDL_AUDIO_MASK_BITSIZE);
+    RegisterAutoConstant("SDL_  AUDIO_MASK_BIG_ENDIAN",SDL_AUDIO_MASK_BIG_ENDIAN);
+    RegisterAutoConstant("SDL_AUDIO_DEVICE_DEFAULT_RECORDING",SDL_AUDIO_DEVICE_DEFAULT_RECORDING);
+    RegisterAutoConstant("SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK",SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK);
+
+
+
+    REGISTER_STRUCT(::SDL_AudioSpec)
+    .addField("freq", &::SDL_AudioSpec::freq)
+    .addField("format", &::SDL_AudioSpec::format)
+    .addField("channels", &::SDL_AudioSpec::channels)
+    ;
+
+
     RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
-    REGISTER_STRUCT(::SDL_Rect)
-    .addField("y", &::SDL_Rect::y)
+
+    REGISTER_STRUCT_NAMED_CTOR(::SDL_Point,"SDL_Point::new")
+    .addField("x", &::SDL_Point::x)
+    .addField("y", &::SDL_Point::y)
+    ;
+    REGISTER_STRUCT_NAMED_CTOR(::SDL_FPoint,"SDL_FPoint::new")
+    .addField("x", &::SDL_FPoint::x)
+    .addField("y", &::SDL_FPoint::y)
+    ;
+    REGISTER_STRUCT_NAMED_CTOR(::SDL_Rect,"SDL_Rect::new")
     .addField("x", &::SDL_Rect::x)
+    .addField("y", &::SDL_Rect::y)
     .addField("w", &::SDL_Rect::w)
     .addField("h", &::SDL_Rect::h)
     ;
-    REGISTER_STRUCT(::SDL_Point)
-    .addField("y", &::SDL_Point::y)
-    .addField("x", &::SDL_Point::x)
-    ;
-    REGISTER_STRUCT(::SDL_FRect)
-    .addField("y", &::SDL_FRect::y)
+    REGISTER_STRUCT_NAMED_CTOR(::SDL_FRect,"SDL_FRect::new")
     .addField("x", &::SDL_FRect::x)
+    .addField("y", &::SDL_FRect::y)
     .addField("w", &::SDL_FRect::w)
     .addField("h", &::SDL_FRect::h)
     ;
-    REGISTER_STRUCT(::SDL_FPoint)
-    .addField("y", &::SDL_FPoint::y)
-    .addField("x", &::SDL_FPoint::x)
-    ;
+
+    RegisterAutoFunction("SDL_DEFINE_AUDIO_FORMAT", [](int64_t arg0, int64_t arg1, int64_t arg2, int64_t arg3) { return SDL_DEFINE_AUDIO_FORMAT(arg0, arg1, arg2, arg3); });
+    RegisterAutoFunction("SDL_AUDIO_BITSIZE", [](int64_t arg0) { return SDL_AUDIO_BITSIZE(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_BYTESIZE", [](int64_t arg0) { return SDL_AUDIO_BYTESIZE(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_ISFLOAT", [](int64_t arg0) { return SDL_AUDIO_ISFLOAT(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_ISBIGENDIAN", [](int64_t arg0) { return SDL_AUDIO_ISBIGENDIAN(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_ISLITTLEENDIAN", [](int64_t arg0) { return SDL_AUDIO_ISLITTLEENDIAN(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_ISSIGNED", [](int64_t arg0) { return SDL_AUDIO_ISSIGNED(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_ISINT", [](int64_t arg0) { return SDL_AUDIO_ISINT(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_ISUNSIGNED", [](int64_t arg0) { return SDL_AUDIO_ISUNSIGNED(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_FRAMESIZE", [](const SDL_AudioSpec& arg0) { return SDL_AUDIO_FRAMESIZE(arg0); });
+    RegisterAutoFunction("SDL_AUDIO_BITSIZE", [](int64_t x) { return SDL_AUDIO_BITSIZE(x); });
+
+    //----
+    RegisterAutoFunction("SDL_STRINGIFY_ARG", [](int64_t arg0) { return SDL_STRINGIFY_ARG(arg0); });
+    RegisterAutoFunction("SDL_FOURCC", [](int64_t arg0, int64_t arg1, int64_t arg2, int64_t arg3) { return SDL_FOURCC(arg0, arg1, arg2, arg3); });
+    RegisterAutoFunction("SDL_IN_BYTECAP", [](int64_t arg0) { return SDL_IN_BYTECAP(arg0); });
+    RegisterAutoFunction("SDL_INOUT_Z_CAP", [](int64_t arg0) { return SDL_INOUT_Z_CAP(arg0); });
+    RegisterAutoFunction("SDL_OUT_Z_CAP", [](int64_t arg0) { return SDL_OUT_Z_CAP(arg0); });
+    RegisterAutoFunction("SDL_OUT_CAP", [](int64_t arg0) { return SDL_OUT_CAP(arg0); });
+    RegisterAutoFunction("SDL_OUT_BYTECAP", [](int64_t arg0) { return SDL_OUT_BYTECAP(arg0); });
+    RegisterAutoFunction("SDL_OUT_Z_BYTECAP", [](int64_t arg0) { return SDL_OUT_Z_BYTECAP(arg0); });
+    RegisterAutoFunction("SDL_WPRINTF_VARARG_FUNC", [](int64_t arg0) { return SDL_WPRINTF_VARARG_FUNC(arg0); });
+    RegisterAutoFunction("SDL_WPRINTF_VARARG_FUNCV", [](int64_t arg0) { return SDL_WPRINTF_VARARG_FUNCV(arg0); });
+    RegisterAutoFunction("SDL_min", [](int64_t arg0, int64_t arg1) { return SDL_min(arg0, arg1); });
+    RegisterAutoFunction("SDL_max", [](int64_t arg0, int64_t arg1) { return SDL_max(arg0, arg1); });
+    RegisterAutoFunction("SDL_clamp", [](int64_t arg0, int64_t arg1, int64_t arg2) { return SDL_clamp(arg0, arg1, arg2); });
+
+    //----
+    RegisterAutoFunction("SDL_OpenAudioDevice", &::SDL_OpenAudioDevice);
+    RegisterAutoFunction("SDL_IsAudioDevicePhysical", &::SDL_IsAudioDevicePhysical);
+    RegisterAutoFunction("SDL_IsAudioDevicePlayback", &::SDL_IsAudioDevicePlayback);
+    RegisterAutoFunction("SDL_PauseAudioDevice", &::SDL_PauseAudioDevice);
+    RegisterAutoFunction("SDL_ResumeAudioDevice", &::SDL_ResumeAudioDevice);
+    RegisterAutoFunction("SDL_AudioDevicePaused", &::SDL_AudioDevicePaused);
+    RegisterAutoFunction("SDL_GetAudioDeviceGain", &::SDL_GetAudioDeviceGain);
+    RegisterAutoFunction("SDL_SetAudioDeviceGain", &::SDL_SetAudioDeviceGain);
+    RegisterAutoFunction("SDL_CloseAudioDevice", &::SDL_CloseAudioDevice);
+    RegisterAutoFunction("SDL_BindAudioStreams", &::SDL_BindAudioStreams);
+    RegisterAutoFunction("SDL_BindAudioStream", &::SDL_BindAudioStream);
+    RegisterAutoFunction("SDL_UnbindAudioStreams", &::SDL_UnbindAudioStreams);
+    RegisterAutoFunction("SDL_UnbindAudioStream", &::SDL_UnbindAudioStream);
+    RegisterAutoFunction("SDL_GetAudioStreamDevice", &::SDL_GetAudioStreamDevice);
+    RegisterAutoFunction("SDL_CreateAudioStream", &::SDL_CreateAudioStream);
+    RegisterAutoFunction("SDL_GetAudioStreamProperties", &::SDL_GetAudioStreamProperties);
+    RegisterAutoFunction("SDL_GetAudioStreamFormat", &::SDL_GetAudioStreamFormat);
+    RegisterAutoFunction("SDL_SetAudioStreamFormat", &::SDL_SetAudioStreamFormat);
+    RegisterAutoFunction("SDL_GetAudioStreamFrequencyRatio", &::SDL_GetAudioStreamFrequencyRatio);
+    RegisterAutoFunction("SDL_SetAudioStreamFrequencyRatio", &::SDL_SetAudioStreamFrequencyRatio);
+    RegisterAutoFunction("SDL_GetAudioStreamGain", &::SDL_GetAudioStreamGain);
+    RegisterAutoFunction("SDL_SetAudioStreamGain", &::SDL_SetAudioStreamGain);
 
 
+
+
+    // RegisterAutoFunction("SDL_PRINTF_VARARG_FUNC", [](int64_t arg0) { return SDL_PRINTF_VARARG_FUNC(arg0); });
 
     REGISTER_STRUCT(EnclosedStruct)
         .addField("rect", &::EnclosedStruct::rect)
@@ -93,12 +184,12 @@ void initStructs() {
 
     RegisterAutoFunction("EnclosedStruct",[](SDL_FRect r,SDL_FPoint p)->EnclosedStruct {
         auto o = EnclosedStruct(r,p); return o;}, std::make_tuple(SDL_FRect(),SDL_FPoint()));
-
+/*
     RegisterAutoFunction("SDL_FPoint",[](F32 x,F32 y)->SDL_FPoint {
         auto o = SDL_FPoint(x,y); return o;}, std::make_tuple(0.f,0.f));
 
     RegisterAutoFunction("SDL_FRect",[](F32 x,F32 y,F32 w, F32 h)->SDL_FRect {
-        auto o = SDL_FRect(x,y,w,h); return o;}, std::make_tuple(0.f,0.f,0.f,0.f));
+        auto o = SDL_FRect(x,y,w,h); return o;}, std::make_tuple(0.f,0.f,0.f,0.f));*/
 
     RegisterAutoFunction("SDL_GetRectEnclosingPoints",
             [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect>

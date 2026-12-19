@@ -36,6 +36,31 @@ char* escape_json_string(const char* input) {
     return escaped;
 }
 
+typedef struct {
+    const char* file;
+    const char* structName;
+} StructVisitData;
+
+enum CXChildVisitResult visit_struct_field(CXCursor fieldCursor, CXCursor parent, CXClientData client_data) {
+    if (clang_getCursorKind(fieldCursor) == CXCursor_FieldDecl) {
+        StructVisitData* info = (StructVisitData*)client_data;
+
+        CXString fieldNameStr = clang_getCursorSpelling(fieldCursor);
+        CXString fieldTypeStr = clang_getTypeSpelling(clang_getCursorType(fieldCursor));
+
+        printf("{\"file\":\"%s\",\"kind\":\"struct_field\",\"struct\":\"%s\",\"field\":\"%s\",\"type\":\"%s\"}\n",
+               info->file,
+               info->structName,
+               clang_getCString(fieldNameStr),
+               clang_getCString(fieldTypeStr));
+
+        clang_disposeString(fieldNameStr);
+        clang_disposeString(fieldTypeStr);
+    }
+    return CXChildVisit_Continue;
+}
+
+
 
 static enum CXChildVisitResult visit(
     CXCursor cursor, CXCursor parent, CXClientData data)
@@ -100,7 +125,6 @@ static enum CXChildVisitResult visit(
 
                 printf("{\"file\":\"%s\",\"kind\":\"param\",\"function\":\"%s\",\"name\":\"%s\",\"type\":\"%s\"}\n",
                        short_filename, clang_getCString(parentNameStr), name, clang_getCString(paramTypeStr));
-
                 clang_disposeString(parentNameStr);
                 clang_disposeString(paramTypeStr);
             }
@@ -108,17 +132,24 @@ static enum CXChildVisitResult visit(
             // ** struct fields **
             else if (kind == CXCursor_StructDecl && clang_isCursorDefinition(cursor)) {
                 printf("{\"file\":\"%s\",\"kind\":\"struct\",\"name\":\"%s\"}\n", short_filename, name);
-            }
-            else if (kind == CXCursor_FieldDecl && parentKind == CXCursor_StructDecl) {
-                CXString parentNameStr = clang_getCursorSpelling(parent);
-                CXString fieldTypeStr = clang_getTypeSpelling(clang_getCursorType(cursor));
 
-                printf("{\"file\":\"%s\",\"kind\":\"struct_field\",\"struct\":\"%s\",\"field\":\"%s\",\"type\":\"%s\"}\n",
-                       short_filename, clang_getCString(parentNameStr), name, clang_getCString(fieldTypeStr));
-
-                clang_disposeString(parentNameStr);
-                clang_disposeString(fieldTypeStr);
+                StructVisitData data = { short_filename, name };
+                clang_visitChildren(cursor, visit_struct_field, &data);
             }
+
+            // // // else if (kind == CXCursor_StructDecl && clang_isCursorDefinition(cursor)) {
+            // // //     printf("{\"file\":\"%s\",\"kind\":\"struct\",\"name\":\"%s\"}\n", short_filename, name);
+            // // // }
+            // // // else if (kind == CXCursor_FieldDecl && parentKind == CXCursor_StructDecl) {
+            // // //     CXString parentNameStr = clang_getCursorSpelling(parent);
+            // // //     CXString fieldTypeStr = clang_getTypeSpelling(clang_getCursorType(cursor));
+            // // //
+            // // //     printf("{\"file\":\"%s\",\"kind\":\"struct_field\",\"struct\":\"%s\",\"field\":\"%s\",\"type\":\"%s\"}\n",
+            // // //            short_filename, clang_getCString(parentNameStr), name, clang_getCString(fieldTypeStr));
+            // // //
+            // // //     clang_disposeString(parentNameStr);
+            // // //     clang_disposeString(fieldTypeStr);
+            // // // }
 
 
             else if (kind == CXCursor_EnumConstantDecl && parentKind == CXCursor_EnumDecl) {

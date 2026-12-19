@@ -166,7 +166,7 @@ DEFINE_NS_FUNCTION(Test,new,TestObject*,(),(),"create a test object") {
 void RegisterTest() {
   static bool registered = false; if (registered) return; registered = true;
 
-  REGISTER_STRUCT_NAMED(FooPoint,CoolPoint)
+  REGISTER_STRUCT_NAMED(FooPoint,"CoolPoint")
       .addField("x", &::FooPoint::x)
       .addField("y", &::FooPoint::y);
 

@@ -48,7 +48,14 @@ end
 // -----------------------------------------------------------------------------
 function Tokens::processConstToken(this, tokenObject)
 
-    l = str::format "REGISTER_CONST(%s);\n" tokenObject.name
+    l = str::format('RegisterAutoConstant("%s",%s);\n', tokenObject.name,tokenObject.name)
+    this.constBody .= l;
+    return l;
+end
+// -----------------------------------------------------------------------------
+// {"file":"SDL_audio.h","kind":"enum_constant","enum":"SDL_AudioFormat","name":"SDL_AUDIO_UNKNOWN","value":"0"}
+function Tokens::processEnumConstToken(this, tokenObject)
+    l = str::format('RegisterAutoConstant("%s",%s); //ENUM: %s\n', tokenObject.name,tokenObject.name,tokenObject.name)
     this.constBody .= l;
     return l;
 end
@@ -84,12 +91,13 @@ function Tokens::processStructToken(this,tokenObject)
     this.implementBody .= str::format("IMPLEMENT_DREIZEHN_STRUCT(::%s)\n",name)
 
     if  tokenObject->isField "params"
-        this.registerBody .= str::format("   REGISTER_STRUCT(::%s)\n",name)
+        this.registerBody .= str::format('   REGISTER_STRUCT_NAMED_CTOR(::%s,"%s::new")\n',name,name)
         forEach param tokenObject.params
             this.registerBody .= str::format('      .addField("%s", &::%s::%s)\n',param.field,name,param.field)
             end
         this.registerBody .= "   ;\n"
     end
+
 
     return;
 end
@@ -121,115 +129,232 @@ function getTypeIsObject var_type
         && var_type != "float" \
 end
 
-// --- tricky ;)
-function functionParameterSetup tokenObject
-    result = ""
-    function_name = tokenObject.name
-    argNo = 0
-    forEach subToken tokenObject.params
-        var_name = subToken.name
 
-        var_type = subToken.type
-        plaintype = var_type
-        isPointer = str::substr(var_type,-2) == " *"
-        if (isPointer) plaintype = str::substr(var_type, 0, -2);;
-        isConst = str::substr(plaintype,0, 6) == "const "
-        if (isConst) plaintype = str::substr(plaintype, 6);;
+// {"file":"SDL_audio.h","kind":"function_macro","name":"SDL_AUDIO_BYTESIZE","params":["x"],"body":"( SDL_AUDIO_BITSIZE ( x ) / 8 )"}
+// {"file":"SDL_stdinc.h","kind":"function_macro","name":"SDL_PRINTF_VARARG_FUNC","params":["fmtargnumber"],"body":"__attribute__ ( ( format ( __printf__ , fmtargnumber , fmtargnumber + 1 ) ) )"}
 
+function macroBlackList(tokenObject)
+    name = tokenObject.name
 
-
-        isObject = getTypeIsObject plaintype
-
-        if (isObject)
-            result .= str::format "    if (!args[%u].isPointerObject() || args[%u].asPointerObject().type != Type%sObject) return false;\n" \
-                argNo argNo plaintype
-            result .= str::format "    %s %s;\n" plaintype var_name
-            result .= str::format "    %s = static_cast<%sObject>(args[%u].getPointerObject()).getData();\n" var_name plaintype argNo
-        else
-            result .= str::format "    %s %s = (%s)args[%u].getDouble();\n" plaintype var_name plaintype argNo
-        end
-        argNo++
+    if (str::startsWith(name, "_") || str::strlen(tokenObject.body) == 0)
+        return true
     end
-    return result
+
+    if (tokenObject.params->some(fn(p) => p == "..."))
+        return true
+    end
+
+    blackList = @[ \
+        "SDL_PRINTF_VARARG_FUNC", \
+        "SDL_SCANF_VARARG_FUNC", \
+        "SDL_WPRINTF_VARARG_FUNC", \
+        "SDL_arraysize", \
+        "SDL_static_cast", \
+        "SDL_const_cast", \
+        "SDL_reinterpret_cast", \
+        "SDL_SINT64_C", \
+        "SDL_UINT64_C", \
+        "SDL_INIT_INTERFACE", \
+        "SDL_stack_alloc", \
+        "SDL_stack_free", \
+        "SDL_zero", \
+        "SDL_zerop", \
+        "SDL_zeroa", \
+        "SDL_copyp", \
+        "SDL_iconv_utf8_locale", \
+        "SDL_iconv_utf8_ucs2", \
+        "SDL_iconv_utf8_ucs4", \
+        "SDL_iconv_wchar_utf8", \
+        "SDL_COMPILE_TIME_ASSERT", \
+        "SDL_OutOfMemory", \
+        "SDL_Unsupported", \
+        "SDL_InvalidParamError" \
+    ]
+
+    blackList.__name__ = name
+    return blackList->some(fn(value, index, this) => value == this.__name__)
 end
 
-function functionBuilder tokenObject
-    function_name = tokenObject.name
-    result = ""
-    argNo = 0
-    result .= str::format "%s(" function_name
-    if (tokenObject->getField "params")
-        forEach subToken tokenObject.params
-            var_name = subToken.name
 
-            var_type = subToken.type
-            plaintype = var_type
-            isPointer = str::substr(var_type, -2) == " *"
-            if (isPointer) plaintype = str::substr(var_type, 0, -2);;
-            isConst = str::substr(plaintype,0, 6) == "const "
-            if (isConst) plaintype = str::substr(plaintype, 6);;
-            isObject = getTypeIsObject plaintype
+function Tokens::processFunctionMacroToken(this, tokenObject)
 
-            if (argNo > 0) result .= ", ";;
-            if isPointer
-                result .= "&" .. var_name
-            else
-                result .= var_name
-            end
-            argNo++
-        end
+    if (macroBlackList(tokenObject) )
+        this->debug(str::concat("[SKIP function macro]:",tokenObject.name, tokenObject.body));
+        return
     end
-    result .= ");\n"
-    return result;
+
+    paramStr = ""
+    commandParamStr = ""
+    idx = 0
+
+    forEach p tokenObject.params
+        if (idx > 0)
+            paramStr .= ", "
+            commandParamStr .= ", "
+        end
+
+        argName = "arg" .. int::cast(idx)
+        paramType = "int64_t"
+
+        // TODO: SPECIAL HANDLING need a map like this.UnloadFuncTable
+        if (tokenObject.name == "SDL_AUDIO_FRAMESIZE")
+            paramType = "const SDL_AudioSpec&"
+        end
+
+        paramStr .= paramType .. " " .. argName
+        commandParamStr .= argName
+        idx += 1
+    end
+
+    str = str::format('   RegisterAutoFunction("%s", [](%s) { return %s(%s); });\n' \
+        tokenObject.name, paramStr, tokenObject.name, commandParamStr \
+    )
+    this.functionBody .= str
 end
 
-function createFunction tokenObject
+// {"file":"SDL_audio.h","kind":"function","name":"SDL_AudioStreamDevicePaused","return_type":"int","params":[{"name":"stream","type":"SDL_AudioStream *"}]}
+// SPECIAL: {"file":"SDL_rect.h","kind":"function","name":"SDL_GetRectEnclosingPointsFloat","return_type":"int","params":[{"name":"points","type":"const SDL_FPoint *"},{"name":"count","type":"int"},{"name":"clip","type":"const SDL_FRect *"},{"name":"result","type":"SDL_FRect *"}]}
+function Tokens::processFunctionToken(this, tokenObject)
+    params = tokenObject.params
+    paramCount = params->length()
+    retType = tokenObject.return_type
 
-    tokenObject->dump
+    // complex c types
+    hasUnsupported = params->some(fn(p) => \
+        str::contains(p.type, "void *") || \
+        str::contains(p.type, "(*)") || \
+        p.type == "..." \
+    )
+    if (hasUnsupported || str::contains(retType, "void *") || str::contains(retType, "(*)"))
+        this.functionBody .= str::format("    // SKIPPED (complex pointer/callback): %s\n", tokenObject.name)
+        return
+    end
 
-    function_name = tokenObject.name
-    return_type = tokenObject.return_type
-    if return_type == "void *"; return str::format "\n\n// FIXME %s return void*\n\n" function_name;;
-    isVoid = return_type == "void"
-    result = "";
-    result .= str::format "RegisterFunction(\"%s\", [](ValueSpan args, Value& ret) -> bool {\n" function_name
-    result .= "   \n"
-    argCount = tokenObject.params->size
-    if (argCount > 0)
-        result .= str::format "    if (args.size() != %u) { Tools::errorf(\"%%s need %%u parameter.\", \"%s\", %u) return false;}\n" \
-                argCount function_name argCount
+    if (str::endsWith(retType, "*"))
+        retBase = str::trim(str::replace(str::replace(retType, "const ", ""), "*", ""))
+        if (this.UnloadFuncTable[retBase] == null && retBase != "char")
+            this.functionBody .= str::format("    // SKIPPED (pointer return type %s): %s\n", retType, tokenObject.name)
+            return
+        end
+    end
 
-        result .= functionParameterSetup tokenObject
+    needsWrapper = false
+    hasOutParam = false
+    outType = ""
 
-        if (tokenObject->getField "params")
-            forEach subToken tokenObject.params
-                if subToken.name == "count"
-                    return str::format "\n\n// FIXME %s have a count parameter usually this means it wants a pointer list!\n\n" function_name
+    i = 0
+    while (i < paramCount)
+        pType = params[i].type
+        isConst = str::startsWith(pType, "const ")
+        isPtr = str::endsWith(pType, "*")
+
+        if (isPtr)
+            baseType = str::trim(str::replace(str::replace(pType, "const ", ""), "*", ""))
+            isHandle = this.UnloadFuncTable[baseType] != null || baseType == "char"
+
+            if (!isHandle)
+                needsWrapper = true
+
+                if (!isConst && i == paramCount - 1 && (retType == "bool" || retType == "int"))
+                    hasOutParam = true
+                    outType = baseType
                 end
             end
         end
+        i += 1
     end
 
-    return_plaintype = return_type
-    return_isPointer = str::substr(return_type, -2) == " *"
-    if (return_isPointer) plaintype = str::substr(return_type, 0, -2);;
-    return_isConst = str::substr(return_plaintype, 0, 6) == "const "
-    if (return_isConst) return_plaintype = str::substr(return_plaintype, 6);;
+    // default
+    if (!needsWrapper)
+        this.functionBody .= str::format('    RegisterAutoFunction("%s", &::%s);\n', tokenObject.name, tokenObject.name)
+        return
+    end
 
+    lambdaParams = ""
+    callArgs = ""
+    defaultsList = ""
+    hasDefaults = false
 
-    if isVoid
-        result .= str::format "%s\n" (functionBuilder tokenObject)
-        result .= "   \n"
-    elif getTypeIsObject return_type
-        return str::format "\n\n// FIXME %s return an object\n\n" function_name
+    i = 0
+    argIdx = 0
+    while (i < paramCount)
+        pType = params[i].type
+        isConst = str::startsWith(pType, "const ")
+        isPtr = str::endsWith(pType, "*")
+        argName = "arg" .. argIdx
+
+        // Out-Parameter am Ende wird nicht Teil der Skript-Argumente
+        if (hasOutParam && i == paramCount - 1)
+            if (str::strlen(callArgs) > 0) callArgs .= ", " end
+            callArgs .= "&outResult"
+            i += 1
+            continue
+        end
+
+        if (str::strlen(lambdaParams) > 0)
+            lambdaParams .= ", "
+            defaultsList .= ", "
+        end
+        if (str::strlen(callArgs) > 0)
+            callArgs .= ", "
+        end
+
+        isArrayPair = false
+        if (isConst && isPtr && (i + 1) < paramCount)
+            nextType = params[i + 1].type
+            nextName = params[i + 1].name
+            if ((nextType == "int" || nextType == "size_t" || nextType == "Uint32") && \
+                (nextName == "count" || nextName == "len" || str::startsWith(nextName, "num_")))
+                isArrayPair = true
+            end
+        end
+
+        if (isArrayPair)
+            baseType = str::trim(str::replace(str::replace(pType, "const ", ""), "*", ""))
+            lambdaParams .= str::format("const std::vector<%s>& %s", baseType, argName)
+            callArgs .= str::format("%s.data(), static_cast<%s>(%s.size())", argName, params[i + 1].type, argName)
+            defaultsList .= str::format("std::vector<%s>{}", baseType)
+            i += 2 // Beide Parameter (ptr + count) verbraucht
+            argIdx += 1
+            continue
+        end
+
+        if (isConst && isPtr)
+            baseType = str::trim(str::replace(str::replace(pType, "const ", ""), "*", ""))
+            if (this.UnloadFuncTable[baseType] == null && baseType != "char")
+                lambdaParams .= str::format("%s %s", pType, argName)
+                callArgs .= argName
+                defaultsList .= str::format("static_cast<%s>(nullptr)", pType)
+                hasDefaults = true
+                i += 1
+                argIdx += 1
+                continue
+            end
+        end
+
+        lambdaParams .= str::format("%s %s", pType, argName)
+        callArgs .= argName
+        defaultsList .= str::format("%s{}", pType)
+        i += 1
+        argIdx += 1
+    end
+
+    defaultTupleStr = ""
+    if (hasDefaults)
+        defaultTupleStr = str::format(", std::make_tuple(%s)", defaultsList)
+    end
+
+    if (hasOutParam)
+        this.functionBody .= str::format( \
+            '    RegisterAutoFunction("%s", [](%s) -> std::optional<%s> { %s outResult{}; if (::%s(%s)) { return outResult; } return std::nullopt; }%s);\n', \
+            tokenObject.name, lambdaParams, outType, outType, tokenObject.name, callArgs, defaultTupleStr \
+        )
     else
-        if return_type == "const char *"; return_type = "std::string";;
-        result .= str::format "    %s result = %s\n" return_type (functionBuilder tokenObject)
-        result .= "    ret = Value(result);\n"
+        this.functionBody .= str::format( \
+            '    RegisterAutoFunction("%s", [](%s) { return ::%s(%s); }%s);\n', \
+            tokenObject.name, lambdaParams, tokenObject.name, callArgs, defaultTupleStr \
+        )
     end
-    result .= "    return true;\n"
-    result .= "});\n"
-
-    return result
-
 end
+
+

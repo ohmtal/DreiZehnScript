@@ -121,6 +121,28 @@ struct ValueConverter<T, std::enable_if_t<std::is_integral_v<T> && !std::is_same
         }
     }
 };
+
+// -------------------------------------------------------------------------
+// enums like SDL_AudioSpec::format
+// -------------------------------------------------------------------------
+template<typename T>
+struct ValueConverter<T, std::enable_if_t<std::is_enum_v<T>>> {
+    using Underlying = std::underlying_type_t<T>;
+    static constexpr std::string_view typeName = "int";
+
+    static bool check(const Value& v) {
+        return ValueConverter<Underlying>::check(v);
+    }
+
+    static T fromValue(const Value& v) {
+        return static_cast<T>(ValueConverter<Underlying>::fromValue(v));
+    }
+
+    static Value toValue(T val) {
+        return ValueConverter<Underlying>::toValue(static_cast<Underlying>(val));
+    }
+};
+
 // ------------- SHARED_PTR  ----------------
 template<typename T>
 struct ValueConverter<std::shared_ptr<T>, std::enable_if_t<!std::is_base_of_v<ValueObject, T>>> {
@@ -461,6 +483,7 @@ struct ValueConverter<TypedRangeSpan<T, Min, Max>> {
         return res;
     }
 };
+
 
 
 // -------------------------------------------------------------------------

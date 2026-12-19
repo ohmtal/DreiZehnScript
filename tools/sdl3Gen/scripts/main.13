@@ -47,27 +47,19 @@ global doReload = false
 function postRL; doReload = false if sys::args->size() > 1; run(sys::args[1]) ;; end
 function rl; doReload = true;;
 // -----------------------------------------------------------------------------
-print "SAVING CONST: " (tokenWorker.constBody != "")
-if (tokenWorker.constBody != "")
-    fileTool.filename = "output/" .. baseName .. "_const.cpp"
-    fileTool.content = tokenWorker.constBody
-    fileTool->save
-end
+// FIXME BUILD ONE FILE!
+// print "SAVING CONST: " (tokenWorker.constBody != "")
+// if (tokenWorker.constBody != "")
+//     fileTool.filename = "output/" .. baseName .. "_const.cpp"
+//     fileTool.content = tokenWorker.constBody
+//     fileTool->save
+// end
 
+print "CONSTANTS BODY:\n" tokenWorker.constBody; // go into Register
 print "IMPLEMENT BODY:\n" tokenWorker.implementBody;
 print "REGISTER BODY:\n" tokenWorker.registerBody;
+print "FUNCTION BODY:\n" tokenWorker.functionBody; // go into Register
 
-// if (REGISTER_OBJ != "")
-//     fileTool.filename = "output/" .. baseName .. "_objects.cpp"
-//     fileTool.content = REGISTER_OBJ
-//     fileTool->save
-// end
-//
-// if (REGISTER_STR != "")
-//     fileTool.filename = "output/" .. baseName .. "_addreg.cpp"
-//     fileTool.content = REGISTER_STR
-//     fileTool->save
-// end
 
 
 

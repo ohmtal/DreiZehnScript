@@ -24,8 +24,8 @@ jsonFilename = str::format("json/%s.json", headerFile)
 // while core::breath(); core::sleep 16; end; //NOTE STOP NOTE
 
 print "** loading " jsonFilename
-fileTool = FileTool::new jsonFilename
-fileTool->load
+fileTool = FileTool::new(jsonFilename)
+fileTool->load(true)
 if (fileTool.content == ""); error("Failed to load ",jsonFilename); return; end
 # print "*** CONTENT:" fileTool.content; return;
 // -----------------------------------------------------------------------------

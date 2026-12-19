@@ -73,7 +73,7 @@ namespace DreiZehn::FunctionMap {
                         args[i-1].Assign();
                         env.getLocal(i) = args[i-1];
                     } else {
-                        env.getLocal(i) = 0;
+                        env.getLocal(i) = NaNValue;
                     }
                 }
 
@@ -138,7 +138,7 @@ namespace DreiZehn::FunctionMap {
                         args[i].Assign();
                         env.getLocal(i) = args[i];
                     } else {
-                        env.getLocal(i) = 0;
+                        env.getLocal(i) = NaNValue;
                     }
                 }
 

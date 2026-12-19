@@ -911,7 +911,7 @@ namespace DreiZehn {
             if (i < arguments.size()) {
                 env.getLocal(i) = evaluatedArgs[i];
             } else {
-                env.getLocal(i) = 0;
+                env.getLocal(i) = NaNValue;
             }
         }
 

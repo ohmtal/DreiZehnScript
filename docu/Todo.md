@@ -239,20 +239,25 @@ I need to skip some but i will start with `SDL_rect.h` then renderer and input.
 - [ ] const: `./run.sh SDL_keycode.h`
 - [ ] structs: `/run.sh SDL_rect.h`
 - [ ] handles: 
-    - [ ] broke my json parser: `[error] Expected ',' or ']'`
-    - [ ] not in json file !!! ==> {"file":"SDL_video.h","kind":"handle","subkind":"opaque_struct","name":"SDL_Window"}
-        - SDL_Window => `kind::handle` + `subkind:opaque_struct`
-        - SDL_WindowID => `kind::handle` + `subkind:id`
-        - SDL_GLContext => `kind::handle` + `subkind:pointer` 
+    - [X] broke my json parser: `[error] Expected ',' or ']'`
+    - [ ]  {"file":"SDL_video.h","kind":"handle","subkind":"opaque_struct","name":"SDL_Window"}
+        - [ ] SDL_Window => `kind::handle` + `subkind:opaque_struct`
+            - [ ] need a list of destructors: example: SDL_Window => SDL_DestroyWindow
+                - `src/dynapi/SDL_dynapi_procs.h`
+                    - `SDL_DYNAPI_PROC(void,SDL_DestroyWindow,(SDL_Window *a),(a),)`
+                    - `SDL_Destroy*`, `SDL_Close`
+        - [ ] SDL_WindowID => `kind::handle` + `subkind:id`
+            - `typedef Uint32 SDL_WindowID;` it's a type alias ... do i need it ?  
+            - [ ] add to code as "hint"
+        - [ ] SDL_GLContext => `kind::handle` + `subkind:pointer` 
+            - `typedef struct SDL_GLContextState *SDL_GLContext;` no idea what todo with it
+            - [ ] add to code as "hint"
     - [ ] `./run.sh SDL_video.h`
+    
 - [ ] unions:
     - SDL_Event => `kind:union` 
 
-    
-    
-    
-    
-    
+        
 
 ## ByteCode (after SDL3! and maybe raylib)
 

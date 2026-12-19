@@ -1266,6 +1266,7 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
             U32 slot =  i + curFrame->mLocalsStartIndex;
             mLocals[slot] = param;
         }
+        //NOTE unused pararms should be NaN!!!!
         ip = targetIP;
         DISPATCH();
     }

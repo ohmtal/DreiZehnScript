@@ -1,49 +1,53 @@
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 --  Copyright (c) 2026 Thomas Hühn (XXTH)
 --  SPDX-License-Identifier: MIT
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 --  DreiZehn FileTool
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 import File
 import String
--- -----------------------------------------------------------------------------
-function FileTool::load this
+// -----------------------------------------------------------------------------
+function FileTool::load(this, asLines)
     if this.filename == ""; return "";;
-    fs = FileStream::open this.filename "r"
+    fs = FileStream::open(this.filename, "r")
     if (!fs); return "";;
     this.content = "";
     while true
-        buff =  fs->read 1024
+        if (asLines)
+            buff =  fs->readln(1024)
+        else
+            buff =  fs->read(1024)
+        end
         if (buff == 0) break;;
         this.content .= buff
     end
     fs->close
     return true
 end
--- -----------------------------------------------------------------------------
-function FileTool::save this
+// -----------------------------------------------------------------------------
+function FileTool::save(this)
     if this.filename == ""; return 0;;
     if this.content == ""; return 0;;
-    fs = FileStream::open this.filename "w"
+    fs = FileStream::open(this.filename, "w")
     if (!fs); return 0;;
-    result = fs->write this.content
-    fs->close
+    result = fs->write(this.content)
+    fs->close()
     return result
 end
--- -----------------------------------------------------------------------------
-function FileTool::append this
+// -----------------------------------------------------------------------------
+function FileTool::append(this)
     if this.filename == ""; return 0;;
     if this.content == ""; return 0;;
-    fs = FileStream::open this.filename "a"
+    fs = FileStream::open(this.filename, "a")
     if (!fs); return 0;;
-    result = fs->write this.content
-    fs->close
+    result = fs->write(this.content)
+    fs->close()
     return result
 end
--- -----------------------------------------------------------------------------
-function FileTool::new filename
-    result = Object::new
-    result->setClassName "FileTool"
+// -----------------------------------------------------------------------------
+function FileTool::new(filename)
+    result = Object::new()
+    result->setClassName("FileTool")
     result.filename = filename
     result.content = ""
     return result
@@ -52,35 +56,45 @@ end
 // -----------------------------------------------------------------------------
 //   TEST
 // -----------------------------------------------------------------------------
-// global doReload = false
-// function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
-// function rl; doReload = true;;
-// -- -----------------------------------------------------------------------------
-// function testLoad
-//     if sys::args->size() < 2; error "no script param for test avaiable :P";;
-//     filename = sys::args[1]
-//     ft = FileTool::new filename
-//     ft->load
-//     print ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>"
-//     print ft.content
-//     print "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
-// end
-// -- -----------------------------------------------------------------------------
-// function testSave
-//     ft = FileTool::new "testFileTool.txt"
-//     ft.content = "Gude alder babsack!".. core::time .."\n"
-//     if (ft->save) print "save success!"
-//     else error "save failed!"
-//     end
-// end
-//
-// function testAppend
-//     ft = FileTool::new "testFileTool.txt"
-//     ft.content = "Gude alder babsack!".. core::time .."\n"
-//     if (ft->append) print "save success!"
-//     else error "append failed!"
-//     end
-// end
-// -- -----------------------------------------------------------------------------
-//
-// while core::breath && !doReload; core::sleep 16; end; if (doReload) postRL;;
+global doReload = false
+function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
+function rl; doReload = true;;
+// -----------------------------------------------------------------------------
+function testLoad()
+    if sys::args->size() < 2; error "no script param for test avaiable :P";;
+    filename = sys::args[1]
+    ft = FileTool::new(filename)
+    ft->load(false)
+    print ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>"
+    print ft.content
+    print "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
+end
+// -------------------^^----------------------------------------------------------
+function testLoad2()
+    filename = "../tools/sdl3Gen/json/SDL_rect.h.json"
+    filename = sys::args[1]
+    ft = FileTool::new(filename)
+    ft->load(true)
+    print ">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>"
+    print ft.content
+    print "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<"
+end
+// -----------------------------------------------------------------------------
+function testSave
+    ft = FileTool::new "testFileTool.txt"
+    ft.content = "Gude alder babsack!".. core::time .."\n"
+    if (ft->save) print "save success!"
+    else error "save failed!"
+    end
+end
+
+function testAppend
+    ft = FileTool::new "testFileTool.txt"
+    ft.content = "Gude alder babsack!".. core::time .."\n"
+    if (ft->append) print "save success!"
+    else error "append failed!"
+    end
+end
+// -----------------------------------------------------------------------------
+
+while core::breath && !doReload; core::sleep 16; end; if (doReload) postRL;;

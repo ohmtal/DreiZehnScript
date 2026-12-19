@@ -221,15 +221,18 @@ start implementing the bytecode again.
 
 - [X] str::implode/str::explode
 
+- [ ] Foreach does not like paren and comma
+
+- [ ] Parser did not detect an function call argument which is not defined and
+    cause drop an: `error] LOAD: LOCALS REGISTER OUT OF BOUNDS: [1|18] => 65536`
+    or did not return false because of include ?! 
+    
 - [ ] Parser Error need to show the Filename !!! with includes it's guessing! 
     - Include 
         - Env has current file but this is not enough - it should be a vector 
     - Console
     
-- [ ] Parser did not detect an function call argument which is not defined and
-    cause drop an: `error] LOAD: LOCALS REGISTER OUT OF BOUNDS: [1|18] => 65536`
 
-- [ ] Foreach does not like paren and comma
 
     
 ## Port SDL3 (1.0d)

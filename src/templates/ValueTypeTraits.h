@@ -274,14 +274,8 @@ template<>
 struct ValueConverter<void*> {
     static bool check(const Value& v) { return v.isRawPointer(); }
     static void* fromValue(const Value& v) { return v.getPointer(); }
-    static Value toValue(void* ptr) { return Value(ptr); }
+    static Value toValue(void* ptr) { return Value(Unsafe{}, ptr); }
 };
-// template<typename T>
-// struct ValueConverter<T*, std::enable_if_t<!std::is_base_of_v<ValueObject, T> && !std::is_same_v<std::remove_const_t<T>, char>>> {
-//     static bool check(const Value& v) { return v.isRawPointer(); }
-//     static T* fromValue(const Value& v) { return static_cast<T*>(v.getPointer()); }
-//     static Value toValue(T* ptr) { return Value(static_cast<void*>(ptr)); }
-// };
 // -------------------------------------------------------------------------
 // ValueSpan
 // -------------------------------------------------------------------------

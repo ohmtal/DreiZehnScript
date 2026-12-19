@@ -279,6 +279,9 @@ I need to skip some but i will start with `SDL_rect.h` then renderer and input.
         - LOTS OF: [warn] Field `union (unnamed at /usr/include/SDL3/SDL_gamepad.h:271:5)` is not a valid variable name
             - SDL_GamepadBinding
     
+- a bit frustrated at the moment ;) i guess manually  the most important 
+    with wrapping the edges would be much faster.
+    
 - [ ] not created in
     - SDL_pixels: IMPLEMENT_DREIZEHN_HANDLE(SDL_Color*, nullptr) ??
     - SDL_Surface:  IMPLEMENT_DREIZEHN_HANDLE(SDL_Surface*, SDL_DestroySurface)   

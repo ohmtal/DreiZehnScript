@@ -389,5 +389,5 @@ end
 function Tokens::processUnionToken(this, tokenObject)
     this.implementBody = "// ====> FIXME union " .. tokenObject.name .."\n"
 
-}
+end
 

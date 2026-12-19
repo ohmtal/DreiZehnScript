@@ -54,9 +54,9 @@ IMPLEMENT_DREIZEHN_HANDLE(SDL_AudioStream*, SDL_DestroyAudioStream)
 
 
 
-SDL_Window* _Construct_SDL_Window(const char* title, int w, int h, Uint32 flags) {
-    return SDL_CreateWindow(title, w, h, flags);
-}
+// SDL_Window* _Construct_SDL_Window(const char* title, int w, int h, Uint32 flags) {
+    // return SDL_CreateWindow(title, w, h, flags);
+// }
 
 DEFINE_FUNCTION(SDL_DestroyWindow, bool, (const Value& winVal), (), "") {
     if (!winVal.isNativeStruct(DreiZehn::NativeStructTraits<SDL_Window*>::getTypeID())) {
@@ -98,7 +98,7 @@ void initStructs() {
     ;
 
 
-    RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
+    // RegisterAutoFunction("SDL_CreateWindow", &_Construct_SDL_Window, std::make_tuple(0));
 
     REGISTER_STRUCT_NAMED_CTOR(::SDL_Point,"SDL_Point")
     .addField("x", &::SDL_Point::x)
@@ -201,6 +201,10 @@ void initStructs() {
     );
 
 
+    //...................................................
+    RegisterAutoFunction("SDL_CreateWindow", &::SDL_CreateWindow);
+    RegisterAutoFunction("SDL_CreatePopupWindow", &::SDL_CreatePopupWindow);
+    RegisterAutoFunction("SDL_CreateWindowWithProperties", &::SDL_CreateWindowWithProperties);
 
     //...................................................
     RegisterAutoFunction("SDL_RectToFRect", [](const SDL_Rect * arg0, SDL_FRect * arg1) { return ::SDL_RectToFRect(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<SDL_FRect *>(nullptr)));

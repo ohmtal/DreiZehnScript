@@ -233,6 +233,7 @@ start implementing the bytecode again.
     
 - [X] Foreach does not like paren and comma << should! and tested .. no idea 
 
+- [ ] add optional function foo() { return bar; } instead of end
 
     
 ## Port SDL3 (1.0d)

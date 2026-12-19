@@ -69,7 +69,7 @@ function Flux::OnKey(this, keycode, isDown, mod)
         if keycode == SDLK_ESCAPE
             flux::Close
         elif (keycode == SDLK_UP) && (!this.extrawin)
-            this.extrawin = SDL_CreateWindow("Babsack",300,200);
+            this.extrawin = SDL_CreateWindow("Babsack",300,200,0);
             print this.extrawin
         elif (keycode == SDLK_DOWN)
             SDL_DestroyWindow(this.extrawin)

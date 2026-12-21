@@ -122,7 +122,7 @@ if Init
 
 
             radius = math::lerp 2.0 0.3 pZ
-            SDL_RenderFillRect Renderer screenX screenY radius radius
+            SDL_RenderRectFloats Renderer screenX screenY radius radius
 
             Points_X->set i pX
             Points_Y->set i pY

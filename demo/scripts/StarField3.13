@@ -131,7 +131,7 @@ if Init
 
             radius = math::lerp(2.0, 0.3, p.z)
 //             print(screenX, screenY, radius);
-            SDL_RenderFillRect(Renderer,screenX, screenY, radius, radius)
+            SDL_RenderRectFloats(Renderer,screenX, screenY, radius, radius)
 
         end
 

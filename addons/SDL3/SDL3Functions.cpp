@@ -2,410 +2,230 @@
 // Copyright (c) 2026 Thomas Hühn (XXTH)
 // SPDX-License-Identifier: MIT
 //-----------------------------------------------------------------------------
-// Basic SDL3 Bindings
-// FIXME  static_cast  check for type like Type_SDL_Window_Object
+// Basic SDL3 Bindings testing autogen but also manual changes
 //-----------------------------------------------------------------------------
-// #pragma once
-#include <SDL3/SDL.h>
-#include <cstring>
-
-#include "core/engineApi.h"
+#include "SDL3Functions.h"
 
 namespace DreiZehn {
 
-     const int Type_SDL_Window_Object =  RegisterUserObjectType("SDL_Window");
-
-    struct SDL_Window_Object : ValueObject {
-        SDL_Window* value = nullptr;
-        SDL_Window_Object(SDL_Window* win) : ValueObject(Type_SDL_Window_Object), value(win) {}
-        ~SDL_Window_Object() {
-            if (value) SDL_DestroyWindow(value);
-            value = nullptr;
-        }
-    };
-
-     const int Type_SDL_Renderer_Object =  RegisterUserObjectType("SDL_Renderer");
-    struct SDL_Renderer_Object : ValueObject {
-        SDL_Renderer* value = nullptr;
-        SDL_Renderer_Object(SDL_Renderer* rend) : ValueObject(Type_SDL_Renderer_Object), value(rend) {}
-        ~SDL_Renderer_Object() {
-            if (value) SDL_DestroyRenderer(value);
-            value = nullptr;
-        }
-    };
-
-     const int Type_SDL_Event_Object =  RegisterUserObjectType("SDL_Event_Object");
-    struct SDL_Event_Object : ValueObject {
-        SDL_Event value;
-        SDL_Event_Object() : ValueObject(Type_SDL_Event_Object) { std::memset(&value, 0, sizeof(SDL_Event)); }
-    };
 
     // =================================================================================
     void RegisterSDL3Functions(Environment& env) {
         static bool registered = false; if (registered) return; registered = true;
 
-        using namespace FunctionMap;
-        REGISTER_CONST(SDLK_0);
+        // ------ INIT FUNCTIONS -----------------------------------------------
+        RegisterAutoFunction("SDL_Init", &::SDL_Init);
+        RegisterAutoFunction("SDL_InitSubSystem", &::SDL_InitSubSystem);
+        RegisterAutoFunction("SDL_QuitSubSystem", &::SDL_QuitSubSystem);
+        RegisterAutoFunction("SDL_WasInit", &::SDL_WasInit);
+        RegisterAutoFunction("SDL_Quit", &::SDL_Quit);
+        RegisterAutoFunction("SDL_IsMainThread", &::SDL_IsMainThread);
+        RegisterAutoFunction("SDL_SetAppMetadata", &::SDL_SetAppMetadata);
+        RegisterAutoFunction("SDL_SetAppMetadataProperty", &::SDL_SetAppMetadataProperty);
+        RegisterAutoFunction("SDL_GetAppMetadataProperty", &::SDL_GetAppMetadataProperty);
 
+        // ------ Window FUNCTIONS ---------------------------------------------
+        RegisterAutoFunction("SDL_CreateWindow", &::SDL_CreateWindow);
 
-
-        // // // SDL_FPointObject::RegisterSymbols();
-        // // // RegisterFunction("SDL_FPoint", [](std::span<Value> args, Value& ret) -> bool {
-        // // //     SDL_FPointObject* obj= new SDL_FPointObject();
-        // // //     if (args.size() > 0) obj->my = args[0];
-        // // //     if (args.size() > 1) obj->mx = args[1];
-        // // //     ret = Value(obj);
-        // // //     return true;
-        // // // });
-
-
-
-        // ---------------------------------------------------------------------
-            RegisterConstants("SDL_INIT_AUDIO",    Value(static_cast<int>(SDL_INIT_AUDIO)));    // 0x00000010
-            RegisterConstants("SDL_INIT_VIDEO",    Value(static_cast<int>(SDL_INIT_VIDEO)));    // 0x00000020
-            RegisterConstants("SDL_INIT_JOYSTICK", Value(static_cast<int>(SDL_INIT_JOYSTICK))); // 0x00000200
-            RegisterConstants("SDL_INIT_GAMEPAD",  Value(static_cast<int>(SDL_INIT_GAMEPAD)));  // 0x00002000
-            RegisterConstants("SDL_INIT_EVENTS",   Value(static_cast<int>(SDL_INIT_EVENTS)));   // 0x00004000
-
-            RegisterConstants("SDL_WINDOW_FULLSCREEN", Value(static_cast<int>(SDL_WINDOW_FULLSCREEN))); // 0x00000001
-            RegisterConstants("SDL_WINDOW_OPENGL",     Value(static_cast<int>(SDL_WINDOW_OPENGL)));     // 0x00000002
-            RegisterConstants("SDL_WINDOW_HIDDEN",     Value(static_cast<int>(SDL_WINDOW_HIDDEN)));     // 0x00000008
-            RegisterConstants("SDL_WINDOW_BORDERLESS", Value(static_cast<int>(SDL_WINDOW_BORDERLESS))); // 0x00000010
-            RegisterConstants("SDL_WINDOW_RESIZABLE",  Value(static_cast<int>(SDL_WINDOW_RESIZABLE)));  // 0x00000020
-            RegisterConstants("SDL_WINDOW_HIGH_PIXEL_DENSITY", Value(static_cast<int>(SDL_WINDOW_HIGH_PIXEL_DENSITY))); // Retina/4K
-
-            RegisterConstants("SDL_EVENT_QUIT",           Value(static_cast<int>(SDL_EVENT_QUIT)));           // 0x100 (256)
-            RegisterConstants("SDL_EVENT_KEY_DOWN",       Value(static_cast<int>(SDL_EVENT_KEY_DOWN)));       // 0x300
-            RegisterConstants("SDL_EVENT_KEY_UP",         Value(static_cast<int>(SDL_EVENT_KEY_UP)));         // 0x301
-            RegisterConstants("SDL_EVENT_MOUSE_MOTION",   Value(static_cast<int>(SDL_EVENT_MOUSE_MOTION)));   // 0x400
-            RegisterConstants("SDL_EVENT_MOUSE_BUTTON_DOWN", Value(static_cast<int>(SDL_EVENT_MOUSE_BUTTON_DOWN))); // 0x401
-            RegisterConstants("SDL_EVENT_MOUSE_BUTTON_UP",   Value(static_cast<int>(SDL_EVENT_MOUSE_BUTTON_UP)));   // 0x402
-
-            RegisterConstants("SDLK_ESCAPE", Value(static_cast<int>(SDLK_ESCAPE))); // 27
-            RegisterConstants("SDLK_SPACE",  Value(static_cast<int>(SDLK_SPACE)));  // 32
-            RegisterConstants("SDLK_RETURN", Value(static_cast<int>(SDLK_RETURN))); // 13
-            RegisterConstants("SDLK_UP",     Value(static_cast<int>(SDLK_UP)));     // Cursor Up
-            RegisterConstants("SDLK_DOWN",   Value(static_cast<int>(SDLK_DOWN)));   // Cursor Down
-            RegisterConstants("SDLK_LEFT",   Value(static_cast<int>(SDLK_LEFT)));   // Cursor Left
-            RegisterConstants("SDLK_RIGHT",  Value(static_cast<int>(SDLK_RIGHT)));  // Cursor Right
-
-            RegisterConstants("SDLK_W", Value(static_cast<int>(SDLK_W)));
-            RegisterConstants("SDLK_A", Value(static_cast<int>(SDLK_A)));
-            RegisterConstants("SDLK_S", Value(static_cast<int>(SDLK_S)));
-            RegisterConstants("SDLK_D", Value(static_cast<int>(SDLK_D)));
-
-        // ---------------------------------------------------------------------
-        // ---------------------------------------------------------------------
-        // SDL_INIT_AUDIO = 0x00000010 (Dezimal: 16)
-        // SDL_INIT_VIDEO = 0x00000020 (Dezimal: 32)
-        // SDL_INIT_EVENTS = 0x00004000 (Dezimal: 16384)
-        // extern SDL_DECLSPEC bool SDLCALL SDL_Init(SDL_InitFlags flags);
-        RegisterFunction("SDL_Init", [](std::span<Value> args, Value& ret) -> bool {
-            // if (args.size() != 1) {
-            //     Tools::errorf("usage: SDL_Init(int flags)\n");
-            //     return false;
-            // }
-
-            Uint32 flags = SDL_INIT_VIDEO | SDL_INIT_AUDIO;
-            if (args.size() > 0) flags = static_cast<Uint32>(args[0].getInt());
-
-            bool success = SDL_Init(flags);
-            if (!success) {
-                Tools::errorf("SDL_Init Failed: %s\n", SDL_GetError());
-            }
-
-            ret = Value(success);
-            return true;
-        });
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC void SDLCALL SDL_Quit(void);
-        RegisterFunction("SDL_Quit", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 0) {
-                Tools::errorf("usage: SDL_Quit()\n");
+        RegisterAutoFunction("SDL_DestroyWindow", [](const Value& winVal)->bool {
+            if (!winVal.isNativeStruct(DreiZehn::NativeStructTraits<SDL_Window*>::getTypeID())) {
                 return false;
             }
-            SDL_Quit();
-            return true;
+            uint32_t id = static_cast<uint32_t>(winVal.getNativeStruct());
+            return DreiZehn::NativeStructTraits<SDL_Window*>::getStorage().destroy(id);
         });
 
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC SDL_Window * SDLCALL SDL_CreateWindow(const char *title, int w, int h, SDL_WindowFlags flags);
-        RegisterFunction("SDL_CreateWindow", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 4) {
-                Tools::errorf("usage: SDL_CreateWindow(const char *title, int w, int h, SDL_WindowFlags flags)\n");
-                return false;
-            }
+        RegisterAutoFunction("SDL_CreateWindow", &::SDL_CreateWindow);
+        RegisterAutoFunction("SDL_CreatePopupWindow", &::SDL_CreatePopupWindow);
+        RegisterAutoFunction("SDL_SetWindowSize", &::SDL_SetWindowSize);
+        RegisterAutoFunction("SDL_GetWindowSize", []( SDL_Window* win)->SDL_Point {
+            SDL_Point result = {-1,-1};
+            SDL_GetWindowSize(win,&result.x,&result.y);
+            return result;
+        });
+        RegisterAutoFunction("SDL_SetWindowTitle", &::SDL_SetWindowTitle);
+        RegisterAutoFunction("SDL_GetWindowTitle", &::SDL_GetWindowTitle);
+        RegisterAutoFunction("SDL_SetWindowIcon", &::SDL_SetWindowIcon);
 
-            const char* title = args[0].getStringRef().c_str();
-            SDL_Window* win = SDL_CreateWindow(
-                title,
-                args[1].getInt(),
-                args[2].getInt(),
-                args[3].getInt()
-            );
-            if (!win) {
-                Tools::errorf("SDL_CreateWindow: Failed to create Window: %s\n", SDL_GetError());
-                return false;
-            }
-            SDL_Window_Object* obj = new SDL_Window_Object(win);
-            ret = Value(obj);
-            return true;
-        });
+        // ------ KEYCODE FUNCTIONS --------------------------------------------
+        RegisterAutoFunction("SDL_SCANCODE_TO_KEYCODE", [](int64_t arg0) { return SDL_SCANCODE_TO_KEYCODE(arg0); });
         // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC void SDLCALL SDL_DestroyWindow(SDL_Window *window);
-        RegisterFunction("SDL_DestroyWindow", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 1 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_DestroyWindow(SDL_Window *window)\n");
-                return false;
-            }
-            SDL_Window_Object* obj = static_cast<SDL_Window_Object*>(args[0].asPointerObject());
-            if (!obj || !obj->value) {
-                Tools::errorf("SDL_DestroyWindow: Invalid SDL_Window Pointer!\n", SDL_GetError());
-                return false;
-            }
-            SDL_DestroyWindow(obj->value);
-            return true;
-        });
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC SDL_Renderer * SDLCALL SDL_CreateRenderer(SDL_Window *window, const char *name);
-        RegisterFunction("SDL_CreateRenderer", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() < 1 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_CreateRenderer(SDL_Window *window, const char *name)\n");
-                return false;
-            }
-            SDL_Window_Object* winObj = static_cast<SDL_Window_Object*>(args[0].asPointerObject());
-            if (!winObj || !winObj->value) {
-                Tools::errorf("SDL_CreateRenderer: Invalid SDL_Window!\n");
-                return false;
-            }
-            const char* name = (args.size() > 1 && args[1].isString()) ? args[1].getStringRef().c_str() : nullptr;
-
-            SDL_Renderer* rend = SDL_CreateRenderer(winObj->value, name);
-            if (!rend) {
-                Tools::errorf("SDL_CreateRenderer: Failed: %s\n", SDL_GetError());
-                return false;
-            }
-            SDL_Renderer_Object* obj = new SDL_Renderer_Object(rend);
-            ret = Value(obj);
-            return true;
-        });
         // ---------------------------------------------------------------------
         // Events
         // ---------------------------------------------------------------------
         // NOTE: Tool function to create an empty event object
         // used by SDL_PollEvent
-        RegisterFunction("SDL_CreateEvent", [](std::span<Value> args, Value& ret) -> bool {
+        RegisterAutoFunction("SDL_CreateEvent", []() -> SDL_Event_Object* {
             SDL_Event_Object* obj = new SDL_Event_Object();
-            ret = Value(obj);
-
-            return true;
+            return obj;
         });
         // extern SDL_DECLSPEC bool SDLCALL SDL_PollEvent(SDL_Event *event);
-        RegisterFunction("SDL_PollEvent", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 1 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_PollEvent(SDL_Event event)\n");
-                return false;
-            }
-            SDL_Event_Object* evObj = static_cast<SDL_Event_Object*>(args[0].asPointerObject());
-            if (!evObj) {
-                Tools::errorf("SDL_PollEvent: Invalid SDL_Event Object!\n");
-                return false;
-            }
-            ret = Value(SDL_PollEvent(&evObj->value));
-            return true;
+        RegisterAutoFunction("SDL_PollEvent", [](SDL_Event_Object* evObj) -> bool {
+            return SDL_PollEvent(&evObj->mEvent);
         });
 
         // NOTE Toolfunction for Event Type
-        RegisterFunction("SDL_GetEventType", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 1 || !args[0].isObjectPointer()) return false;
-            SDL_Event_Object* evObj = static_cast<SDL_Event_Object*>(args[0].asPointerObject());
-            if (!evObj) return false;
-
-            ret = Value(static_cast<int>(evObj->value.type));
-            return true;
+        RegisterAutoFunction("SDL_GetEventType", [](SDL_Event_Object* evObj) -> S32 {
+            return static_cast<S32>(evObj->mEvent.type);
         });
 
-        // NOTE SDLK_ESCAPE = 27 SDLK_SPACE = 32 SDL_EVENT_QUIT = 0x100 (Dezimal: 256)
         // Tool Function for IsKeyDownEvent
-        RegisterFunction("SDL_IsKeyDownEvent", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 1 || !args[0].isObjectPointer()) return false;
-            SDL_Event_Object* evObj = static_cast<SDL_Event_Object*>(args[0].asPointerObject());
-            if (!evObj) return false;
-
-            ret = Value(evObj->value.type == SDL_EVENT_KEY_DOWN);
-            return true;
+        RegisterAutoFunction("SDL_IsKeyDownEvent", [](SDL_Event_Object* evObj) -> bool {
+            return(evObj->mEvent.type == SDL_EVENT_KEY_DOWN);
         });
 
         // Tools Function for Key Event
-        RegisterFunction("SDL_GetEventKey", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 1 || !args[0].isObjectPointer()) return false;
-            SDL_Event_Object* evObj = static_cast<SDL_Event_Object*>(args[0].asPointerObject());
-            if (!evObj) return false;
-
-            if (evObj->value.type == SDL_EVENT_KEY_DOWN || evObj->value.type == SDL_EVENT_KEY_UP) {
-                // In SDL3 ist es evObj->value.key.scancode oder .key.key (Keycode)
-                ret = Value(static_cast<int>(evObj->value.key.key));
-            } else {
-                ret = Value(0.0);
+        RegisterAutoFunction("SDL_GetEventKey", [](SDL_Event_Object* evObj) -> S32 {
+            if (evObj->mEvent.type == SDL_EVENT_KEY_DOWN || evObj->mEvent.type == SDL_EVENT_KEY_UP) {
+                return (static_cast<int>(evObj->mEvent.key.key));
             }
-            return true;
+            return 0;
         });
 
         // ---------------------------------------------------------------------
-        // Continue Render:
+        // Some Tools
         // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC bool SDLCALL SDL_SetRenderDrawColor(SDL_Renderer *renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a);
-        RegisterFunction("SDL_SetRenderDrawColor", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() < 4 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_SetRenderDrawColor(SDL_Renderer *renderer, r, g, b, a)\n");
-                return false;
+        RegisterAutoFunction("SDL_Delay",&SDL_Delay);
+        RegisterAutoFunction("SDL_GetTicks",&SDL_GetTicks);
+        // ---------------------------------------------------------------------
+        // SDL_rect.h
+        // ---------------------------------------------------------------------
+        // ------ REGISTER ---------------------------------------------------------
+        REGISTER_STRUCT_NAMED_CTOR(::SDL_Point,"SDL_Point")
+        .addField("x", &::SDL_Point::x)
+        .addField("y", &::SDL_Point::y)
+        ;
+        REGISTER_STRUCT_NAMED_CTOR(::SDL_FPoint,"SDL_FPoint")
+        .addField("x", &::SDL_FPoint::x)
+        .addField("y", &::SDL_FPoint::y)
+        ;
+        REGISTER_STRUCT_NAMED_CTOR(::SDL_Rect,"SDL_Rect")
+        .addField("x", &::SDL_Rect::x)
+        .addField("y", &::SDL_Rect::y)
+        .addField("w", &::SDL_Rect::w)
+        .addField("h", &::SDL_Rect::h)
+        ;
+        REGISTER_STRUCT_NAMED_CTOR(::SDL_FRect,"SDL_FRect")
+        .addField("x", &::SDL_FRect::x)
+        .addField("y", &::SDL_FRect::y)
+        .addField("w", &::SDL_FRect::w)
+        .addField("h", &::SDL_FRect::h)
+        ;
+
+
+        // ------ FUNCTIONS --------------------------------------------------------
+        RegisterAutoFunction("SDL_RectToFRect", [](const SDL_Rect * arg0, SDL_FRect * arg1) { return ::SDL_RectToFRect(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<SDL_FRect *>(nullptr)));
+        RegisterAutoFunction("SDL_PointInRect", [](const SDL_Point * arg0, const SDL_Rect * arg1) { return ::SDL_PointInRect(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Point *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+        RegisterAutoFunction("SDL_RectEmpty", [](const SDL_Rect * arg0) { return ::SDL_RectEmpty(arg0); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr)));
+        RegisterAutoFunction("SDL_RectsEqual", [](const SDL_Rect * arg0, const SDL_Rect * arg1) { return ::SDL_RectsEqual(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+        RegisterAutoFunction("SDL_HasRectIntersection", [](const SDL_Rect * arg0, const SDL_Rect * arg1) { return ::SDL_HasRectIntersection(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+        RegisterAutoFunction("SDL_GetRectIntersection", [](const SDL_Rect * arg0, const SDL_Rect * arg1) -> std::optional<SDL_Rect> { SDL_Rect outResult{}; if (::SDL_GetRectIntersection(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+        RegisterAutoFunction("SDL_GetRectUnion", [](const SDL_Rect * arg0, const SDL_Rect * arg1) -> std::optional<SDL_Rect> { SDL_Rect outResult{}; if (::SDL_GetRectUnion(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<const SDL_Rect *>(nullptr)));
+        RegisterAutoFunction("SDL_GetRectEnclosingPoints",
+                             [](const std::vector<SDL_Point>& points, const SDL_Rect* clip) -> std::optional<SDL_Rect>
+                             {
+                                 SDL_Rect result{};
+                                 if (SDL_GetRectEnclosingPoints(points.data(), (int)points.size(), clip, &result)) {
+                                     return result;
+                                 }
+                                 return std::nullopt;
+                             },
+                             std::make_tuple(static_cast<const SDL_Rect*>(nullptr))
+        );
+        RegisterAutoFunction("SDL_GetRectAndLineIntersection",
+                             [](const SDL_Rect& rect, int x1, int y1, int x2, int y2) -> std::optional<std::vector<SDL_Point>> {
+                                 if (::SDL_GetRectAndLineIntersection(&rect, &x1, &y1, &x2, &y2)) {
+                                     return std::vector<SDL_Point>{ SDL_Point{x1, y1}, SDL_Point{x2, y2} };
+                                 }
+                                 return std::nullopt;
+                             }
+        );
+        RegisterAutoFunction("SDL_PointInRectFloat", [](const SDL_FPoint * arg0, const SDL_FRect * arg1) { return ::SDL_PointInRectFloat(arg0, arg1); }, std::make_tuple(static_cast<const SDL_FPoint *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+        RegisterAutoFunction("SDL_RectEmptyFloat", [](const SDL_FRect * arg0) { return ::SDL_RectEmptyFloat(arg0); }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr)));
+        RegisterAutoFunction("SDL_RectsEqualEpsilon", [](const SDL_FRect * arg0, const SDL_FRect * arg1, float arg2) { return ::SDL_RectsEqualEpsilon(arg0, arg1, arg2); }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr), float{}));
+        RegisterAutoFunction("SDL_RectsEqualFloat", [](const SDL_FRect * arg0, const SDL_FRect * arg1) { return ::SDL_RectsEqualFloat(arg0, arg1); }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+        RegisterAutoFunction("SDL_HasRectIntersectionFloat", [](const SDL_FRect * arg0, const SDL_FRect * arg1) { return ::SDL_HasRectIntersectionFloat(arg0, arg1); }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+        RegisterAutoFunction("SDL_GetRectIntersectionFloat", [](const SDL_FRect * arg0, const SDL_FRect * arg1) -> std::optional<SDL_FRect> { SDL_FRect outResult{}; if (::SDL_GetRectIntersectionFloat(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+        RegisterAutoFunction("SDL_GetRectUnionFloat", [](const SDL_FRect * arg0, const SDL_FRect * arg1) -> std::optional<SDL_FRect> { SDL_FRect outResult{}; if (::SDL_GetRectUnionFloat(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; }, std::make_tuple(static_cast<const SDL_FRect *>(nullptr), static_cast<const SDL_FRect *>(nullptr)));
+        RegisterAutoFunction("SDL_GetRectEnclosingPointsFloat", [](const std::vector<SDL_FPoint>& points, const SDL_FRect* clip) -> std::optional<SDL_FRect> {
+            SDL_FRect result{};
+            if (SDL_GetRectEnclosingPointsFloat(points.data(), (int)points.size(), clip, &result)) {
+                return result;
             }
-            SDL_Renderer_Object* rendObj = static_cast<SDL_Renderer_Object*>(args[0].asPointerObject());
-            if (!rendObj || !rendObj->value) return false;
-
-            bool success = SDL_SetRenderDrawColor(
-                rendObj->value,
-                static_cast<Uint8>(args[1].getInt()),
-                        static_cast<Uint8>(args[2].getInt()),
-                        static_cast<Uint8>(args[3].getInt()),
-                        (args.size() >= 4) ?  static_cast<Uint8>(args[4].getInt()) : 255
-            );
-            ret = Value(success);
-            return true;
-        });
-
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC bool SDLCALL SDL_RenderClear(SDL_Renderer *renderer);
-        RegisterFunction("SDL_RenderClear", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 1 || !args[0].isObjectPointer()) return false;
-            SDL_Renderer_Object* rendObj = static_cast<SDL_Renderer_Object*>(args[0].asPointerObject());
-            if (!rendObj || !rendObj->value) return false;
-
-            ret = Value(SDL_RenderClear(rendObj->value));
-            return true;
-        });
-
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC bool SDLCALL SDL_RenderPresent(SDL_Renderer *renderer);
-        RegisterFunction("SDL_RenderPresent", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 1 || !args[0].isObjectPointer()) return false;
-            SDL_Renderer_Object* rendObj = static_cast<SDL_Renderer_Object*>(args[0].asPointerObject());
-            if (!rendObj || !rendObj->value) return false;
-
-            ret = Value(SDL_RenderPresent(rendObj->value));
-            return true;
-        });
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC bool SDLCALL SDL_RenderDebugText(SDL_Renderer *renderer, float x, float y, const char *str);
-        RegisterFunction("SDL_RenderDebugText", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 4 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_RenderDebugText(SDL_Renderer *renderer, float x, float y, const char *str)\n");
-                return false;
+            return std::nullopt;
+        },
+        std::make_tuple(static_cast<const SDL_FRect*>(nullptr)) );
+        RegisterAutoFunction("SDL_GetRectAndLineIntersectionFloat", [](const SDL_FRect& rect, float x1, float y1, float x2, float y2) -> std::optional<std::vector<SDL_FPoint>> {
+            if (::SDL_GetRectAndLineIntersectionFloat(&rect, &x1, &y1, &x2, &y2)) {
+                return std::vector<SDL_FPoint>{ SDL_FPoint{x1, y1}, SDL_FPoint{x2, y2} };
             }
-            SDL_Renderer_Object* rendObj = static_cast<SDL_Renderer_Object*>(args[0].asPointerObject());
-            if (!rendObj || !rendObj->value) return false;
-
-            float x = static_cast<float>(args[1].getFloat());
-            float y = static_cast<float>(args[2].getFloat());
-            const char* str = args[3].getStringRef().c_str();
-
-            ret = Value(SDL_RenderDebugText(rendObj->value, x, y, str));
-            return true;
-        });
+            return std::nullopt;
+        } );
         // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC bool SDLCALL SDL_SetRenderScale(SDL_Renderer *renderer, float scaleX, float scaleY);
-        RegisterFunction("SDL_SetRenderScale", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 3 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_SetRenderScale(SDL_Renderer *renderer, float scaleX, float scaleY)\n");
-                return false;
-            }
-            SDL_Renderer_Object* rendObj = static_cast<SDL_Renderer_Object*>(args[0].asPointerObject());
-            if (!rendObj || !rendObj->value) return false;
-
-            float scaleX = static_cast<float>(args[1].getFloat());
-            float scaleY = static_cast<float>(args[2].getFloat());
-
-            ret = Value(SDL_SetRenderScale(rendObj->value, scaleX, scaleY));
-            return true;
-        });
+        // Render
         // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC bool SDLCALL SDL_RenderFillRect(SDL_Renderer *renderer, const SDL_FRect *rect);
-        RegisterFunction("SDL_RenderFillRect", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 5 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_RenderFillRect(SDL_Renderer *renderer, float x, float y, float w, float h)\n");
-                return false;
-            }
-            SDL_Renderer_Object* rendObj = static_cast<SDL_Renderer_Object*>(args[0].asPointerObject());
-            if (!rendObj || !rendObj->value) return false;
+        REGISTER_STRUCT_NAMED_CTOR(::SDL_Texture,"SDL_Texture")
+        .addField("format", &::SDL_Texture::format)
+        .addField("w", &::SDL_Texture::w)
+        .addField("h", &::SDL_Texture::h)
+        .addField("refcount", &::SDL_Texture::refcount)
+        ;
 
-            SDL_FRect rect;
-            rect.x = static_cast<float>(args[1].getFloat());
-            rect.y = static_cast<float>(args[2].getFloat());
-            rect.w = static_cast<float>(args[3].getFloat());
-            rect.h = static_cast<float>(args[4].getFloat());
+        // RegisterAutoFunction("SDL_CreateRenderer", &::SDL_CreateRenderer,std::make_tuple('\0Re'));
+        RegisterAutoFunction("SDL_CreateRenderer", [](SDL_Window* window, Value name)->SDL_Renderer*{
+                return SDL_CreateRenderer(window, name == NaNValue ? nullptr : name.getStringChars());
+        }, std::make_tuple(NaNValue));
+        RegisterAutoFunction("SDL_RenderClear",&SDL_RenderClear);
+        RegisterAutoFunction("SDL_RenderPresent",&SDL_RenderPresent);
+        RegisterAutoFunction("SDL_SetRenderScale",&SDL_SetRenderScale);
+        RegisterAutoFunction("SDL_SetRenderDrawColor",&SDL_SetRenderDrawColor);
+        RegisterAutoFunction("SDL_RenderDebugText",&SDL_RenderDebugText);
+        RegisterAutoFunction("SDL_RenderFillRect",&SDL_RenderFillRect);
+        RegisterAutoFunction("SDL_RenderFillRect",&SDL_RenderFillRect);
 
-            ret = Value(SDL_RenderFillRect(rendObj->value, &rect));
-            return true;
+        RegisterAutoFunction("SDL_RenderRectFloats", [](SDL_Renderer* r,float x,float y,float w,float h,bool fill) -> void{
+            SDL_FRect rect = SDL_FRect(x,y,w,h);
+            if (fill) SDL_RenderFillRect(r,&rect);
+            else SDL_RenderRect(r,&rect);
+        },std::make_tuple(true));
+
+        RegisterAutoFunction("SDL_RenderRect",&SDL_RenderRect);
+        RegisterAutoFunction("SDL_RenderLine",&SDL_RenderLine);
+
+
+        RegisterAutoFunction("SDL_LoadBMP", &::SDL_LoadBMP);
+        RegisterAutoFunction("SDL_LoadPNG", &::SDL_LoadPNG);
+
+
+        RegisterAutoFunction("SDL_CreateTexture", &::SDL_CreateTexture);
+        RegisterAutoFunction("SDL_RenderTexture",&SDL_RenderTexture);
+        RegisterAutoFunction("SDL_RenderTextureRotated",&SDL_RenderTextureRotated);
+        RegisterAutoFunction("SDL_GetRectAndLineIntersectionFloat",
+            [](SDL_Texture* texture) -> SDL_FPoint {
+                SDL_FPoint result;
+                SDL_GetTextureSize(texture,&result.x,&result.y);
+                return result;
+        } );
+        RegisterAutoFunction("SDL_SetTextureBlendMode", &::SDL_SetTextureBlendMode);
+        RegisterAutoFunction("SDL_GetTextureBlendMode",
+            [](SDL_Texture* texture) -> U32 {
+                SDL_BlendMode b;
+                SDL_GetTextureBlendMode(texture,&b);
+                return (U32)b;
         });
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC bool SDLCALL SDL_RenderRect(SDL_Renderer *renderer, const SDL_FRect *rect);
-        RegisterFunction("SDL_RenderRect", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 5 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_RenderRect(SDL_Renderer *renderer, float x, float y, float w, float h)\n");
-                return false;
-            }
-            SDL_Renderer_Object* rendObj = static_cast<SDL_Renderer_Object*>(args[0].asPointerObject());
-            if (!rendObj || !rendObj->value) return false;
 
-            SDL_FRect rect;
-            rect.x = static_cast<float>(args[1].getFloat());
-            rect.y = static_cast<float>(args[2].getFloat());
-            rect.w = static_cast<float>(args[3].getFloat());
-            rect.h = static_cast<float>(args[4].getFloat());
 
-            ret = Value(SDL_RenderRect(rendObj->value, &rect));
-            return true;
+        RegisterAutoFunction("SDL_SetTextureScaleMode", &::SDL_SetTextureScaleMode);
+        // SDL_ScaleMode* RegisterAutoFunction("SDL_GetTextureScaleMode", &::SDL_GetTextureScaleMode);
+        RegisterAutoFunction("SDL_GetTextureScaleMode",
+            [](SDL_Texture* texture) -> S32 {
+                SDL_ScaleMode b;
+                SDL_GetTextureScaleMode(texture,&b);
+                return (S32)b;
         });
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC bool SDLCALL SDL_RenderLine(SDL_Renderer *renderer, float x1, float y1, float x2, float y2);
-        RegisterFunction("SDL_RenderLine", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 5 || !args[0].isObjectPointer()) {
-                Tools::errorf("usage: SDL_RenderLine(SDL_Renderer *renderer, float x1, float y1, float x2, float y2)\n");
-                return false;
-            }
-            SDL_Renderer_Object* rendObj = static_cast<SDL_Renderer_Object*>(args[0].asPointerObject());
-            if (!rendObj || !rendObj->value) return false;
 
-            float x1 = static_cast<float>(args[1].getFloat());
-            float y1 = static_cast<float>(args[2].getFloat());
-            float x2 = static_cast<float>(args[3].getFloat());
-            float y2 = static_cast<float>(args[4].getFloat());
-
-            ret = Value(SDL_RenderLine(rendObj->value, x1, y1, x2, y2));
-            return true;
-        });
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC Uint64 SDLCALL SDL_GetTicks(void);
-        RegisterFunction("SDL_GetTicks", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 0) {
-                Tools::errorf("usage: SDL_GetTicks()\n");
-                return false;
-            }
-            ret = Value(static_cast<int>(SDL_GetTicks()));
-            return true;
-        });
-        // ---------------------------------------------------------------------
-        // extern SDL_DECLSPEC void SDLCALL SDL_Delay(Uint32 ms);
-        RegisterFunction("SDL_Delay", [](std::span<Value> args, Value& ret) -> bool {
-            if (args.size() != 1) {
-                Tools::errorf("usage: SDL_Delay(int ms)\n");
-                return false;
-            }
-            Uint32 ms = static_cast<Uint32>(args[0].getInt());
-            SDL_Delay(ms);
-            return true;
-        });
-        // ---------------------------------------------------------------------
+        RegisterAutoFunction("SDL_SetRenderTarget", &::SDL_SetRenderTarget);
+        RegisterAutoFunction("SDL_GetRenderTarget", &::SDL_GetRenderTarget);
 
 
     } //RegisterCoreFunctions

@@ -109,6 +109,7 @@ if (BUILD_WITH_SDL3)
     find_package(SDL3 REQUIRED)
 
     list(APPEND LINK_LIBS SDL3::SDL3)
+    list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/SDL3/SDL3Consts.cpp")
     list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/SDL3/SDL3Functions.cpp")
     add_compile_definitions(DREIZEHN_SDL3)
 endif()

@@ -167,7 +167,7 @@ int main(int argc, char* argv[]) {
     FunctionMap::ModuleRegistry::Register("FensterAudio", RegisterFensterAudioFunctions);
     #endif
     #ifdef DREIZEHN_SDL3
-    FunctionMap::ModuleRegistry::Register("SDL3", RegisterSDL3Functions);
+    FunctionMap::ModuleRegistry::Register("SDL3", RegisterSDL3);
     #endif
 
     #ifdef DREIZEHN_RAYLIB

@@ -7,6 +7,8 @@
 #include "Globals.h"
 #include "templates/Trampolin.h"
 #include "nativeStruct/NativeStructsTemplates.h"
+#include "core/BaseObjects.h"
+#include "core/VectorFunctionsImpl.h"
 
 using namespace DreiZehn;
 
@@ -44,6 +46,7 @@ struct FooPoint {
   float x,y;
 };
 IMPLEMENT_DREIZEHN_STRUCT(::FooPoint);
+// IMPLEMENT_DREIZEHN_HANDLE(FooPoint*, nullptr);
 
 DEFINE_NS_FUNCTION(CoolPoint,new,FooPoint,(float x, float y),(0.f,0.f),"Constructor"){
   return FooPoint(x,y);
@@ -108,17 +111,34 @@ DEFINE_FUNCTION(printnat,void,(),(),"print the list of natives") {
 // Register Object ID:
 const int TypeTestObject = RegisterUserObjectType("TestObject");
 
+
+
 // Your Object
 struct TestObject: public ValueObject {
 
   // Constructor need to set the Object ID:
-  TestObject(): ValueObject(TypeTestObject) {}
+  TestObject(): ValueObject(TypeTestObject) {
+    // mFooPoint =  Value(FooPoint(0.0,0.0));
+    mObj = new BaseValueObject; mObj->setAssigned(true);
+    mVec = new VectorValueObject;mVec->setAssigned(true);
+    // mFooPoint = new FooPoint;
+  }
+
+  ~TestObject() {
+    if (mObj) mObj->setAssigned(false);
+    if (mVec) mVec->setAssigned(false);
+  }
 
   // A native field:
   F32 mProperty = 0.f;
 
   // A readonly field with getter
   int myInt = 47;
+//
+  // FooPoint* mFooPoint;
+
+  VectorValueObject* mVec;
+  BaseValueObject* mObj;
 
   // getter / setter
   int getMyInt() { return myInt;}
@@ -147,6 +167,10 @@ struct TestObject: public ValueObject {
   // Register Fields and Methods:
   static void RegisterSymbols() {
     RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Field");
+    RegisterAutoField(TypeTestObject, "vec", &TestObject::mVec);
+    RegisterAutoField(TypeTestObject, "o", &TestObject::mObj);
+    // RegisterAutoField(TypeTestObject, "point", &TestObject::mFooPoint,false, "a point");
+    // RegisterAutoField(TypeTestObject, "x", &TestObject::mFooPoint,&FooPoint::x, false, "a point");
     RegisterAutoProperty(TypeTestObject, "myint", &TestObject::getMyInt, "the Test Property");
     RegisterAutoMethod(TypeTestObject, "run", &TestObject::run,{}, "run!");
     RegisterAutoMethod(TypeTestObject, "time", &TestObject::time,{}, "time!");
@@ -166,7 +190,7 @@ DEFINE_NS_FUNCTION(Test,new,TestObject*,(),(),"create a test object") {
 void RegisterTest() {
   static bool registered = false; if (registered) return; registered = true;
 
-  REGISTER_STRUCT_NAMED(FooPoint,"CoolPoint")
+  REGISTER_STRUCT_NAMED_CTOR(FooPoint,"CoolPoint")
       .addField("x", &::FooPoint::x)
       .addField("y", &::FooPoint::y);
 

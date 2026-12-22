@@ -243,8 +243,20 @@ start implementing the bytecode again.
 
 # new features and fixes (1.0e)
 
-- 
-
+- [ ] fields using structs also need to access the pointer instead of a copy:
+    `t = Test::new; t.point.x = 10` only write to a copy not the point itself.  
+it create a copy in : NativeStructTemplates:
+```
+    static Value toValue(const StorageT& item) {
+        if constexpr (isDirectHandle) {
+            if (!item) return NaNValue; // Null-Pointer to NaN
+        }
+        uint32_t id = NativeStructTraits<StorageT>::getStorage().add(item);
+        return Value(NativeStructTraits<StorageT>::getTypeID(), id);
+    }
+```
+As handle it also does not work .. But i can add an ValueObject as pointer. Dont 
+forget to handle Assign!
 
 
 ## ByteCode 

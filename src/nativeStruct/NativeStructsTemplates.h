@@ -68,6 +68,8 @@ concept HasNativeStructTraits =
 requires { NativeStructTraits<std::remove_cvref_t<T>>::getTypeID(); } ||
 requires { NativeStructTraits<CleanStructType<T>>::getTypeID(); };
 
+
+// --------------------------------------------
 template<typename T>
 requires HasNativeStructTraits<T>
 struct ValueConverter<T> {
@@ -622,38 +624,38 @@ struct ValueConverter<std::vector<T>> {
 };
 
 
-// ------------- OPTIONAL ----------------
-template<typename T>
-struct ValueConverter<std::optional<T>> {
-    static std::string getTypeName() {
-        if constexpr (requires { ValueConverter<T>::getTypeName(); }) {
-            return std::string(ValueConverter<T>::getTypeName());
-        } else {
-            return std::string(ValueConverter<T>::typeName);
-        }
-    }
-
-    static bool check(const Value& v) {
-        if (v == NaNValue) {
-            return true;
-        }
-        return ValueConverter<T>::check(v);
-    }
-
-    static std::optional<T> fromValue(const Value& v) {
-        if (v == NaNValue) {
-            return std::nullopt;
-        }
-        return ValueConverter<T>::fromValue(v);
-    }
-
-    static Value toValue(const std::optional<T>& val) {
-        if (!val.has_value()) {
-            return NaNValue;
-        }
-        return ValueConverter<T>::toValue(*val);
-    }
-};
+// // ------------- OPTIONAL ----------------
+// template<typename T>
+// struct ValueConverter<std::optional<T>> {
+//     static std::string getTypeName() {
+//         if constexpr (requires { ValueConverter<T>::getTypeName(); }) {
+//             return std::string(ValueConverter<T>::getTypeName());
+//         } else {
+//             return std::string(ValueConverter<T>::typeName);
+//         }
+//     }
+//
+//     static bool check(const Value& v) {
+//         if (v == NaNValue) {
+//             return true;
+//         }
+//         return ValueConverter<T>::check(v);
+//     }
+//
+//     static std::optional<T> fromValue(const Value& v) {
+//         if (v == NaNValue) {
+//             return std::nullopt;
+//         }
+//         return ValueConverter<T>::fromValue(v);
+//     }
+//
+//     static Value toValue(const std::optional<T>& val) {
+//         if (!val.has_value()) {
+//             return NaNValue;
+//         }
+//         return ValueConverter<T>::toValue(*val);
+//     }
+// };
 
 // -----------------------------------------------------------------------------
 // for types like SDL_Window with unload function

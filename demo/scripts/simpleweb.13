@@ -1,0 +1,26 @@
+// socat TCP-LISTEN:8080,fork,max-children=1  system:'./DreiZehnDemo scripts/simpleweb.13'
+import File
+import Sys
+fs = FileStream::open "fs://stdin" "r"
+log = FileStream::open "server.log" "a"
+env = sys::fetchEnv()
+log->writeln(str::concat("New Connection...",core::dateutc,"IP:",env["TCPREMOTEIP"],":",env["TCPREMOTEPORT"])); log->flush()
+while ((buffer = fs->readln(255)) != 0)
+
+  log->writeln(str::concat("BUFF>>",buffer,"<<")); log->flush()
+
+ if (str::trim(buffer)=="")
+        printraw "HTTP/1.1 200 OK\r\n"
+        printraw "Content-Type: text/html; charset=utf-8\r\n"
+        printraw "Connection: close\r\n"
+        printraw "\r\n"
+        print "<!DOCTYPE html>"
+        print "<html> Hello World </html>"
+        print "<pre>"
+        env->tree()
+        print "</pre>"
+
+        break;
+ end
+end
+fs->close()

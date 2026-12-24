@@ -1,5 +1,5 @@
 -- stdin example
--- socat TCP-LISTEN:12345,fork,max-children=1  system:'./DreiZehn scripts/stdin.13'
+-- socat TCP-LISTEN:12345,fork,max-children=1  system:'./DreiZehnDemo scripts/stdin.13'
 
 import String
 import File

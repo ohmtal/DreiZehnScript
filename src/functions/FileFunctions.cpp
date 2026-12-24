@@ -52,7 +52,7 @@ namespace DreiZehn {
 
     }
     // -------------------------------------------------------------------------
-    Value FileStreamObject::doRead(U32 buffer_size){
+    Value FileStreamObject::doReadLn(U32 buffer_size){
         if (input && buffer_size > 0) {
             std::vector<char> buffer(buffer_size + 1, '\0');
 
@@ -81,7 +81,7 @@ namespace DreiZehn {
         }
     }
     // -------------------------------------------------------------------------
-    Value FileStreamObject::doReadLn(U32 bytes){
+    Value FileStreamObject::doRead(U32 bytes){
         if (input && bytes > 0) {
             std::string buffer(bytes, '\0');
             input->read(&buffer[0], bytes);

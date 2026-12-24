@@ -23,7 +23,7 @@ function UnloadFuncTable::new(filename)
     fs = FileStream::open(filename, "r")
     if (!fs); return NaN;;
     while true
-        this.line = fs->read(1024)
+        this.line = fs->readln(1024)
         if (this.line == 0) break;;
         this->parseLine()
     end

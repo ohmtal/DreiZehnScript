@@ -234,7 +234,7 @@ public:
     inline void* asPointer() const {
         assert(isObjectPointer());
         uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
-        // return std::bit_cast<void*>(ptrBits);
+        // // return std::bit_cast<void*>(ptrBits);
         return std::bit_cast<void*>(static_cast<uintptr_t>(ptrBits));
     }
 

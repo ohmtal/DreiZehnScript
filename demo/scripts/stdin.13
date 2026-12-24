@@ -6,7 +6,7 @@ import File
 
 log = FileStream::open "stdin.log" "a"
 if (!log); error "Failed to open logfile"; return;;
-log->writeln (str::concat "New Connection..."(core::dateutc) ); log->flush
+log->writeln(str::concat("New Connection...",core::dateutc)); log->flush()
 remoteIP =  sys::getEnv "SOCAT_PEERADDR"
 remotePort =  sys::getEnv "SOCAT_PEERPORT"
 

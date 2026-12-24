@@ -200,7 +200,7 @@ namespace DreiZehn {
         RegisterAutoFunction("SDL_CreateTexture", &::SDL_CreateTexture);
         RegisterAutoFunction("SDL_RenderTexture",&SDL_RenderTexture);
         RegisterAutoFunction("SDL_RenderTextureRotated",&SDL_RenderTextureRotated);
-        RegisterAutoFunction("SDL_GetRectAndLineIntersectionFloat",
+        RegisterAutoFunction("SDL_GetTextureSize",
             [](SDL_Texture* texture) -> SDL_FPoint {
                 SDL_FPoint result;
                 SDL_GetTextureSize(texture,&result.x,&result.y);

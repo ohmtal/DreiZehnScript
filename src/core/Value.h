@@ -119,7 +119,8 @@ public:
     }
     // -------------------------------------------------------------------------
     Value(ValueObject* obj) {
-        uint64_t ptrBits = std::bit_cast<uint64_t>(obj);
+        // uint64_t ptrBits = std::bit_cast<uint64_t>(obj);
+        uint64_t ptrBits = std::bit_cast<uintptr_t>(obj);
         mBits = QNAN_MASK | TAG_OBJ_PTR | (ptrBits & 0x0000FFFFFFFFFFFFULL);
     }
     // -------------------------------------------------------------------------
@@ -137,7 +138,8 @@ public:
     }
 
     Value(Unsafe, void* ptr) {
-        uint64_t ptrBits = std::bit_cast<uint64_t>(ptr);
+        // uint64_t ptrBits = std::bit_cast<uint64_t>(ptr);
+        uint64_t ptrBits = std::bit_cast<uintptr_t>(ptr);
         mBits = QNAN_MASK | TAG_RAW_PTR| (ptrBits & 0x0000FFFFFFFFFFFFULL);
     }
     // -------------------------------------------------------------------------
@@ -232,21 +234,17 @@ public:
     inline void* asPointer() const {
         assert(isObjectPointer());
         uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
-        return std::bit_cast<void*>(ptrBits);
+        // return std::bit_cast<void*>(ptrBits);
+        return std::bit_cast<void*>(static_cast<uintptr_t>(ptrBits));
     }
 
-
-    // inline void* asRawPointer() const {
-    //     assert(isRawPointer());
-    //     uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
-    //     return std::bit_cast<void*>(ptrBits);
-    // }
 
     // -------------------------------------------------------------------------
     inline ValueObject* asPointerObject() const {
         assert(isObjectPointer());
         uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
-        return std::bit_cast<ValueObject*>(ptrBits);
+        // // return std::bit_cast<ValueObject*>(ptrBits);
+        return std::bit_cast<ValueObject*>(static_cast<uintptr_t>(ptrBits));
     }
 
 
@@ -358,7 +356,8 @@ public:
     inline void* getPointer() const {
         if (!isObjectPointer()) return nullptr;
         uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
-        return std::bit_cast<void*>(ptrBits);
+        // // return std::bit_cast<void*>(ptrBits);
+        return std::bit_cast<void*>(static_cast<uintptr_t>(ptrBits));
     }
 
     // -------------------------------------------------------------------------

@@ -197,6 +197,7 @@ public:
         other.m_moved = true;
     }
 
+
     // ----------------------------------------------------
     template<typename MemberT>
     auto addField(const char* fieldName, MemberT StructT::* member) {
@@ -319,250 +320,114 @@ private:
 };
 
 
+// -----------------------------------------------------------------------------
+// Readonly Handle Fields Registrar
+// -----------------------------------------------------------------------------
+// USAGE:
+// known Struct:
+// HandleRegistrar<SDL_Surface*>("Surface")
+// .addReadOnlyField("w", &SDL_Surface::w)
+// .addReadOnlyField("h", &SDL_Surface::h);
+//
+// // Opaque Handle (SDL_Texture*)
+// HandleRegistrar<SDL_Texture*>("Texture")
+// .addProperty("width", [](SDL_Texture* tex) -> int {
+//     int w = 0;
+//     SDL_QueryTexture(tex, nullptr, nullptr, &w, nullptr);
+//     return w;
+// })
+// .addProperty("height", [](SDL_Texture* tex) -> int {
+//     int h = 0;
+//     SDL_QueryTexture(tex, nullptr, nullptr, nullptr, &h);
+//     return h;
+// });
+// -----------------------------------------------------------------------------
+template<typename PtrT>
+class HandleRegistrar {
+    static_assert(std::is_pointer_v<PtrT>, "Pointer exprected by HandleRegistrar");
+    using PointeeT = std::remove_pointer_t<PtrT>;
 
-// // // template<typename StructT>
-// // // class StructRegistrar {
-// // // public:
-// // //     explicit StructRegistrar(const char* name) {
-// // //         uint16_t typeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
-// // //         DreiZehn::NativeStructRegistry::setTypeName(typeId, name);
-// // //     }
-// // //
-// // //     template<typename MemberT>
-// // //     StructRegistrar& addField(const char* fieldName, MemberT StructT::* member) {
-// // //         using CleanMember = std::remove_cvref_t<MemberT>;
-// // //         uint16_t typeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
-// // //
-// // //         const StructT* dummy = nullptr;
-// // //         uint32_t byteOffset = static_cast<uint32_t>(
-// // //             reinterpret_cast<uintptr_t>(&(dummy->*member))
-// // //         );
-// // //
-// // //         StructFieldCallbacks cb;
-// // //         cb.offset = byteOffset;
-// // //
-// // //         // LOAD FIELD
-// // //         cb.get = [](const Value& self, uint32_t offset, Value& outRet) -> bool {
-// // //             const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
-// // //             if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
-// // //
-// // //             constexpr bool isNestedStructView = []() {
-// // //                 if constexpr (HasNativeStructTraits<CleanMember>) {
-// // //                     return !ValueConverter<CleanMember>::isDirectHandle;
-// // //                 } else {
-// // //                     return false;
-// // //                 }
-// // //             }();
-// // //
-// // //             if constexpr (isNestedStructView) {
-// // //                 uint16_t rawType = self.getNativeStructTypeId();
-// // //                 uint32_t instId  = self.getNativeStructInstanceId();
-// // //
-// // //                 uint16_t parentStorageType = rawType;
-// // //                 uint32_t parentInstanceId  = instId;
-// // //                 uint32_t totalOffset       = offset;
-// // //
-// // //                 if (rawType & StructViewTable::VIEW_FLAG) {
-// // //                     const StructViewEntry* parentView = StructViewTable::get(instId);
-// // //                     if (!parentView) [[unlikely]] return false;
-// // //                     parentStorageType = parentView->parentStorageTypeId;
-// // //                     parentInstanceId  = parentView->parentInstanceId;
-// // //                     totalOffset      += parentView->byteOffset;
-// // //                 }
-// // //
-// // //                 uint32_t viewId = StructViewTable::create(parentStorageType, parentInstanceId, totalOffset);
-// // //                 uint16_t viewTypeId = DreiZehn::NativeStructTraits<CleanMember>::getTypeID() | StructViewTable::VIEW_FLAG;
-// // //                 outRet = Value(viewTypeId, viewId);
-// // //                 return true;
-// // //             } else {
-// // //                 // // // TEST ----> 400ms ! lol does not work anymore!
-// // //                 // // uint32_t instId  = self.getNativeStructInstanceId();
-// // //                 // // void* ptr = DreiZehn::NativeStructTraits<StructT>::getStorage().getRawPtr(instId);
-// // //                 // //
-// // //                 // // // TEST PREV:
-// // //                 void* ptr = resolveNativeStructPtr(self);
-// // //                 if (!ptr) [[unlikely]] return false;
-// // //
-// // //                 const auto* fieldPtr = reinterpret_cast<const CleanMember*>(
-// // //                     reinterpret_cast<const uint8_t*>(ptr) + offset
-// // //                 );
-// // //                 outRet = ValueConverter<CleanMember>::toValue(*fieldPtr);
-// // //                 return true;
-// // //             }
-// // //         };
-// // //
-// // //         // SAVE FIELD
-// // //         cb.set = [](const Value& self, uint32_t offset, const Value& newVal) -> bool {
-// // //             const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
-// // //             if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
-// // //             if (!ValueConverter<CleanMember>::check(newVal)) [[unlikely]] return false;
-// // //
-// // //             // // // // TEST! ------> bringt NIX!!
-// // //             // // // void* ptr;
-// // //             // // // uint16_t rawTypeId  = self.getNativeStructTypeId();
-// // //             // // // uint32_t instanceId = self.getNativeStructInstanceId();
-// // //             // // // if ((rawTypeId & StructViewTable::VIEW_FLAG) == 0) {
-// // //             // // //     ptr = DreiZehn::NativeStructTraits<StructT>::getStorage().getRawPtr(instanceId);
-// // //             // // // } else {
-// // //             // // //     ptr = resolveNativeStructPtr(instanceId);
-// // //             // // // }
-// // //             // // // //TEST PREV: //
-// // //             void* ptr = resolveNativeStructPtr(self);
-// // //             if (!ptr) [[unlikely]] return false;
-// // //
-// // //             auto* fieldPtr = reinterpret_cast<CleanMember*>(
-// // //                 reinterpret_cast<uint8_t*>(ptr) + offset
-// // //             );
-// // //             *fieldPtr = ValueConverter<CleanMember>::fromValue(newVal);
-// // //             return true;
-// // //         };
-// // //
-// // //         // NOTE: pre subfield
-// // //         // cb.get = [](const Value& self, uint32_t offset, Value& outRet) -> bool {
-// // //         //     const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
-// // //         //     if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
-// // //         //
-// // //         //     uint32_t id = static_cast<uint32_t>(self.getNativeStruct());
-// // //         //     StructT* ptr = DreiZehn::NativeStructTraits<StructT>::getStorage().get(id);
-// // //         //     if (!ptr) [[unlikely]] return false;
-// // //         //
-// // //         //     const auto* fieldPtr = reinterpret_cast<const CleanMember*>(
-// // //         //         reinterpret_cast<const uint8_t*>(ptr) + offset
-// // //         //     );
-// // //         //     outRet = ValueConverter<CleanMember>::toValue(*fieldPtr);
-// // //         //     return true;
-// // //         // };
-// // //         //
-// // //         // // SAVE FIELD (Captureless Lambda -> pointer)
-// // //         // cb.set = [](const Value& self, uint32_t offset, const Value& newVal) -> bool {
-// // //         //     const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<StructT>::getTypeID();
-// // //         //     if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
-// // //         //     if (!ValueConverter<CleanMember>::check(newVal)) [[unlikely]] return false;
-// // //         //
-// // //         //     uint32_t id = static_cast<uint32_t>(self.getNativeStruct());
-// // //         //     StructT* ptr = DreiZehn::NativeStructTraits<StructT>::getStorage().get(id);
-// // //         //     if (!ptr) [[unlikely]] return false;
-// // //         //
-// // //         //     auto* fieldPtr = reinterpret_cast<CleanMember*>(
-// // //         //         reinterpret_cast<uint8_t*>(ptr) + offset
-// // //         //     );
-// // //         //     *fieldPtr = ValueConverter<CleanMember>::fromValue(newVal);
-// // //         //     return true;
-// // //         // };
-// // //
-// // //         NativeStructRegistry::registerField(typeId, SymbolTable::insert(fieldName), fieldName, cb);
-// // //         return *this;
-// // //     }
-// // // };
+public:
+    explicit HandleRegistrar(const char* name) {
+        uint16_t typeId = DreiZehn::NativeStructTraits<PtrT>::getTypeID();
+        DreiZehn::NativeStructRegistry::setTypeName(typeId, name);
+    }
 
-// // -----------------------------------------------------------------------------
-// // Type Traits
-// // Also for non PoD Types:
-// // -----------------------------------------------------------------------------
-// template<typename T>
-// using CleanStructType = std::remove_cvref_t<std::remove_pointer_t<T>>;
-//
-// template<typename T>
-// concept HasNativeStructTraits =
-// requires { NativeStructTraits<std::remove_cvref_t<T>>::getTypeID(); } ||
-// requires { NativeStructTraits<CleanStructType<T>>::getTypeID(); };
-//
-// template<typename T>
-// requires HasNativeStructTraits<T>
-// struct ValueConverter<T> {
-//     static constexpr bool isDirectHandle = []() {
-//         using RawT = std::remove_cvref_t<T>;
-//         if constexpr (requires { { NativeStructTraits<RawT>::isHandle } -> std::convertible_to<bool>; }) {
-//             return NativeStructTraits<RawT>::isHandle;
-//         }
-//         return false;
-//     }();
-//
-//     using StorageT = std::conditional_t<isDirectHandle, std::remove_cvref_t<T>, CleanStructType<T>>;
-//     // -------------------------------------------------------------------------
-//     static bool check(const Value& v) {
-//         return v.isNativeStruct(NativeStructTraits<StorageT>::getTypeID());
-//     }
-//
-//     // -------------------------------------------------------------------------
-//     static Value toValue(const StorageT& item) {
-//         if constexpr (isDirectHandle) {
-//             if (!item) return NaNValue; // Null-Pointer to NaN
-//         }
-//         uint32_t id = NativeStructTraits<StorageT>::getStorage().add(item);
-//         return Value(NativeStructTraits<StorageT>::getTypeID(), id);
-//     }
-//
-//     // -------------------------------------------------------------------------
-//     static T fromValue(const Value& v) {
-//         if constexpr (isDirectHandle) {
-//             uint32_t id = v.getNativeStructInstanceId();
-//             return NativeStructTraits<StorageT>::getStorage().get(id);
-//         } else {
-//             auto* ptr = static_cast<CleanStructType<T>*>(resolveNativeStructPtr(v));
-//             if constexpr (std::is_pointer_v<T>) {
-//                 return ptr;
-//             } else {
-//                 return ptr ? *ptr : StorageT{};
-//             }
-//         }
-//     }
-//
-//     // static T fromValue(const Value& v) {
-//     //     uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
-//     //     auto stored = NativeStructTraits<StorageT>::getStorage().get(id);
-//     //
-//     //     if constexpr (isDirectHandle) {
-//     //         return stored;
-//     //     } else if constexpr (std::is_pointer_v<T>) {
-//     //         return stored;
-//     //     } else {
-//     //         return stored ? *stored : StorageT{};
-//     //     }
-//     // }
-//
-//     // static T fromValue(const Value& v) {
-//     //     uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
-//     //     StorageT* storedPtr = NativeStructTraits<StorageT>::getStorage().get(id);
-//     //
-//     //     if constexpr (isDirectHandle) {
-//     //         return storedPtr ? *storedPtr : nullptr;
-//     //     } else if constexpr (std::is_pointer_v<T>) {
-//     //         return storedPtr;
-//     //     } else {
-//     //         return storedPtr ? *storedPtr : StorageT{};
-//     //     }
-//     // }
-//
-//     // -------------------------------------------------------------------------
-//     static std::string getTypeName() {
-//         if constexpr (requires { NativeStructTraits<StorageT>::getTypeName(); }) {
-//             return std::string(NativeStructTraits<StorageT>::getTypeName());
-//         } else {
-//             // int id = NativeStructTraits<StorageT>::getTypeID();
-//             // auto it = gUserObjectTypes.find(id);
-//             // if (it != gUserObjectTypes.end()) return it->second.mName;
-//             return "NativeStruct";
-//         }
-//     }
-//     // -------------------------------------------------------------------------
-//     static bool clone(const Value& v, Value& result) {
-//         if constexpr (isDirectHandle) {
-//             return false;
-//         } else {
-//             uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
-//             StorageT* storedPtr = NativeStructTraits<StorageT>::getStorage().get(id);
-//
-//             if (!storedPtr) {
-//                 return false;
-//             }
-//
-//             result =  toValue(*storedPtr);
-//             return true;
-//         }
-//     }
-//
-// };
+    // Known handles
+    template<typename MemberT>
+    HandleRegistrar& addReadOnlyField(const char* fieldName, MemberT PointeeT::* member) {
+        using CleanMember = std::remove_cvref_t<MemberT>;
+        uint16_t typeId = DreiZehn::NativeStructTraits<PtrT>::getTypeID();
+
+        const PointeeT* dummy = nullptr;
+        uint32_t byteOffset = static_cast<uint32_t>(
+            reinterpret_cast<uintptr_t>(&(dummy->*member))
+        );
+
+        StructFieldCallbacks cb;
+        cb.offset = byteOffset;
+
+        // LOAD FIELD
+        cb.get = [](const Value& self, uint32_t offset, Value& outRet) -> bool {
+            const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<PtrT>::getTypeID();
+            if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
+
+            void* storageSlot = resolveNativeStructPtr(self);
+            if (!storageSlot) [[unlikely]] return false;
+
+            PtrT handle = static_cast<PtrT>(storageSlot);
+            if (!handle) [[unlikely]] return false;
+
+            const auto* fieldPtr = reinterpret_cast<const CleanMember*>(
+                reinterpret_cast<const uint8_t*>(handle) + offset
+            );
+            outRet = ValueConverter<CleanMember>::toValue(*fieldPtr);
+            return true;
+        };
+
+        // SAVE FIELD -> Read-Only!
+        cb.set = [](const Value&, uint32_t, const Value&) -> bool {
+            return false;
+        };
+
+        NativeStructRegistry::registerField(typeId, SymbolTable::insert(fieldName), fieldName, cb);
+        return *this;
+    }
+
+    // Für Opaque Pointer like SDL_Texture* using getter
+    template<typename Func>
+    HandleRegistrar& addProperty(const char* fieldName, Func&& getter) {
+        using RetT = std::remove_cvref_t<std::invoke_result_t<Func, PtrT>>;
+        uint16_t typeId = DreiZehn::NativeStructTraits<PtrT>::getTypeID();
+
+        static Func storedGetter = std::forward<Func>(getter);
+
+        StructFieldCallbacks cb;
+        cb.offset = 0;
+
+        cb.get = [](const Value& self, uint32_t, Value& outRet) -> bool {
+            const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<PtrT>::getTypeID();
+            if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
+
+            void* storageSlot = resolveNativeStructPtr(self);
+            if (!storageSlot) [[unlikely]] return false;
+
+            PtrT handle = *static_cast<PtrT*>(storageSlot);
+            if (!handle) [[unlikely]] return false;
+
+            RetT result = storedGetter(handle);
+            outRet = ValueConverter<RetT>::toValue(result);
+            return true;
+        };
+
+        cb.set = [](const Value&, uint32_t, const Value&) -> bool {
+            return false;
+        };
+
+        NativeStructRegistry::registerField(typeId, SymbolTable::insert(fieldName), fieldName, cb);
+        return *this;
+    }
+};
 
 //------------------------------------------------------------------------------
 // feed Vector Elements for pointer count function
@@ -662,7 +527,7 @@ struct ValueConverter<std::vector<T>> {
 // -----------------------------------------------------------------------------
 template<typename PtrT, void (*DestroyFn)(PtrT)>
 void destroyHandleWrapper(PtrT& ptr) {
-    if (ptr) {
+    if (ptr && DestroyFn) {
         DestroyFn(ptr);
         ptr = nullptr;
     }
@@ -716,6 +581,11 @@ inline void RegisterAutoConstructor(std::string_view name) {
 #define REGISTER_DREIZEHN_STRUCT_CTOR(Type)             DreiZehn::StructRegistrar<Type>(#Type, true)
 #define REGISTER_DREIZEHN_STRUCT_NAMED_CTOR(Type, Name) DreiZehn::StructRegistrar<Type>(Name, true)
 
+//----------
+// #define REGISTER_HANDLE(Type)                  HandleRegistrar<Type>(#Type, false)
+#define REGISTER_HANDLE_NAMED(Type,Name)       HandleRegistrar<Type>(Name)
+// #define REGISTER_DREIZEHN_HANDLE(Type)         DreiZehn::HandleRegistrar<Type>(#Type)
+#define REGISTER_DREIZEHN_HANDLE_NAMED(Type,Name)       DreiZehn::HandleRegistrar<Type>(Name)
 
 
 // Called outside DreiZehn namespace

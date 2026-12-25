@@ -799,6 +799,25 @@ namespace DreiZehn {
         RegisterAutoFieldImpl<Class>(typeID, fieldName, readOnly, help, member, subMember);
     }
 
+    template<typename Class, typename SubStruct1, typename SubStruct2, typename FieldType>
+    void RegisterAutoField(
+        int typeID,
+        std::string_view fieldName,
+        SubStruct1 Class::*member,
+        SubStruct2 SubStruct1::*subMember,
+        FieldType SubStruct2::*subMember2,
+        bool readOnly = false,
+        std::string_view help = ""
+    ) {
+        RegisterAutoFieldImpl<Class>(typeID, fieldName, readOnly, help, member, subMember, subMember2);
+    }
+
+    #define REGISTER_MEMBER_PATH_1(Obj, m1) &Obj::m1
+    #define REGISTER_MEMBER_PATH_2(Obj, m1, m2) &Obj::m1, &decltype(Obj::m1)::m2
+    #define REGISTER_MEMBER_PATH_3(Obj, m1, m2, m3) &Obj::m1, &decltype(Obj::m1)::m2, &decltype(decltype(Obj::m1)::m2)::m3
+
+    #define GET_FIELD_MACRO(_1, _2, _3, _4, NAME, ...) NAME
+    #define PATH(...) GET_FIELD_MACRO(__VA_ARGS__, REGISTER_MEMBER_PATH_3, REGISTER_MEMBER_PATH_2, REGISTER_MEMBER_PATH_1)(__VA_ARGS__)
 
 
     //------------------------------------------------------------------------------

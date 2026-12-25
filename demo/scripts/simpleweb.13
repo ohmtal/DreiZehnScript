@@ -1,6 +1,7 @@
 // socat TCP-LISTEN:8080,fork,max-children=1  system:'./DreiZehnDemo scripts/simpleweb.13'
 import File
 import Sys
+import String
 fs = FileStream::open "fs://stdin" "r"
 log = FileStream::open "server.log" "a"
 env = sys::fetchEnv()

@@ -46,7 +46,10 @@ struct FooPoint {
   float x,y;
 };
 IMPLEMENT_DREIZEHN_STRUCT(::FooPoint);
-// IMPLEMENT_DREIZEHN_HANDLE(FooPoint*, nullptr);
+void fooPointDelete(FooPoint* prt) {
+  delete(prt);
+}
+IMPLEMENT_DREIZEHN_HANDLE(FooPoint*, fooPointDelete);
 
 DEFINE_NS_FUNCTION(CoolPoint,new,FooPoint,(float x, float y),(0.f,0.f),"Constructor"){
   return FooPoint(x,y);
@@ -111,17 +114,21 @@ DEFINE_FUNCTION(printnat,void,(),(),"print the list of natives") {
 // Register Object ID:
 const int TypeTestObject = RegisterUserObjectType("TestObject");
 
-
+struct TestSprite {
+   FooPoint mFooPoint = {0.f,0.f};
+   void printFoo() {
+     Tools::printf("foo: %f,%f\n", mFooPoint.x,mFooPoint.y);
+  }
+};
 
 // Your Object
 struct TestObject: public ValueObject {
 
   // Constructor need to set the Object ID:
   TestObject(): ValueObject(TypeTestObject) {
-    // mFooPoint =  Value(FooPoint(0.0,0.0));
     mObj = new BaseValueObject; mObj->setAssigned(true);
     mVec = new VectorValueObject;mVec->setAssigned(true);
-    // mFooPoint = new FooPoint;
+    mFooPointP = new FooPoint;
   }
 
   ~TestObject() {
@@ -135,7 +142,10 @@ struct TestObject: public ValueObject {
   // A readonly field with getter
   int myInt = 47;
 //
-  // FooPoint* mFooPoint;
+  // can not bind a NativeStruct since it's handled in the Storage and this have no ID here:
+  FooPoint mFooPoint = {0.f,0.f};
+  FooPoint* mFooPointP ;
+  TestSprite mTestSprite = {};
 
   VectorValueObject* mVec;
   BaseValueObject* mObj;
@@ -168,21 +178,30 @@ struct TestObject: public ValueObject {
   static void RegisterSymbols() {
     RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Field");
     RegisterAutoField(TypeTestObject, "vec", &TestObject::mVec);
-    RegisterAutoField(TypeTestObject, "o", &TestObject::mObj);
-    // RegisterAutoField(TypeTestObject, "point", &TestObject::mFooPoint,false, "a point");
-    // RegisterAutoField(TypeTestObject, "x", &TestObject::mFooPoint,&FooPoint::x, false, "a point");
+    RegisterAutoField(TypeTestObject, "o", PATH(TestObject,mObj));
+    // BAD! RegisterAutoField(TypeTestObject, "point", FIELD_PATH(TestObject,mFooPoint));
+    // Same here toValue copy it to Storage ! >>> RegisterAutoField(TypeTestObject, "pointp", PATH(TestObject,mFooPointP));
+    RegisterAutoField(TypeTestObject, "x", PATH(TestObject,mFooPoint,x));
+    // &TestObject::mTestSprite::mFooPoint:x
+    // // RegisterAutoField(TypeTestObject, "sx", &TestObject::mTestSprite,&TestSprite::mFooPoint,&FooPoint::x, false, "a point");
+    RegisterAutoField(TypeTestObject, "sx", PATH(TestObject,mTestSprite,mFooPoint,x), false, "a point");
     RegisterAutoProperty(TypeTestObject, "myint", &TestObject::getMyInt, "the Test Property");
     RegisterAutoMethod(TypeTestObject, "run", &TestObject::run,{}, "run!");
     RegisterAutoMethod(TypeTestObject, "time", &TestObject::time,{}, "time!");
+
+    // RegisterAutoMethod(TypeTestObject,"printfoo",&TestObject::mTestSprite,&TestSprite::printFoo);
+    RegisterAutoMethod(TypeTestObject,"pf",PATH(TestObject,mTestSprite,printFoo));
+
+    RegisterAutoFunction("Test::new",[]()->TestObject* {return new TestObject();});
   }
 
 };
 // IMPLEMENT
 IMPLEMENT_DREIZEHN_CLASS(TestObject,TypeTestObject)
 // Constructor
-DEFINE_NS_FUNCTION(Test,new,TestObject*,(),(),"create a test object") {
-    return new TestObject();
-}
+// DEFINE_NS_FUNCTION(Test,new,TestObject*,(),(),"create a test object") {
+    // return new TestObject();
+// }
 // --------------------------------------------------------------------------------------
 
 // TestObject* Test_new(){ return new TestObject(); }
@@ -193,6 +212,7 @@ void RegisterTest() {
   REGISTER_STRUCT_NAMED_CTOR(FooPoint,"CoolPoint")
       .addField("x", &::FooPoint::x)
       .addField("y", &::FooPoint::y);
+
 
 
   TestObject::RegisterSymbols();

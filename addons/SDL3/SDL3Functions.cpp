@@ -164,13 +164,14 @@ namespace DreiZehn {
         // ---------------------------------------------------------------------
         // Render
         // ---------------------------------------------------------------------
-        REGISTER_STRUCT_NAMED_CTOR(::SDL_Texture,"SDL_Texture")
-        .addField("format", &::SDL_Texture::format)
-        .addField("w", &::SDL_Texture::w)
-        .addField("h", &::SDL_Texture::h)
-        .addField("refcount", &::SDL_Texture::refcount)
+        REGISTER_HANDLE_NAMED(SDL_Texture*,"SDL_Texture")
+            .addReadOnlyField("w", &::SDL_Texture::w)
+            .addReadOnlyField("h", &::SDL_Texture::h)
         ;
-
+        REGISTER_HANDLE_NAMED(SDL_Surface*,"SDL_Surface")
+            .addReadOnlyField("w", &::SDL_Surface::w)
+            .addReadOnlyField("h", &::SDL_Surface::h)
+        ;
         // RegisterAutoFunction("SDL_CreateRenderer", &::SDL_CreateRenderer,std::make_tuple('\0Re'));
         RegisterAutoFunction("SDL_CreateRenderer", [](SDL_Window* window, Value name)->SDL_Renderer*{
                 return SDL_CreateRenderer(window, name == NaNValue ? nullptr : name.getStringChars());

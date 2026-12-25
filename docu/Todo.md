@@ -258,6 +258,7 @@ it create a copy in : NativeStructTemplates:
 As handle it also does not work .. But i can add an ValueObject as pointer. Dont 
 forget to handle Assign!
 
+- [ ] fieldaccess on handles would be cool like w and h on SDL_Texture*
 
 ## ByteCode 
 

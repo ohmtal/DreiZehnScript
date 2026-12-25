@@ -239,6 +239,8 @@ bool RunScriptWrapper(Environment& env, std::string filename) {
     // GarbageCollection::run(); // clean the old stuff
     if (!RunScriptFile(filename, env, Globals::ByteCodeMode)) return false; // run
     FunctionMap::FireScriptEvent(env,evInit,{FluxObjectValue});
+
+
     return true;
 }
 // ----------------------------------------------------------------------------

@@ -1,0 +1,36 @@
+// DreiZehn Event based script demo
+import All
+global counter = 0
+global curFound = 0
+
+function Init()
+    printSep(40,"Init")
+end
+
+function is_prime(n)
+  if (n < 2) return false;;
+//   for (i, 2, math::floor(math::sqrt(n)))
+  for i 2 math::floor(math::sqrt(n))
+    if (n % i == 0) return false;;
+  end
+  return true
+end
+
+function Main()
+    if (counter == 0)
+        printSep(40,"Main first time.")
+    end
+
+    counter++;
+    if (is_prime(counter))
+        printraw(counter," ")
+        curFound++;
+        if (curFound % 10 == 0) printraw(str::format("[%04u]\r\n",curFound));;
+    end;
+
+end
+
+function ShutDown()
+    printSep(40,"ShutDown")
+
+end

@@ -715,6 +715,37 @@ namespace DreiZehn {
                 return parsePostFix( parseIdentifier() ) ;
             } // TokenType::Identifier
 
+            // Unary BitAnd
+            case TokenType::BitAnd:  {
+                Token t = advance();
+                auto expr = parseMath(PRECEDENCE_UNARY);
+                // auto expr = parsePrimary();
+                if (!expr || (expr.get()->mNodeType != NodeType::LocalVariableExpression
+                    && expr.get()->mNodeType != NodeType::GlobalVariableExpression
+                    && expr.get()->mNodeType != NodeType::ObjectFieldExpression
+                ) ) {
+                    PrintParseError("Get by Reference (&) need a Variable!");
+                    return nullptr;
+                }
+
+                return std::make_unique<ReferenceExpression>(std::move(expr));
+            }
+            // UnAry Mul
+            case TokenType::Mul: {
+                Token t = advance();
+                auto expr = parseMath(PRECEDENCE_UNARY);
+                // auto expr = parsePrimary();
+                if (!expr || (expr.get()->mNodeType != NodeType::LocalVariableExpression &&
+                    expr.get()->mNodeType != NodeType::GlobalVariableExpression &&
+                    expr.get()->mNodeType != NodeType::ObjectFieldExpression)
+                ) {
+                    PrintParseError("Get by Pointer (*) need a Variable!");
+                    return nullptr;
+                }
+
+                return std::make_unique<PointerExpression>(std::move(expr));
+            }
+
             case TokenType::EOFToken:
                 return nullptr;
             default:

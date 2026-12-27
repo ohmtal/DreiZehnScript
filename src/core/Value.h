@@ -23,11 +23,11 @@ enum class ValueType : uint8_t {
     Double,
     Int,
     ObjectPointer,
-    DUMMY_3,
+    ValuePointer,
     StringId,
     NativeStruct,
     FunctionId,
-    DUMMY_7,
+    RawPointer,
     ANY,
     NONE
 };
@@ -38,7 +38,7 @@ enum class ValueType : uint8_t {
 constexpr uint64_t QNAN_MASK        = 0x7FF8000000000000ULL;
 constexpr uint64_t TAG_INT          = 0x0001000000000000ULL; // 1 (binary 001) =>  Integer
 constexpr uint64_t TAG_OBJ_PTR      = 0x0002000000000000ULL; // 2 (binary 010) =>  Pointer
-constexpr uint64_t DUMMY_3          = 0x0003000000000000ULL; // 3 (binary 011) =>
+constexpr uint64_t TAG_VALUE_PTR    = 0x0003000000000000ULL; // 3 (binary 011) =>  Pointer to a Value - will be used in byte code
 constexpr uint64_t TAG_STRING_ID    = 0x0004000000000000ULL; // 4 (binary 100) =>  StringTable uint32_t Identifier
 
 constexpr uint64_t TAG_NATIVE_STRUCT= 0x0005000000000000ULL; // 5 (binary 101) => FFFF:Type, FFFFFFFF: ID from ??
@@ -124,6 +124,11 @@ public:
         mBits = QNAN_MASK | TAG_OBJ_PTR | (ptrBits & 0x0000FFFFFFFFFFFFULL);
     }
     // -------------------------------------------------------------------------
+    Value(Value* valuePtr) {
+        // uint64_t ptrBits = std::bit_cast<uint64_t>(valuePtr);
+        uint64_t ptrBits = std::bit_cast<uintptr_t>(valuePtr);
+        mBits = QNAN_MASK | TAG_VALUE_PTR| (ptrBits & 0x0000FFFFFFFFFFFFULL);
+    }
     // -------------------------------------------------------------------------
     // overwrite for stateless lambas: TAG_SF_ID
     constexpr Value(U32 symId, uint64_t tagFlag)noexcept {
@@ -148,6 +153,7 @@ public:
     inline bool isDouble()  const { return (mBits & QNAN_MASK) != QNAN_MASK; }
     inline bool isInt()     const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_INT); }
     inline bool isObjectPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_OBJ_PTR); }
+    inline bool isValuePointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_VALUE_PTR); }
     inline bool isRawPointer() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_RAW_PTR); }
     inline bool isString() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_STRING_ID); }
     inline bool isFunctionId() const { return (mBits & QNAN_AND_TAG_MASK) == (QNAN_MASK | TAG_SF_ID); }
@@ -247,6 +253,12 @@ public:
         return std::bit_cast<ValueObject*>(static_cast<uintptr_t>(ptrBits));
     }
 
+    inline Value* asValuePointer() const {
+        assert(isValuePointer());
+        uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
+        // return std::bit_cast<Value*>(ptrBits);
+        return std::bit_cast<Value*>(static_cast<uintptr_t>(ptrBits));
+    }
 
     inline uint32_t asFunctionId() const {
         assert(isFunctionId());

@@ -207,6 +207,11 @@ namespace DreiZehn {
                 SDL_GetTextureSize(texture,&result.x,&result.y);
                 return result;
         } );
+
+            // RegisterAutoFunction("SDL_GetTextureSize2", [](SDL_Texture * arg0, float * arg1) -> std::optional<float> {
+            //     float outResult{};
+            //     if (::SDL_GetTextureSize(arg0, arg1, &outResult)) { return outResult; } return std::nullopt; });
+
         RegisterAutoFunction("SDL_SetTextureBlendMode", &::SDL_SetTextureBlendMode);
         RegisterAutoFunction("SDL_GetTextureBlendMode",
             [](SDL_Texture* texture) -> U32 {
@@ -214,6 +219,15 @@ namespace DreiZehn {
                 SDL_GetTextureBlendMode(texture,&b);
                 return (U32)b;
         });
+
+        // NOTE GENERATED:
+            RegisterAutoFunction("SDL_GetTextureBlendMode2", [](SDL_Texture * arg0) -> std::optional<SDL_BlendMode>
+            {
+                SDL_BlendMode outResult{};
+            if (::SDL_GetTextureBlendMode(arg0, &outResult)) { return outResult; }
+            return std::nullopt;
+
+            });
 
 
         RegisterAutoFunction("SDL_SetTextureScaleMode", &::SDL_SetTextureScaleMode);

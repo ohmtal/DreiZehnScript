@@ -108,6 +108,48 @@ DEFINE_FUNCTION(printnat,void,(),(),"print the list of natives") {
   NativeStructRegistry::printAllStats();
 }
 
+// // // // DEFINE_FUNCTION(RefTest2,void,(float* f),(),"") {
+// // // //   *f = 47.11f;
+// // // //   // if (refValue.isValuePointer()) *refValue.asValuePointer() = Value(47.11);
+// // // //   // else Tools::errorf("RefValue is not a ValuePointer\n");
+// // // //   // *vp = Value(47.11);
+// // // // }
+
+
+// USAGE: f = 0; RefTest(&f);print f
+DEFINE_FUNCTION(RefTest,void,(Value refValue),(),"") {
+  if (refValue.isValuePointer()) *refValue.asValuePointer() = Value(47.11);
+  else Tools::errorf("RefValue is not a ValuePointer\n");
+}
+
+void getSize(float* x, float* y) {
+  if (x) *x = 10.2;
+  if (y) *y = 7.4;
+
+}
+
+
+
+
+//  x = 0; y = 0; wrappedsize(&x,&y); print x,y
+// DEFINE_FUNCTION(wrappedsize,void,(float* x, float* y),(),"") {
+//   getSize(x,y);
+// }
+
+// TEST with invalid y: x = 0; y = 0; getSizeTest(&x,y); print x,y
+DEFINE_FUNCTION(getSizeTest,void,(Value xr,Value yr),(),"") {
+  float x = 0.f;
+  float y = 0.f;
+  // read
+  if (xr.isValuePointer()) x = xr.asValuePointer()->getFloat();
+  if (yr.isValuePointer()) y = yr.asValuePointer()->getFloat();
+  // call
+  getSize(&x,&y);
+  // write
+  if (xr.isValuePointer()) *xr.asValuePointer() = Value(x);
+  if (yr.isValuePointer()) *yr.asValuePointer() = Value(y);
+}
+
 //-----------------------------------------------------------------------------
 // Object
 //-----------------------------------------------------------------------------
@@ -176,6 +218,10 @@ struct TestObject: public ValueObject {
 
   // Register Fields and Methods:
   static void RegisterSymbols() {
+
+
+
+
     RegisterAutoField(TypeTestObject, "prop", &TestObject::mProperty,false, "the Test Field");
     RegisterAutoField(TypeTestObject, "vec", &TestObject::mVec);
     RegisterAutoField(TypeTestObject, "o", PATH(TestObject,mObj));
@@ -207,6 +253,10 @@ IMPLEMENT_DREIZEHN_CLASS(TestObject,TypeTestObject)
 // TestObject* Test_new(){ return new TestObject(); }
 
 void RegisterTest() {
+
+  //  x = 0; y = 0; getSize2(&x,&y); print x,y
+  //failed and rolled back! RegisterAutoFunction("getSize2", &getSize, std::make_tuple(), "getSize(float* x, float* y)");
+
   static bool registered = false; if (registered) return; registered = true;
 
   REGISTER_STRUCT_NAMED_CTOR(FooPoint,"CoolPoint")

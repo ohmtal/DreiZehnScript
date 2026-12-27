@@ -376,6 +376,7 @@ function Tokens::processFunctionToken(this, tokenObject)
     end
 
     if (hasOutParam)
+        //NOTE usally create unusable code: see also SDL_GetTextureSize
         this.functionBody .= str::format( \
             leftSpace..'RegisterAutoFunction("%s", [](%s) -> std::optional<%s> { %s outResult{}; if (::%s(%s)) { return outResult; } return std::nullopt; }%s);\n', \
             tokenObject.name, lambdaParams, outType, outType, tokenObject.name, callArgs, defaultTupleStr \

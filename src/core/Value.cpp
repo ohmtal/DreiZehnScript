@@ -24,7 +24,7 @@ std::string Value::toStringSlowPath() const {
     constexpr uint32_t ID_NAN = 0;
     constexpr uint32_t ID_INT = 1;
     constexpr uint32_t ID_PTR = 2;
-    constexpr uint32_t ID_DUMMY_3 = 3;
+    constexpr uint32_t ID_VALUE_PTR = 3;
     constexpr uint32_t ID_NATIVE_STRUCT = 5;
     constexpr uint32_t ID_SF_ID = 6;
     constexpr uint32_t ID_RAW_PTR = 7;
@@ -48,6 +48,12 @@ std::string Value::toStringSlowPath() const {
                 return obj->toString();
             }
             return "nullptr";
+        }
+
+        case ID_VALUE_PTR: {
+            char buffer[32];
+            snprintf(buffer, sizeof(buffer), "[%p]", asValuePointer());
+            return std::string(buffer);
         }
 
         case ID_NATIVE_STRUCT: {

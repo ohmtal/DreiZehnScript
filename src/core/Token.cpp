@@ -183,8 +183,8 @@ bool isUnAry(const Token& op) {
     return op.mType == TokenType::Minus
     || op.mType == TokenType::Not
     || op.mType == TokenType::Tilde
-    // || op.mType == TokenType::Mul        NOT! use paren or i need to fix the ::Mul parser
-    // || op.mType == TokenType::BitAnd     NOT!
+    // || op.mType == TokenType::Mul       //  NOT! use paren or i need to fix the ::Mul parser
+    || op.mType == TokenType::BitAnd     // this ?!
     ;
 }
 

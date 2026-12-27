@@ -77,6 +77,8 @@ enum class NodeType {
     ,StringConcatAssignExpression
     ,MainBlock
     ,SequenceExpression
+    ,ReferenceExpression
+    ,PointerExpression
 };
 
 
@@ -124,6 +126,9 @@ constexpr const char* NodeTypeToString(NodeType type) {
         case NodeType::StringConcatAssignExpression:       return "StringConcatAssignExpression";
         case NodeType::MainBlock:       return "Main Programm Block";
         case NodeType::SequenceExpression:       return "Comma separated Sequence";
+        case NodeType::ReferenceExpression:      return "ReferenceExpression (&)";
+        case NodeType::PointerExpression:        return "PointerExpression (*)";
+
     }
     return "UnknownNodeType";
 }
@@ -903,25 +908,40 @@ struct SequenceExpression : public Expression {
     */
 };
 
-// -----------------------------------------------------------------------------------------------------
-// FastPath
-// -----------------------------------------------------------------------------------------------------
-// less is more!
-// // inline Value evaluateFastPath(Expression* node, Environment& env) {
-// //     if (!node) [[unlikely]] return NumberNullValue;
-// //     return node->evaluate(env);
-// //     // // switch (node->mNodeType) {
-// //     // //     case NodeType::LocalVariableExpression: return static_cast<LocalVariableExpression*>(node)->evaluate(env);
-// //     // //     case NodeType::GlobalVariableExpression: return static_cast<GlobalVariableExpression*>(node)->evaluate(env);
-// //     // //     case NodeType::LiteralExpression: return static_cast<LiteralExpression*>(node)->evaluate(env);
-// //     // //     // case NodeType::ObjectFieldExpression: return static_cast<ObjectFieldExpression*>(node)->evaluate(env);
-// //     // //     // case NodeType::ArrayVariableExpression: return static_cast<ArrayVariableExpression*>(node)->evaluate(env);
-// //     // //     // case NodeType::CallExpression: return static_cast<CallExpression*>(node)->evaluate(env);
-// //     // //     // case NodeType::MethodExpression: return static_cast<MethodExpression*>(node)->evaluate(env);
-// //     // //     default: return node->evaluate(env);
-// //     // // }
-// //     // // return NumberNullValue;
-// // }
+// ReferenceExpression  (&foo)----------------------------------------------------------
+struct ReferenceExpression : public Expression {
+    std::unique_ptr<Expression> mVarExpr;
+
+    ReferenceExpression(std::unique_ptr<Expression> varExpr)
+    : mVarExpr(std::move(varExpr)) {
+        mNodeType  = NodeType::ReferenceExpression;
+    }
+    Value evaluate(Environment& env) override;
+    Value* evaluatePtr(Environment& env) override;
+
+    // bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    // bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    // bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+
+};
+
+// PointerExpression  (*fooptr)----------------------------------------------------------
+struct PointerExpression : public Expression {
+    std::unique_ptr<Expression> mVarExpr;
+
+    Value* mCachedPtr = nullptr;
+
+    PointerExpression(std::unique_ptr<Expression> varExpr)
+    : mVarExpr(std::move(varExpr)) {
+        mNodeType  = NodeType::PointerExpression;
+    }
+    Value evaluate(Environment& env) override;
+    Value* evaluatePtr(Environment& env) override;
+    // bool compile(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    // bool compilePtr(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+    // bool compileAssignment(Environment& env, BytecodeChunk& chunk, CompilerScope& scope, ValueType requestType) override;
+
+};
 
 
 } //namespace

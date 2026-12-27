@@ -117,15 +117,6 @@ namespace DreiZehn {
         }
         return true;
 
-
-        // // // if constexpr (std::is_void_v<Ret>) {
-        // // //     std::apply(call, unpackedArgs);
-        // // //     ret = Value();
-        // // // } else {
-        // // //     Ret result = std::apply(call, unpackedArgs);
-        // // //     ret = ValueConverter<std::decay_t<Ret>>::toValue(result);
-        // // // }
-        // // // return true;
     }
 
     // -------------------------------------------------------------------------

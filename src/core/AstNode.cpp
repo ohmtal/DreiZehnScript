@@ -848,10 +848,6 @@ namespace DreiZehn {
     Value CallFunc(Environment& env, const FunctionMap::CallBack* cb
     , std::vector<std::unique_ptr<Expression>>& arguments, uint32_t symid) {
 
-        // // // #ifdef DREIZEHN_NATIV_FIELD_TYPES
-        // // // env.mFieldWriteBackPool->flush(); //NOTE FLUSH ON USE !
-        // // // #endif
-
         const size_t numArgs = arguments.size();
 
         if (numArgs <= 12) {
@@ -878,7 +874,7 @@ namespace DreiZehn {
             }
 
             Value returnValue = NaNValue;
-            bool success = (*cb)(evaluatedArgs, returnValue); // bzw. std::span(evaluatedArgs)
+            bool success = (*cb)(evaluatedArgs, returnValue);
 
             if (!success) [[unlikely]] {
                 Tools::errorf("Runtime Error in function: %s\n", SymbolTable::getName(symid).c_str());

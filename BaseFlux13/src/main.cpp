@@ -16,6 +16,8 @@
 #include "core/BaseObjects.h"
 #include "core/GarbageCollection.h"
 
+#include "addons/ImGui/bindings_imgui.h"
+
 // experimenal
 #include "templates/Trampolin.h"
 
@@ -304,6 +306,7 @@ int main(int argc, char* argv[]) {
     FunctionMap::ModuleRegistry::LoadAll(env);
     RegisterBaseFluxFunctions(env);
 
+    InitBindings_ImGui();
     RegisterAutoFunction("std::strlen",&std::strlen,{}, "using std::strlen");
 
     argParser(argc, argv);

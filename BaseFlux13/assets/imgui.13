@@ -1,0 +1,106 @@
+-- -----------------------------------------------------------------------------
+-- BaseFlux13 Main
+-- Testing Array with String index
+--   if you want performace dont use string/arrays for loops
+-- -----------------------------------------------------------------------------
+define SDLK_ESCAPE 0x0000001b
+define SDLK_PAGEDOWN               0x4000004e
+define SDLK_RIGHT                  0x4000004f
+define SDLK_LEFT                   0x40000050
+define SDLK_DOWN                   0x40000051
+define SDLK_UP                     0x40000052
+
+-- -----------------------------------------------------------------------------
+-- To set parameters before it open the window
+function Flux::Setup(this)
+    print " *** setup"
+end
+-- -----------------------------------------------------------------------------
+define WIDTH   800.0
+define HEIGTH  600.0
+define COUNT   500
+global gcount = 500
+print "COUNT=" COUNT "/" gcount
+
+
+function Flux::Init(this)
+    print " *** Init"
+
+
+    ImStorage = Object::new();
+    ImStorage.myBool = false;
+    ImStorage.myFloat = 0.f;
+    ImStorage.myInt = 0;
+    ImStorage.myString = "Hello Input";
+    ImStorage.open = true;
+
+    ImStorage.list = ["apple","cars","guitars", 47.11]
+    ImStorage.selected = -1;
+    this.storage = ImStorage;
+
+//         TypeS32     myComboIndex = 0;
+//         // Tab separated values:
+//         TypeString  ComboValues = "Apfel" TAB "Birne" TAB "Erdbeere" TAB "Kiwi";
+
+
+end
+-- -----------------------------------------------------------------------------
+function Flux::Update(this, dt)
+end
+-- -----------------------------------------------------------------------------
+define DEF_SIZE = ImVec2(-FLT_MIN,0)
+function echo(txt) print(txt);;
+function Flux::Render(this, ft)
+
+    if (ImBegin("ImGui Script",&this.storage.open))
+        ImSeparatorText("Welcome");
+        ImTextColored(cl_NeonPink, "ElfScript with Imgui :)");
+        ImTextColored(cl_Green,"Testing ...");
+        ImSameLine();
+        ImTextColored(cl_Red,"... SameLine");
+        ImSpacing();
+        ImBullet(); if (ImTextLink("Click me")) print("you clicked me...");;
+        ImSeparator();
+
+        if (ImInputText("myString:", &this.storage.myString))
+            echo("script ImInputText:" .. this.storage.myString);
+        end
+
+        if (ImCheckbox("myBool:", &this.storage.myBool))
+            echo("script ImCheckbox:" ..this.storage.myBool);
+        end
+        if (ImSliderFloat("MyFloat:", &this.storage.myFloat))
+            echo("script ImSliderFloat:" .. this.storage.myFloat);
+        end
+        ImProgressBar(this.storage.myFloat, DEF_SIZE, "value:" .. this.storage.myFloat);
+
+        if (ImListBox("list:",&this.storage.selected, this.storage.list) )
+            print("ImListBox selected:",this.storage.list[this.storage.selected])
+        end
+        menuIndex = 0;
+        if (ImContextMenu("FruitActionMenu", @["Inspect", "Edit", "-", "Delete"], &menuIndex))
+            print("MENU ACTION INDEX:",menuIndex)
+        end
+        ImCombo("Combo",&this.storage.selected, this.storage.list);
+
+    end
+    ImEnd();
+
+    flux::Text 10 60 "Empty Template" 2.0 YELLOW true DARKGRAY
+    flux::DrawFPS 10.0 30.0 1.5
+end
+-- -----------------------------------------------------------------------------
+function Flux::ShutDown(this)
+end
+-- -----------------------------------------------------------------------------
+function Flux::OnKey(this, keycode, isDown, mod)
+    if isDown
+        if keycode == SDLK_ESCAPE
+            flux::Close
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+function Flux::OnMouse(this, x, y, button, isDown)
+end
+

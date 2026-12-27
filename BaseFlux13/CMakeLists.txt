@@ -17,10 +17,14 @@ set(PROJECT_SRC
     # ../tools/sdl3Gen/output/SDL_surfaceFunctions.cpp
     # ../tools/sdl3Gen/output/SDL_videoFunctions.cpp
     # ../tools/sdl3Gen/output/
+
+    ../addons/ImGui/bindings_imgui.h
+    ../addons/ImGui/bindings_imgui.cpp
 )
 
 set(PROJECT_INCLUDES
     ${CMAKE_CURRENT_LIST_DIR}/src/
+    ${CMAKE_CURRENT_LIST_DIR}/../
 )
 
 set (ASSET_PATH ${CMAKE_CURRENT_LIST_DIR}/assets@assets)

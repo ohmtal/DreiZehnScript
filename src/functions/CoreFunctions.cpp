@@ -180,7 +180,7 @@ namespace DreiZehn {
         RegisterFunction("core::printgc", [](ValueSpan args, Value& ret) -> bool {
             int displaymode = args.size() > 0 ? args[0].getInt() : 0;
             GarbageCollection::print(displaymode);
-            NativeStructRegistry::printAllStats();
+            if (displaymode == 0) NativeStructRegistry::printAllStats();
             return true;
         }, "Print the current GarbageCollection objects, call it with param 1 to show only the not assigned or 2 to show abnorm assignements");
         // ---------------------------------------------------------------------

@@ -367,6 +367,7 @@ namespace DreiZehn {
     //      --- parseIdentifier ---
     // ----------------------------------------------------------------------------
     std::unique_ptr<Expression> Parser::parseIdentifier() {
+        bool isStatic  = peekPrev().mType == TokenType::At;
         std::unique_ptr<Expression> currentExpression = nullptr;
         Token nameToken = advance();
         uint32_t nameTokenSymbolId = SymbolTable::insert( nameToken.mValue);
@@ -398,6 +399,16 @@ namespace DreiZehn {
                     PrintParseError("Missing closing bracket in function call");
                     return nullptr;
                 }
+
+                if (isStatic) {
+
+                    Value value = std::make_unique<CallExpression>(nameTokenSymbolId, std::move(args))->evaluate(*mEnvPtr);
+                    // inline constname generator!
+                    static U32 funcLiteralCounter = 0;
+                    FunctionMap::RegisterConstants("_func_literal__" + std::to_string(funcLiteralCounter++), value);
+                    return  std::make_unique<ValueExpression>(value);
+                }
+
                 return std::make_unique<CallExpression>(nameTokenSymbolId, std::move(args));
             } else {
                 bool isGlobal = peekOffset(-2).mType == TokenType::Global;

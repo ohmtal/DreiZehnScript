@@ -26,8 +26,7 @@ function Flux::Update(this, dt)
 end
 // -----------------------------------------------------------------------------
 function Flux::Render(this, ft)
-    foo = SDL_Rect();
-    flux::Text 10 60 "Empty Template" 2.0 YELLOW true DARKGRAY
+    flux::Text 10 60 "Empty Template" 6.0 @SDL_Color(175,175,78,255) true @SDL_Color(170,0,0,255)
     flux::DrawFPS 10.0 30.0 1.5
 end
 // -----------------------------------------------------------------------------

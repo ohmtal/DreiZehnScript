@@ -75,7 +75,7 @@ function Flux::Init(this)
     end
 
 //     if (!this.logoTex)
-        this.renderer = flux::getRenderer()
+//         this.r = flux::getRenderer()
         surface = SDL_LoadSurface("assets/texture/logo.png");
         if (surface)
             this.logoTex = SDL_CreateTextureFromSurface(this.renderer , surface);

@@ -170,7 +170,8 @@ struct TestObject: public ValueObject {
   TestObject(): ValueObject(TypeTestObject) {
     mObj = new BaseValueObject; mObj->setAssigned(true);
     mVec = new VectorValueObject;mVec->setAssigned(true);
-    mFooPointP = new FooPoint;
+    mFooPointP.ptr->x = 0.11f;
+    mFooPointP.ptr->y = 0.12f;
   }
 
   ~TestObject() {
@@ -184,9 +185,8 @@ struct TestObject: public ValueObject {
   // A readonly field with getter
   int myInt = 47;
 //
-  // can not bind a NativeStruct since it's handled in the Storage and this have no ID here:
   FooPoint mFooPoint = {0.f,0.f};
-  FooPoint* mFooPointP ;
+  NonOwning<FooPoint*> mFooPointP = new FooPoint(0.f,0.f) ;
   TestSprite mTestSprite = {};
 
   VectorValueObject* mVec;
@@ -226,7 +226,9 @@ struct TestObject: public ValueObject {
     RegisterAutoField(TypeTestObject, "vec", &TestObject::mVec);
     RegisterAutoField(TypeTestObject, "o", PATH(TestObject,mObj));
     // BAD! RegisterAutoField(TypeTestObject, "point", FIELD_PATH(TestObject,mFooPoint));
-    // Same here toValue copy it to Storage ! >>> RegisterAutoField(TypeTestObject, "pointp", PATH(TestObject,mFooPointP));
+    // Same here toValue copy it to Storage ! >>>
+    RegisterAutoField(TypeTestObject, "pointp", PATH(TestObject,mFooPointP));
+
     RegisterAutoField(TypeTestObject, "x", PATH(TestObject,mFooPoint,x));
     // &TestObject::mTestSprite::mFooPoint:x
     // // RegisterAutoField(TypeTestObject, "sx", &TestObject::mTestSprite,&TestSprite::mFooPoint,&FooPoint::x, false, "a point");
@@ -264,6 +266,9 @@ void RegisterTest() {
       .addField("y", &::FooPoint::y);
 
 
+  REGISTER_HANDLE_NAMED(FooPoint*,"FooPointPtr")
+      .addField("x", &::FooPoint::x)
+      .addField("y", &::FooPoint::y);
 
   TestObject::RegisterSymbols();
   // RegisterAutoFunction("Test::new",&Test_new,{},"create and return a TestObject");

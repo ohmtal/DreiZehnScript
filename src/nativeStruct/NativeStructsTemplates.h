@@ -202,6 +202,12 @@ struct ValueConverter<NonOwning<T>> {
     }
 };
 
+// Example : Value val = makeNonOwningValue(app.getRenderer());
+
+template <typename T>
+Value makeNonOwningValue(T ptr) {
+    return ValueConverter<NonOwning<T>>::toValue(NonOwning<T>(ptr));
+}
 
 // -----------------------------------------------------------------------------
 // -----------------------------------------------------------------------------
@@ -432,7 +438,64 @@ public:
         return *this;
     }
 
-    // Für Opaque Pointer like SDL_Texture* using getter
+
+    template<typename MemberT>
+    HandleRegistrar& addField(const char* fieldName, MemberT PointeeT::* member) {
+        using CleanMember = std::remove_cvref_t<MemberT>;
+        uint16_t typeId = DreiZehn::NativeStructTraits<PtrT>::getTypeID();
+
+        const PointeeT* dummy = nullptr;
+        uint32_t byteOffset = static_cast<uint32_t>(
+            reinterpret_cast<uintptr_t>(&(dummy->*member))
+        );
+
+        StructFieldCallbacks cb;
+        cb.offset = byteOffset;
+
+        // LOAD FIELD
+        cb.get = [](const Value& self, uint32_t offset, Value& outRet) -> bool {
+            const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<PtrT>::getTypeID();
+            if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
+
+            void* storageSlot = resolveNativeStructPtr(self);
+            if (!storageSlot) [[unlikely]] return false;
+
+            PtrT handle = static_cast<PtrT>(storageSlot);
+            if (!handle) [[unlikely]] return false;
+
+            const auto* fieldPtr = reinterpret_cast<const CleanMember*>(
+                reinterpret_cast<const uint8_t*>(handle) + offset
+            );
+            outRet = ValueConverter<CleanMember>::toValue(*fieldPtr);
+            return true;
+        };
+
+        // SAVE FIELD
+        cb.set = [](const Value& self, uint32_t offset, const Value& newVal) -> bool {
+            const uint16_t expectedTypeId = DreiZehn::NativeStructTraits<PtrT>::getTypeID();
+            if (!self.isNativeStruct(expectedTypeId)) [[unlikely]] return false;
+            if (!ValueConverter<CleanMember>::check(newVal)) [[unlikely]] return false;
+
+            void* storageSlot = resolveNativeStructPtr(self);
+            if (!storageSlot) [[unlikely]] return false;
+
+            PtrT handle = static_cast<PtrT>(storageSlot);
+            if (!handle) [[unlikely]] return false;
+
+            auto* fieldPtr = reinterpret_cast< CleanMember*>(
+                reinterpret_cast< uint8_t*>(handle) + offset
+            );
+
+            *fieldPtr = ValueConverter<CleanMember>::fromValue(newVal);
+            return true;
+
+        };
+
+        NativeStructRegistry::registerField(typeId, SymbolTable::insert(fieldName), fieldName, cb);
+        return *this;
+    }
+
+    // Opaque Pointer like SDL_Texture* using getter
     template<typename Func>
     HandleRegistrar& addProperty(const char* fieldName, Func&& getter) {
         using RetT = std::remove_cvref_t<std::invoke_result_t<Func, PtrT>>;

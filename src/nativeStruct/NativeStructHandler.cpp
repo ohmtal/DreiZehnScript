@@ -8,6 +8,8 @@
 
 namespace DreiZehn {
 
+
+
     Value NativeStructField_getSlowPath(uint16_t typeId, const Value& struct_value, U32 symId, NativeStructField_Cache& cache)
     {
         uint16_t flatIdx = NativeStructRegistry::findFieldFlatIndex(typeId, symId);

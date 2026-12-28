@@ -2630,7 +2630,7 @@ namespace DreiZehn {
         if (varValuePtr) {
             return *varValuePtr;
         }
-        return Value();
+        return NaNValue;
     }
     // -------------------------
     Value* PointerExpression::evaluatePtr(Environment& env) {

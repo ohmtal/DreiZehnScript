@@ -355,10 +355,12 @@ int main(int argc, char* argv[]) {
     // Core::Eval("Flux::Load", env);
 
     FunctionMap::FireScriptEvent(env,evSetup,{FluxObjectValue});
-    SetupDone = true;
     // -------------------------------------------------------------------------
 
     if ( !app.InitSDL() ) return 1;
+
+    SetupDone = true;
+    FluxObject->addDynamicField("renderer",makeNonOwningValue(app.getRenderer()));
 
     // postInitBindings_SDL();
     app.initImGui();

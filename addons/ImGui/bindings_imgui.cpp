@@ -557,16 +557,19 @@ DEFINE_FUNCTION(ImInputText, bool, (const char* text, Value pString,  S32 flags)
 }
 
 // IMGUI_API bool          ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flags = 0);
-DEFINE_FUNCTION(ImColorEdit, bool, (const char* label, ImVec4& pVec, int flags), (0),
-                     "Color Edit with ImVec4")
+DEFINE_FUNCTION(ImColorEdit, bool, (const char* label, ImVec4* pVec, int flags, bool using_rgba_u8), (0, true),
+                     "Color Edit with ImVec4.Default is rgba U8")
 {
     float col[4];
-    col[0] = pVec.x;
-    col[1] = pVec.y;
-    col[2] = pVec.z;
-    col[3] = pVec.w;
+    col[0] = pVec->x * (using_rgba_u8 ? (1.0f / 255.f) : 1.f);
+    col[1] = pVec->y * (using_rgba_u8 ? (1.0f / 255.f) : 1.f);
+    col[2] = pVec->z * (using_rgba_u8 ? (1.0f / 255.f) : 1.f);
+    col[3] = pVec->w * (using_rgba_u8 ? (1.0f / 255.f) : 1.f);
     if (ImGui::ColorEdit4(label,col,flags)) {
-        pVec = {col[0],col[1],col[2],col[3]};
+        pVec->x  = col[0] * (using_rgba_u8 ? 255.f : 1.f);
+        pVec->y  = col[1] * (using_rgba_u8 ? 255.f : 1.f);
+        pVec->z  = col[2] * (using_rgba_u8 ? 255.f : 1.f);
+        pVec->w  = col[3] * (using_rgba_u8 ? 255.f : 1.f);
         return true;
     }
     return false;

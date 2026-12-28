@@ -10,14 +10,17 @@ set(PROJECT_SRC
 
     # ../tools/sdl3Gen/output/
     # ../tools/sdl3Gen/output/SDL_hapticFunctions.cpp
-    ../tools/sdl3Gen/output/SDL_rectFunctions.cpp
+    # ../tools/sdl3Gen/output/SDL_rectFunctions.cpp
     # ../tools/sdl3Gen/output/SDL_keyboardFunctions.cpp
-    ../tools/sdl3Gen/output/SDL_keycodeFunctions.cpp
+    # ../tools/sdl3Gen/output/SDL_keycodeFunctions.cpp
     # ../tools/sdl3Gen/output/SDL_pixelsFunctions.cpp
     # ../tools/sdl3Gen/output/SDL_surfaceFunctions.cpp
     # ../tools/sdl3Gen/output/SDL_videoFunctions.cpp
     # ../tools/sdl3Gen/output/
 
+    ../addons/SDL3/SDL3Functions.h
+    ../addons/SDL3/SDL3Functions.cpp
+    ../addons/SDL3/SDL3Consts.cpp
     ../addons/ImGui/bindings_imgui.h
     ../addons/ImGui/bindings_imgui.cpp
 )

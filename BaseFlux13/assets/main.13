@@ -47,7 +47,7 @@ define COUNT   500
 define EMPTY_ARR [0,0,0,0]
 
 function Flux::Init(this)
-    print " *** Init"
+    print(" *** Init", core::time())
 //     flux::size WIDTH HEIGTH WIDTH HEIGTH
 
     template =  {"point" => 0, "color" => 0, "fill" => 0, "vec" => 0}
@@ -74,6 +74,22 @@ function Flux::Init(this)
         item["fill"]  =   math::random(0,1)
     end
 
+//     if (!this.logoTex)
+        this.renderer = flux::getRenderer()
+        surface = SDL_LoadSurface("assets/texture/logo.png");
+        if (surface)
+            this.logoTex = SDL_CreateTextureFromSurface(this.renderer , surface);
+            if (this.logoTex)
+                this.logoSrcRect = SDL_FRect(0,0,this.logoTex.w,this.logoTex.h)
+                this.logoDstRect = SDL_FRect(100,100,128,128)
+            end
+
+            print "renderer=",this.renderer,"SURFACE =" surface, "LOGOTEX=" this.logoTex
+            SDL_DestroySurface(surface)
+        end
+//     end
+
+
 end
 -- -----------------------------------------------------------------------------
 function Flux::Update(this, dt)
@@ -91,6 +107,7 @@ function Flux::Update(this, dt)
 end
 -- -----------------------------------------------------------------------------
 function Flux::Render(this, ft)
+    if (this.logoTex) SDL_RenderTexture(this.renderer,this.logoTex,this.logoSrcRect,this.logoDstRect);;
     flux::BatchRect this.Rects
     flux::Text 10 60 "BaseFlux13 Demo" 2.0 YELLOW true DARKGRAY
     flux::DrawFPS 10.0 30.0 1.5

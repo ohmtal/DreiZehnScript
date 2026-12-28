@@ -61,7 +61,7 @@ std::string Value::toStringSlowPath() const {
         }
         case ID_RAW_PTR: {
             char buffer[32];
-            snprintf(buffer, sizeof(buffer), "[%p]", asPointer());
+            snprintf(buffer, sizeof(buffer), "[%p]", asRawPointer());
             return std::string(buffer);
         }
         case ID_SF_ID: {

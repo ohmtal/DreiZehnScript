@@ -244,6 +244,12 @@ public:
         return std::bit_cast<void*>(static_cast<uintptr_t>(ptrBits));
     }
 
+    inline void* asRawPointer() const {
+        assert(isRawPointer());
+        uint64_t ptrBits = mBits & 0x0000FFFFFFFFFFFFULL;
+        // return std::bit_cast<void*>(ptrBits);
+        return std::bit_cast<void*>(static_cast<uintptr_t>(ptrBits));
+    }
 
     // -------------------------------------------------------------------------
     inline ValueObject* asPointerObject() const {

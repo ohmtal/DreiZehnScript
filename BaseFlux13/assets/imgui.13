@@ -36,6 +36,9 @@ function Flux::Init(this)
 
     ImStorage.list = ["apple","cars","guitars", 47.11]
     ImStorage.selected = -1;
+
+    ImStorage.color = ImVec4(240,120,120,255);
+
     this.storage = ImStorage;
 
 //         TypeS32     myComboIndex = 0;
@@ -83,8 +86,13 @@ function Flux::Render(this, ft)
         end
         ImCombo("Combo",&this.storage.selected, this.storage.list);
 
+        if ImColorEdit("Color",this.storage.color)
+            print "new color set:",this.storage.color
+        end
     end
     ImEnd();
+
+
 
     flux::Text 10 60 "Empty Template" 2.0 YELLOW true DARKGRAY
     flux::DrawFPS 10.0 30.0 1.5

@@ -15,11 +15,11 @@
 #include "toolbox/fluxStr.h"
 #include "core/BaseObjects.h"
 #include "core/GarbageCollection.h"
+#include "core/engineApi.h"
 
 #include "addons/ImGui/bindings_imgui.h"
+#include "addons/SDL3/SDL3Functions.h"
 
-// experimenal
-#include "templates/Trampolin.h"
 
 // ----  BaseFlux
 #include <SDL3/SDL.h>
@@ -34,6 +34,7 @@
 
 
 BaseFlux::Main app;
+bool SetupDone = false;
 ImConsole gConsole;
 SDL_Point gMousePos = {0,0};
 DreiZehn::Value FluxObjectValue = DreiZehn::NaNValue;
@@ -240,7 +241,7 @@ bool RunScriptWrapper(Environment& env, std::string filename) {
     RegisterScriptEvents(env); //new register!
     // GarbageCollection::run(); // clean the old stuff
     if (!RunScriptFile(filename, env, Globals::ByteCodeMode)) return false; // run
-    FunctionMap::FireScriptEvent(env,evInit,{FluxObjectValue});
+    if (SetupDone) FunctionMap::FireScriptEvent(env,evInit,{FluxObjectValue});
 
 
     return true;
@@ -296,6 +297,10 @@ void onDraw(SDL_Renderer* renderer, Environment& env) {
 }
 
 
+DEFINE_NS_FUNCTION(flux,getRenderer,NonOwning<SDL_Renderer*>,(),(),"Get the Main Renderer") {
+    return app.getRenderer();
+}
+
 // ----------------------------------------------------------------------------
 //  MAIN
 // ----------------------------------------------------------------------------
@@ -306,6 +311,7 @@ int main(int argc, char* argv[]) {
     FunctionMap::ModuleRegistry::LoadAll(env);
     RegisterBaseFluxFunctions(env);
 
+    RegisterSDL3(env);
     InitBindings_ImGui();
     RegisterAutoFunction("std::strlen",&std::strlen,{}, "using std::strlen");
 
@@ -320,6 +326,9 @@ int main(int argc, char* argv[]) {
     FluxObjectValue = Value(FluxObject);
     size_t tmpid = env.reserveAndSaveGlobal(SymbolTable::insert("Flux"), FluxObjectValue);
     FluxObject->mClassName ="Flux";
+
+    // DreiZehn::NativeStructTraits<SDL_Renderer*>::getTypeID();
+
 
     Tools::printf("Console ready. Mode: %s\n", Globals::ByteCodeMode ? "ByteCode" : "Interpreter");
 
@@ -346,6 +355,7 @@ int main(int argc, char* argv[]) {
     // Core::Eval("Flux::Load", env);
 
     FunctionMap::FireScriptEvent(env,evSetup,{FluxObjectValue});
+    SetupDone = true;
     // -------------------------------------------------------------------------
 
     if ( !app.InitSDL() ) return 1;

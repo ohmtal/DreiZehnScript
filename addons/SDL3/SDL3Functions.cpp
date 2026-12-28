@@ -194,6 +194,15 @@ namespace DreiZehn {
         RegisterAutoFunction("SDL_RenderLine",&SDL_RenderLine);
 
 
+        RegisterAutoFunction("SDL_LoadSurface", &::SDL_LoadSurface);
+        RegisterAutoFunction("SDL_DestroySurface", [](const Value& surfaceVal)->bool {
+            if (!surfaceVal.isNativeStruct(DreiZehn::NativeStructTraits<SDL_Surface*>::getTypeID())) {
+                return false;
+            }
+            uint32_t id = static_cast<uint32_t>(surfaceVal.getNativeStruct());
+            return DreiZehn::NativeStructTraits<SDL_Surface*>::getStorage().destroy(id);
+        });
+        RegisterAutoFunction("SDL_CreateTextureFromSurface", &::SDL_CreateTextureFromSurface);
         RegisterAutoFunction("SDL_LoadBMP", &::SDL_LoadBMP);
         RegisterAutoFunction("SDL_LoadPNG", &::SDL_LoadPNG);
 

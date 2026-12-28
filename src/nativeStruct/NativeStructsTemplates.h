@@ -167,6 +167,44 @@ struct ValueConverter<T> {
 
 };
 
+
+
+
+// -----------------------------------------------------------------------------
+//  Non Owning
+// -----------------------------------------------------------------------------
+template <typename T>
+struct NonOwning {
+    T ptr;
+    NonOwning(T p) : ptr(p) {}
+};
+
+template<typename T>
+requires HasNativeStructTraits<T>
+struct ValueConverter<NonOwning<T>> {
+    using BaseConverter = ValueConverter<T>;
+    using StorageT = typename BaseConverter::StorageT;
+
+    static bool check(const Value& v) {
+        return BaseConverter::check(v);
+    }
+
+    static Value toValue(NonOwning<T> wrapper) {
+        if constexpr (BaseConverter::isDirectHandle) {
+            if (!wrapper.ptr) return NaNValue;
+        }
+        uint32_t id = NativeStructTraits<StorageT>::getStorage().add(wrapper.ptr, false);
+        return Value(NativeStructTraits<StorageT>::getTypeID(), id);
+    }
+
+    static NonOwning<T> fromValue(const Value& v) {
+        return NonOwning<T>(BaseConverter::fromValue(v));
+    }
+};
+
+
+// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 namespace detail {
     struct StructRegistrarInternalTag {};
 }

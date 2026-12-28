@@ -27,7 +27,7 @@ void GarbageCollection::addToGarbageCollection(ValueObject* obj) {
 
     // garbage collection border check before new object !!
     mInsertCounter++;
-    if (mLocked <= 0 && (mInsertCounter > garbage_chech_border)) {
+    if (mLocked <= 0 && (mInsertCounter > garbage_check_border)) {
         mInsertCounter = 0;
         doGarbageCollection(false);
     }
@@ -36,10 +36,7 @@ void GarbageCollection::addToGarbageCollection(ValueObject* obj) {
     if (gcVector.size() >= gcVector.capacity()) {
         size_t newCapacity = gcVector.capacity() * 2;
         gcVector.reserve(newCapacity);
-        garbage_chech_border = size_t( newCapacity / 2);
-        // this should be high enough!
-        // if (garbage_chech_border > 262144)
-        //     garbage_chech_border = 262144;
+        garbage_check_border = size_t( newCapacity / 2);
     }
 
     gcVector.push_back(obj);
@@ -93,7 +90,7 @@ void GarbageCollection::listGarbageObjects(int mode) {
 }
 // ------------------------------------------------------------------------
 void GarbageCollection::forceGCWhenBorder() {
-    if (mInsertCounter > garbage_chech_border) {
+    if (mInsertCounter > garbage_check_border) {
         mInsertCounter = 0;
         doGarbageCollection(false);
     }

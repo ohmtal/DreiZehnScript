@@ -1,0 +1,23 @@
+define BLACK      SDL_Color 0 0 0 255          # Black
+define LIGHTGRAY  SDL_Color 200 200 200 255    # Light Gray
+define GRAY       SDL_Color 130 130 130 255    # Gray
+define DARKGRAY   SDL_Color 80 80 80 255       # Dark Gray
+define YELLOW     SDL_Color 253 249 0 255      # Yellow
+define GOLD       SDL_Color 255 203 0 255      # Gold
+define ORANGE     SDL_Color 255 161 0 255      # Orange
+define PINK       SDL_Color 255 109 194 255    # Pink
+define RED        SDL_Color 230 41 55 255      # Red
+define MAROON     SDL_Color 190 33 55 255      # Maroon
+define GREEN      SDL_Color 0 228 48 255       # Green
+define LIME       SDL_Color 0 158 47 255       # Lime
+define DARKGREEN  SDL_Color 0 117 44 255       # Dark Green
+define SKYBLUE    SDL_Color 102 191 255 255    # Sky Blue
+define BLUE       SDL_Color 0 121 241 255      # Blue
+define DARKBLUE   SDL_Color 0 82 172 255       # Dark Blue
+define PURPLE     SDL_Color 200 122 255 255    # Purple
+define VIOLET     SDL_Color 135 60 190 255     # Violet
+define DARKPURPLE SDL_Color 112 31 126 255     # Dark Purple
+define BEIGE      SDL_Color 211 176 131 255    # Beige
+define BROWN      SDL_Color 127 106 79 255     # Brown
+define DARKBROWN  SDL_Color 76 63 47 255       # Dark Brown
+

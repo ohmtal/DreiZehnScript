@@ -112,6 +112,12 @@ namespace DreiZehn {
         .addField("h", &::SDL_FRect::h)
         ;
 
+        REGISTER_STRUCT_NAMED_CTOR(::SDL_Color,"SDL_Color")
+        .addField("r", &::SDL_Color::r)
+        .addField("g", &::SDL_Color::g)
+        .addField("b", &::SDL_Color::b)
+        .addField("a", &::SDL_Color::a)
+        ;
 
         // ------ FUNCTIONS --------------------------------------------------------
         RegisterAutoFunction("SDL_RectToFRect", [](const SDL_Rect * arg0, SDL_FRect * arg1) { return ::SDL_RectToFRect(arg0, arg1); }, std::make_tuple(static_cast<const SDL_Rect *>(nullptr), static_cast<SDL_FRect *>(nullptr)));

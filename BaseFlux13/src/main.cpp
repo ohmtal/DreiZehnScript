@@ -216,11 +216,12 @@ int argParser(int argc, char* argv[]) {
 // }
 
 // ----------------------------------------------------------------------------
-FunctionMap::ScriptEvent evSetup, evInit, evRender, evUpdate, evShutDown, evOnKey, evOnMouse;
+FunctionMap::ScriptEvent evSetup, evInit,evLeave, evRender, evUpdate, evShutDown, evOnKey, evOnMouse;
 
 void RegisterScriptEvents(Environment& env) {
     FunctionMap::RegisterScriptEvent(&env, evSetup,"Flux::Setup",{"this"},"When is start bevore sdl is initialited.");
     FunctionMap::RegisterScriptEvent(&env, evInit,"Flux::Init",{"this"},"When ready to load stuff");
+    FunctionMap::RegisterScriptEvent(&env, evLeave,"Flux::Leave",{"this"},"When script is unloaded");
     FunctionMap::RegisterScriptEvent(&env, evRender,"Flux::Render",{"this","ft"},"When it's rendered.");
     FunctionMap::RegisterScriptEvent(&env, evUpdate,"Flux::Update",{"this","dt"},"When it's updated.");
     FunctionMap::RegisterScriptEvent(&env, evShutDown,"Flux::ShutDown",{"this"},"When it's ShutDown.");
@@ -232,18 +233,12 @@ void RegisterScriptEvents(Environment& env) {
 // ----------------------------------------------------------------------------
 bool RunScriptWrapper(Environment& env, std::string filename) {
     if (filename.empty()) return false;
-    //NOTE: i had set all functions to Methods Flux:: and "this" as argument
-    //      but this cause a nullptr crash - so i rolled back.
-    //      i guess the resetChunk did remove something.
-    //      there was also warning "this.Rects" unknown - because this is a local
-    //      inside the function
+    if (SetupDone) FunctionMap::FireScriptEvent(env,evLeave,{FluxObjectValue});
     env.getVM().resetChunk(); // doesnt matter if it's bytecode mode reset anyway
     RegisterScriptEvents(env); //new register!
     // GarbageCollection::run(); // clean the old stuff
     if (!RunScriptFile(filename, env, Globals::ByteCodeMode)) return false; // run
     if (SetupDone) FunctionMap::FireScriptEvent(env,evInit,{FluxObjectValue});
-
-
     return true;
 }
 // ----------------------------------------------------------------------------

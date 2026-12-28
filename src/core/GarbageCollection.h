@@ -29,7 +29,7 @@ class GarbageCollection {
     int mLocked = 0;
     size_t mInsertCounter = 0;
 
-    size_t garbage_chech_border = size_t( DREIZEHN_INITIAL_GARBAGE_SIZE / 2);
+    size_t garbage_check_border = size_t( DREIZEHN_INITIAL_GARBAGE_SIZE / 2);
 
 public:
 

@@ -121,14 +121,14 @@ public:
     static ValueVector structToValueVector( const Value& self ) ;
 
     static const char* getTypeName(uint16_t typeId) {
-        typeId &= StructViewTable::TYPE_MASK; // <-- NEU
+        typeId &= StructViewTable::TYPE_MASK;
         auto& infos = getTypeInfos();
         if (typeId >= infos.size()) return "UnknownStruct";
         return infos[typeId].name;
     }
 
     static size_t findFieldIndex(uint16_t typeId, uint32_t symbolId) {
-        typeId &= StructViewTable::TYPE_MASK; // <-- NEU
+        typeId &= StructViewTable::TYPE_MASK;
         auto& infos = getTypeInfos();
         if (typeId >= infos.size()) return SIZE_MAX;
 
@@ -138,7 +138,7 @@ public:
     }
 
     static const StructFieldCallbacks* getFieldByIndex(uint16_t typeId, size_t index) {
-        typeId &= StructViewTable::TYPE_MASK; // <-- NEU
+        typeId &= StructViewTable::TYPE_MASK;
         auto& infos = getTypeInfos();
         if (typeId >= infos.size() || index >= infos[typeId].fields.size()) return nullptr;
 
@@ -147,7 +147,7 @@ public:
     }
 
     static uint16_t findFieldFlatIndex(uint16_t typeId, uint32_t symbolId) {
-        typeId &= StructViewTable::TYPE_MASK; // <-- NEU
+        typeId &= StructViewTable::TYPE_MASK;
         auto& infos = getTypeInfos();
         if (typeId >= infos.size()) return UINT16_MAX;
 
@@ -157,42 +157,6 @@ public:
 
         return info.fields[it->second].flatIndex;
     }
-
-    // static const char* getTypeName(uint16_t typeId) {
-    //     auto& infos = getTypeInfos();
-    //     if (typeId >= infos.size()) return "UnknownStruct";
-    //     return infos[typeId].name;
-    // }
-    //
-    // // return the field index for caching
-    // static size_t findFieldIndex(uint16_t typeId, uint32_t symbolId) {
-    //     auto& infos = getTypeInfos();
-    //     if (typeId >= infos.size()) return SIZE_MAX;
-    //
-    //     const auto& lookup = infos[typeId].fieldLookup;
-    //     auto it = lookup.find(symbolId);
-    //     return (it != lookup.end()) ? it->second : SIZE_MAX;
-    // }
-    //
-    // static const StructFieldCallbacks* getFieldByIndex(uint16_t typeId, size_t index) {
-    //     auto& infos = getTypeInfos();
-    //     if (typeId >= infos.size() || index >= infos[typeId].fields.size()) return nullptr;
-    //
-    //     uint16_t flatIdx = infos[typeId].fields[index].flatIndex;
-    //     return &getFlatCallbacks()[flatIdx];
-    // }
-    //
-    //
-    // static uint16_t findFieldFlatIndex(uint16_t typeId, uint32_t symbolId) {
-    //     auto& infos = getTypeInfos();
-    //     if (typeId >= infos.size()) return UINT16_MAX;
-    //
-    //     const auto& info = infos[typeId];
-    //     auto it = info.fieldLookup.find(symbolId);
-    //     if (it == info.fieldLookup.end()) return UINT16_MAX;
-    //
-    //     return info.fields[it->second].flatIndex;
-    // }
 
     static const StructFieldCallbacks* findField(uint16_t typeId, uint32_t symbolId) {
         size_t index = findFieldIndex(typeId, symbolId);
@@ -223,7 +187,7 @@ public:
 
     static void clearAll(bool isShutDown) {
         if (NativeStructRegistry_shutdown_clean_done) return;
-        StructViewTable::clear(); // <-- Views zuerst leeren
+        StructViewTable::clear();
         for (auto& storage : getStorages()) {
             if (storage) {
                 storage->clear();
@@ -233,7 +197,7 @@ public:
     }
 
     static void sweepAll(uint64_t curTime, uint64_t maxAgeMs) {
-        StructViewTable::sweep(curTime, maxAgeMs); // <-- Ungenutzte Views zuerst aufräumen (gibt Parents frei!)
+        StructViewTable::sweep(curTime, maxAgeMs);
         for (auto& storage : getStorages()) {
             if (storage) {
                 storage->sweep(curTime, maxAgeMs);
@@ -245,7 +209,7 @@ public:
     static Value clone(const Value& v);
 
     static INativeStructStorage* findStorage(uint16_t typeId) {
-        typeId &= StructViewTable::TYPE_MASK; // <-- View-Flag
+        typeId &= StructViewTable::TYPE_MASK;
         auto& map = getStorages();
         if (typeId >= map.size()) return nullptr;
         return map[typeId];
@@ -338,6 +302,5 @@ inline void StructViewTable::sweep(uint64_t curTime, uint64_t maxAgeMs) {
     }
 }
 
-// void* resolveNativeStructPtr(const Value& v);
 
 } // namespace DreiZehn

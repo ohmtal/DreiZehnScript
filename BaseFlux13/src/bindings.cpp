@@ -1,7 +1,6 @@
 #include <SDL3/SDL.h>
 
 #include <string>
-#include <format>
 #include <optional>
 #include <span>
 
@@ -12,14 +11,16 @@
 #include "ColorConstants.h"
 #include "core/VectorFunctions.h"
 
+
+
 // DreiZehn
 #include "Globals.h"
 #include "core/FunctionMap.h"
 #include "core/BaseObjects.h"
 #include "Environment.h"
 #include "core/engineApi.h"
-#include <SDL3/SDL_audio.h>
 
+#include "addons/SDL3/SDL3Functions.h"
 
 
 extern BaseFlux::Main app;
@@ -516,36 +517,44 @@ void RegisterBaseFluxFunctions(Environment& env) {
 //                         float scale = 1.f, const SDL_Color& color = {100,100,100,255},
 //                         bool doShadow = false, const SDL_Color& shadowColor = { 60,60,60,255});
 //
-    FunctionMap::RegisterFunction("flux::Text", [&env](std::span<Value> args, Value& ret) -> bool {
-        if (args.size() < 3 || !args[2].isString()) {
-            env.PrintRuntimeError("flux::Text: Missing Parameter");
-            return false;
-        }
-        float x = args[0].getFloat();
-        float y = args[1].getFloat();
-        const char* text = args[2].getStringChars();
+    RegisterAutoFunction("flux::Text",[](float x, float y, const char* text,
+                                         float scale, const SDL_Color& color,bool  doShadow,
+                                         const SDL_Color& shadowColor)
+    {
+            BaseFlux::DrawDebugText(app.getRenderer(),x,y,text,scale,color,doShadow,shadowColor);
+    },std::make_tuple(1.f,SDL_Color(200,200,200,255),false,SDL_Color(60,60,60,255)),"Render a Text" );
 
-        float scale = 1.f;
-        SDL_Color color = {200,200,200,255};
-        bool doShadow = false;
-        SDL_Color shadowcolor = {60,60,60,255};
 
-        if (args.size() > 3)
-            scale = args[3].getFloat();
-
-        if (args.size() > 4)
-            MapVectorColor(args[4], color);
-
-        if (args.size() > 5)
-            doShadow = args[5].getBool();
-
-        if (args.size() > 6)
-            MapVectorColor(args[6], shadowcolor);
-
-        BaseFlux::DrawDebugText(app.getRenderer(),x,y,text, scale, color, doShadow, shadowcolor);
-
-        return true;
-    }, "Draw a Text on the Screen. x,y,text optional: scale,color,doShadow,shadowColor");
+    // FunctionMap::RegisterFunction("flux::Text", [&env](std::span<Value> args, Value& ret) -> bool {
+    //     if (args.size() < 3 || !args[2].isString()) {
+    //         env.PrintRuntimeError("flux::Text: Missing Parameter");
+    //         return false;
+    //     }
+    //     float x = args[0].getFloat();
+    //     float y = args[1].getFloat();
+    //     const char* text = args[2].getStringChars();
+    //
+    //     float scale = 1.f;
+    //     SDL_Color color = {200,200,200,255};
+    //     bool doShadow = false;
+    //     SDL_Color shadowcolor = {60,60,60,255};
+    //
+    //     if (args.size() > 3)
+    //         scale = args[3].getFloat();
+    //
+    //     if (args.size() > 4)
+    //         MapVectorColor(args[4], color);
+    //
+    //     if (args.size() > 5)
+    //         doShadow = args[5].getBool();
+    //
+    //     if (args.size() > 6)
+    //         MapVectorColor(args[6], shadowcolor);
+    //
+    //     BaseFlux::DrawDebugText(app.getRenderer(),x,y,text, scale, color, doShadow, shadowcolor);
+    //
+    //     return true;
+    // }, "Draw a Text on the Screen. x,y,text optional: scale,color,doShadow,shadowColor");
 
 
     // ---------------------------------
@@ -603,33 +612,8 @@ void RegisterBaseFluxFunctions(Environment& env) {
         return true;
     }, "Draw Batch Rect array: point:Vector 4, color:Vector 4, fill:bool ");
     // ---------------------------------
-    FunctionMap::RegisterFunction("flux::DrawFPS", [](std::span<Value> args, Value& ret) -> bool {
-        if (args.size() < 2) return false;
-
-        float x = args[0].getFloat();
-        float y = args[1].getFloat();
-
-        float fontSize  = 1.0;
-        if (args.size() > 2) fontSize = args[2].getFloat();
-
-
-        SDL_Color color = GREEN;
-        U32 fps =  BaseFlux::getFPS();
-
-        static std::string fps_text = []{
-            std::string s;
-            s.reserve(32);
-            return s;
-        }();
-        fps_text.clear();
-        std::format_to(std::back_inserter(fps_text), "{} fps", fps);
-
-
-        if (fps < 15) color = RED;
-        else if (fps < 30) color = ORANGE;
-
-         BaseFlux::DrawDebugText(app.getRenderer(),x,y,fps_text.c_str(), fontSize, color, true/*, shadowColor*/);
-        return true;
-    }, "Draw FPS as position x y ");
+    RegisterAutoFunction("flux::DrawFPS",[](float x,float y, float scale){
+        BaseFlux::DrawFPS(app.getRenderer(),x,y,scale);
+    },std::make_tuple(1.f),"Render FPS at position");
 
 } // RegisterBaseFluxFunctions

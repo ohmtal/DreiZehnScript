@@ -11,6 +11,11 @@
 #include <type_traits>
 #include "toolbox/Tools.h"
 #include "core/Types.h"
+#include <core/GarbageCollection.h>
+
+#ifndef DREIZEHN_GARBAGE_AGE_MSSEC_BORDER
+#define DREIZEHN_GARBAGE_AGE_MSSEC_BORDER 50
+#endif
 
 namespace DreiZehn {
 
@@ -41,6 +46,8 @@ namespace DreiZehn {
 
         std::vector<Entry> mVec;
         std::vector<uint32_t> mFreeIndices;
+
+        U32 mInsertCounter = 0;
 
         struct EmptyCache {};
         using CacheMap = std::conditional_t<std::is_pointer_v<T>, std::unordered_map<T, uint32_t>, EmptyCache>;
@@ -95,7 +102,14 @@ namespace DreiZehn {
             slot.refCount = 0;
             slot.creationTime = Tools::time_since_start_milliseconds();
             slot.isActive = true;
-            slot.isOwned = owned; // NEU
+            slot.isOwned = owned;
+
+            mInsertCounter++;
+            if (!GarbageCollection::isLocked() &&  mInsertCounter > 250) {
+                mInsertCounter = 0;
+                sweep(slot.creationTime, DREIZEHN_GARBAGE_AGE_MSSEC_BORDER);
+            }
+
 
             uint32_t fullId = packId(index, slot.generation);
 
@@ -108,28 +122,6 @@ namespace DreiZehn {
             return fullId;
         }
 
-        // uint32_t add(const T& item) {
-        //     if (mVec.empty()) {
-        //         mVec.emplace_back();
-        //     }
-        //
-        //     uint32_t index = 0;
-        //     if (!mFreeIndices.empty()) {
-        //         index = mFreeIndices.back();
-        //         mFreeIndices.pop_back();
-        //     } else {
-        //         index = static_cast<uint32_t>(mVec.size());
-        //         mVec.emplace_back();
-        //     }
-        //
-        //     auto& slot = mVec[index];
-        //     slot.data = item;
-        //     slot.refCount = 0;
-        //     slot.creationTime = Tools::time_since_start_milliseconds();
-        //     slot.isActive = true;
-        //
-        //     return packId(index, slot.generation);
-        // }
 
         auto get(uint32_t id) {
             uint32_t index = getIndex(id);

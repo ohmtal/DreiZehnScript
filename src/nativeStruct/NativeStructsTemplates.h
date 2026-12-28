@@ -110,33 +110,6 @@ struct ValueConverter<T> {
             }
         }
     }
-
-    // static T fromValue(const Value& v) {
-    //     uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
-    //     auto stored = NativeStructTraits<StorageT>::getStorage().get(id);
-    //
-    //     if constexpr (isDirectHandle) {
-    //         return stored;
-    //     } else if constexpr (std::is_pointer_v<T>) {
-    //         return stored;
-    //     } else {
-    //         return stored ? *stored : StorageT{};
-    //     }
-    // }
-
-    // static T fromValue(const Value& v) {
-    //     uint32_t id = static_cast<uint32_t>(v.getNativeStruct());
-    //     StorageT* storedPtr = NativeStructTraits<StorageT>::getStorage().get(id);
-    //
-    //     if constexpr (isDirectHandle) {
-    //         return storedPtr ? *storedPtr : nullptr;
-    //     } else if constexpr (std::is_pointer_v<T>) {
-    //         return storedPtr;
-    //     } else {
-    //         return storedPtr ? *storedPtr : StorageT{};
-    //     }
-    // }
-
     // -------------------------------------------------------------------------
     static std::string getTypeName() {
         if constexpr (requires { NativeStructTraits<StorageT>::getTypeName(); }) {
@@ -171,7 +144,7 @@ struct ValueConverter<T> {
 
 
 // -----------------------------------------------------------------------------
-//  Non Owning
+//  Non Owning - defining a handle pointer in C (like baseFlux renderer)
 // -----------------------------------------------------------------------------
 template <typename T>
 struct NonOwning {
@@ -574,19 +547,6 @@ struct ValueConverter<std::vector<T>> {
 
         return ValueConverter<VectorValueObject*>::toValue(arrayObj);
     }
-
-    // // static Value toValue(const std::vector<T>& vec) {
-    // //     auto* arrayObj = new VectorValueObject();
-    // //
-    // //     auto& elements = arrayObj->getElements();
-    // //     elements.reserve(vec.size());
-    // //     for (const auto& item : vec) {
-    // //         item.Assign();
-    // //         elements.push_back(ValueConverter<T>::toValue(item));
-    // //     }
-    // //
-    // //     return ValueConverter<VectorValueObject*>::toValue(arrayObj);
-    // // }
 };
 
 

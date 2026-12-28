@@ -21,6 +21,7 @@ namespace DreiZehn {
     IMPLEMENT_STRUCT(::SDL_FPoint)
     IMPLEMENT_STRUCT(::SDL_Rect)
     IMPLEMENT_STRUCT(::SDL_FRect)
+    IMPLEMENT_STRUCT(::SDL_Color)
 
     const int Type_SDL_Event_Object =  RegisterUserObjectType("SDL_Event_Object");
     struct SDL_Event_Object : ValueObject {

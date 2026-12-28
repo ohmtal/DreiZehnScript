@@ -1,46 +1,18 @@
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 -- BaseFlux13 Main
 -- Testing Array with String index
 --   if you want performace dont use string/arrays for loops
--- -----------------------------------------------------------------------------
-define SDLK_ESCAPE 0x0000001b
-define SDLK_PAGEDOWN               0x4000004e
-define SDLK_RIGHT                  0x4000004f
-define SDLK_LEFT                   0x40000050
-define SDLK_DOWN                   0x40000051
-define SDLK_UP                     0x40000052
+// -----------------------------------------------------------------------------
+include "assets/include/colors.13"
 
-define BLACK      Vector::new 0 0 0 255          # Black
-define LIGHTGRAY  Vector::new 200 200 200 255    # Light Gray
-define GRAY       Vector::new 130 130 130 255    # Gray
-define DARKGRAY   Vector::new 80 80 80 255       # Dark Gray
-define YELLOW     Vector::new 253 249 0 255      # Yellow
-define GOLD       Vector::new 255 203 0 255      # Gold
-define ORANGE     Vector::new 255 161 0 255      # Orange
-define PINK       Vector::new 255 109 194 255    # Pink
-define RED        Vector::new 230 41 55 255      # Red
-define MAROON     Vector::new 190 33 55 255      # Maroon
-define GREEN      Vector::new 0 228 48 255       # Green
-define LIME       Vector::new 0 158 47 255       # Lime
-define DARKGREEN  Vector::new 0 117 44 255       # Dark Green
-define SKYBLUE    Vector::new 102 191 255 255    # Sky Blue
-define BLUE       Vector::new 0 121 241 255      # Blue
-define DARKBLUE   Vector::new 0 82 172 255       # Dark Blue
-define PURPLE     Vector::new 200 122 255 255    # Purple
-define VIOLET     Vector::new 135 60 190 255     # Violet
-define DARKPURPLE Vector::new 112 31 126 255     # Dark Purple
-define BEIGE      Vector::new 211 176 131 255    # Beige
-define BROWN      Vector::new 127 106 79 255     # Brown
-define DARKBROWN  Vector::new 76 63 47 255       # Dark Brown
-
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 -- To set parameters before it open the window
 function flux::Setup
     print " *** Load"
 
 --     flux::maxfps 0
 end
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 define WIDTH   800.0
 define HEIGTH  600.0
 define COUNT   500
@@ -91,7 +63,13 @@ function Flux::Init(this)
 
 
 end
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+function Flux::Leave(this)
+    print "<<<< leave"
+    this.Rects = 0;
+    core::gc
+end
+// -----------------------------------------------------------------------------
 function Flux::Update(this, dt)
     forEach item this.Rects
         // flux::DrawRect item["point"] item["color"] item["fill"]
@@ -105,17 +83,17 @@ function Flux::Update(this, dt)
     end
 
 end
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 function Flux::Render(this, ft)
     if (this.logoTex) SDL_RenderTexture(this.renderer,this.logoTex,this.logoSrcRect,this.logoDstRect);;
     flux::BatchRect this.Rects
     flux::Text 10 60 "BaseFlux13 Demo" 2.0 YELLOW true DARKGRAY
     flux::DrawFPS 10.0 30.0 1.5
 end
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 function Flux::ShutDown(this)
 end
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 function Flux::OnKey(this, keycode, isDown, mod)
     if isDown
         if keycode == SDLK_ESCAPE
@@ -123,10 +101,10 @@ function Flux::OnKey(this, keycode, isDown, mod)
         end
     end
 end
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 function Flux::OnMouse(this, x, y, button, isDown)
 end
--- -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 function Object::test(this)
     this.o = Object::new
     forEach item this.Rects

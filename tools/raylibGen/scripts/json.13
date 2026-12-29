@@ -1,0 +1,120 @@
+//raylib json loader
+import All
+
+include "../../common/JSONParser.13" true
+define FILENAME "json/raylib_api.json"
+define LEFT_BORDER "     "
+define DEBUG false
+global token
+-- -----------------------------------------------------------------------------
+global doReload = false
+function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
+function rl; doReload = true;;
+-- -----------------------------------------------------------------------------
+
+function createParser()
+    this = Vector::new()
+    this->setClassName("RLTokens")
+    raw = file::readText(FILENAME)
+    if (!raw)
+        error("Failed to load",FILENAME)
+        return NaN;
+    end
+    this.parser = Parser::new(raw, DEBUG)
+    if (!this.parser)
+        print "Parse failed"
+        return NaN
+    end
+
+    return this
+end
+
+-- -----------------------------------------------------------------------------
+// Fields: defines,structs,aliases,enums,callbacks,functions
+function RLTokens::defines(this, doPrint)
+    this.src_register.= LEFT_BORDER.."\n===== DEFINES =====\n"
+    forEach(token,this.parser[0].defines)
+        if (token.type == "MACRO") continue;;
+        if (token.type == "GUARD") continue;;
+        if (token.type == "UNKNOWN") continue;;
+        if (token.type == "STRING")
+            l = str::format('RegisterAutoConstant("rl::%s","%s"); //(%s) %s\r\n', \
+                    token.name,token.value,token.type,token.description)
+        else
+            l = str::format('RegisterAutoConstant("rl::%s",%s); //(%s) %s\r\n', \
+                token.name,token.value,token.type,token.description)
+        end
+        if (doPrint) printraw(LEFT_BORDER .. l);;
+        this.src_register.= LEFT_BORDER .. l;
+    end
+end
+-- -----------------------------------------------------------------------------
+function RLTokens::structs(this, doPrint)
+    this.src_register.= LEFT_BORDER.."\n===== STRUCTS =====\n"
+    this.src_header.= "\n===== STRUCTS =====\n"
+    forEach(token,this.parser[0].structs)
+
+        //NOTE blacklist for specials - should be handle ?!
+        if (token.name == "AutomationEvent") continue;; //int[4] params
+        if (token.name == "AutomationEventList") continue;; //events AutomationEvent *
+        // TODO MUCH MORE entries :/
+
+        // name, description, fields
+        l = str::format('IMPLEMENT_STRUCT(%s); // %s\r\n',token.name, token.description);
+        if (doPrint) printraw(l);;
+        this.src_header.= l;
+
+        // type, name, description
+        l = LEFT_BORDER .. str::format('REGISTER_STRUCT_NAMED_CTOR(%s,"rl::%s")\n', \
+                token.name,token.name)
+        forEach(f, token.fields)
+            l .= LEFT_BORDER .. LEFT_BORDER .. \
+                str::format('.addField("%s",&%s::%s) // (%s) %s\r\n', \
+                    f.name,token.name,f.name,f.type, f.description)
+        end
+        l .= LEFT_BORDER ..";\n"
+        if (doPrint) print(l);;
+        this.src_register .= l;
+    end
+end
+-- -----------------------------------------------------------------------------
+// no idea what to do with it !
+function RLTokens::aliases(this, doPrint)
+     // type, name, description
+//     this.src_register.= LEFT_BORDER.."\n===== STRUCTS =====\n"
+// this.src_header.= "\n===== STRUCTS =====\n"
+    forEach(token,this.parser[0].aliases)
+        if (doPrint) token->dump();;
+    end
+end
+-- -----------------------------------------------------------------------------
+function RLTokens::enums(this, doPrint)
+    // name, description, values
+    this.src_register.= LEFT_BORDER.."\n===== ENUMS =====\n"
+    forEach(token,this.parser[0].enums)
+        l = LEFT_BORDER .. "----- " .. token.name .. " -----\r\n";
+        if (doPrint) printraw(l);;
+        this.src_register.= l
+        foreach(v, token.values )
+            l = str::format('RegisterAutoConstant("rl::%s",%s); // %s\r\n', \
+                    v.name,v.value,v.description)
+            if (doPrint) printraw(LEFT_BORDER .. l);;
+            this.src_register.= LEFT_BORDER .. l;
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+if (!token)
+    token = createParser();
+    if (!token) return;;
+    token._raw_
+end
+token.src_header = ""
+token.src_register = ""
+token->defines(false);
+token->structs(false);
+token->aliases(false);
+token->enums(true);
+
+while core::breath && !doReload; core::sleep 16; end
+if (doReload) postRL;;

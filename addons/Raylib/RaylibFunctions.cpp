@@ -17,7 +17,15 @@
 namespace DreiZehn {
     #include "raylib-6.0/src/raylib.h"
 
+
     IMPLEMENT_STRUCT(Color);
+
+    IMPLEMENT_STRUCT(Vector3); // Vector3, 3 components
+    IMPLEMENT_STRUCT(AutomationEvent); // Automation event
+    IMPLEMENT_STRUCT(AutomationEventList); // Automation event list
+    IMPLEMENT_STRUCT(Music); // Music, audio stream, anything longer than ~10 seconds should be streamed
+    IMPLEMENT_STRUCT(AudioStream); // AudioStream, custom audio stream
+
     // -------------------------------------------------------------------------
     void RegisterRaylibFunctions(Environment& env) {
         static bool registered = false;
@@ -32,8 +40,68 @@ namespace DreiZehn {
         .addField("b", &Color::b)
         .addField("a", &Color::a);
 
-        RegisterConstants("rl::RAYLIB_VERSION", Value(std::string(RAYLIB_VERSION)));
-        RegisterConstants("rl::DEG2RAD", Value((double)(PI/180.0f)));
+        REGISTER_STRUCT_NAMED_CTOR(Vector3,"rl::Vector3")
+        .addField("x",&Vector3::x) // (float) Vector x component
+        .addField("y",&Vector3::y) // (float) Vector y component
+        .addField("z",&Vector3::z) // (float) Vector z component
+        ;
+
+        REGISTER_STRUCT_NAMED(AutomationEvent,"rl::AutomationEvent")
+        .addField("frame",&AutomationEvent::frame) // (unsigned int) Event frame
+        .addField("type",&AutomationEvent::type) // (unsigned int) Event type (AutomationEventType)
+        .addField("params",&AutomationEvent::params) // (int[4]) Event parameters (if required)
+        ;
+
+        REGISTER_STRUCT_NAMED(AutomationEventList,"rl::AutomationEventList")
+        .addField("capacity",&AutomationEventList::capacity) // (unsigned int) Events max entries (MAX_AUTOMATION_EVENTS)
+        .addField("count",&AutomationEventList::count) // (unsigned int) Events entries count
+        .addField("events",&AutomationEventList::events) // (AutomationEvent *) Events entries
+        ;
+
+
+        REGISTER_STRUCT_NAMED_CTOR(Music,"rl::Music")
+        .addField("stream",&Music::stream) // (AudioStream) Audio stream
+        .addField("frameCount",&Music::frameCount) // (unsigned int) Total number of frames (considering channels)
+        .addField("looping",&Music::looping) // (bool) Music looping enable
+        .addField("ctxType",&Music::ctxType) // (int) Type of music context (audio filetype)
+        .addField("ctxData",&Music::ctxData) // (void *) Audio context data, depends on type
+        ;
+
+
+     RegisterAutoConstant("rl::RAYLIB_VERSION_MAJOR",6); //(INT)
+     RegisterAutoConstant("rl::RAYLIB_VERSION_MINOR",0); //(INT)
+     RegisterAutoConstant("rl::RAYLIB_VERSION_PATCH",0); //(INT)
+     RegisterAutoConstant("rl::RAYLIB_VERSION","6.0"); //(STRING)
+     RegisterAutoConstant("rl::PI",3.14159265358979323846); //(FLOAT)
+     RegisterAutoConstant("rl::DEG2RAD",(PI/180.0f)); //(FLOAT_MATH)
+     RegisterAutoConstant("rl::RAD2DEG",(180.0f/PI)); //(FLOAT_MATH)
+     RegisterAutoConstant("rl::LIGHTGRAY",CLITERAL(Color){ 200, 200, 200, 255 }); //(COLOR) Light Gray
+     RegisterAutoConstant("rl::GRAY",CLITERAL(Color){ 130, 130, 130, 255 }); //(COLOR) Gray
+     RegisterAutoConstant("rl::DARKGRAY",CLITERAL(Color){ 80, 80, 80, 255 }); //(COLOR) Dark Gray
+     RegisterAutoConstant("rl::YELLOW",CLITERAL(Color){ 253, 249, 0, 255 }); //(COLOR) Yellow
+     RegisterAutoConstant("rl::GOLD",CLITERAL(Color){ 255, 203, 0, 255 }); //(COLOR) Gold
+     RegisterAutoConstant("rl::ORANGE",CLITERAL(Color){ 255, 161, 0, 255 }); //(COLOR) Orange
+     RegisterAutoConstant("rl::PINK",CLITERAL(Color){ 255, 109, 194, 255 }); //(COLOR) Pink
+     RegisterAutoConstant("rl::RED",CLITERAL(Color){ 230, 41, 55, 255 }); //(COLOR) Red
+     RegisterAutoConstant("rl::MAROON",CLITERAL(Color){ 190, 33, 55, 255 }); //(COLOR) Maroon
+     RegisterAutoConstant("rl::GREEN",CLITERAL(Color){ 0, 228, 48, 255 }); //(COLOR) Green
+     RegisterAutoConstant("rl::LIME",CLITERAL(Color){ 0, 158, 47, 255 }); //(COLOR) Lime
+     RegisterAutoConstant("rl::DARKGREEN",CLITERAL(Color){ 0, 117, 44, 255 }); //(COLOR) Dark Green
+     RegisterAutoConstant("rl::SKYBLUE",CLITERAL(Color){ 102, 191, 255, 255 }); //(COLOR) Sky Blue
+     RegisterAutoConstant("rl::BLUE",CLITERAL(Color){ 0, 121, 241, 255 }); //(COLOR) Blue
+     RegisterAutoConstant("rl::DARKBLUE",CLITERAL(Color){ 0, 82, 172, 255 }); //(COLOR) Dark Blue
+     RegisterAutoConstant("rl::PURPLE",CLITERAL(Color){ 200, 122, 255, 255 }); //(COLOR) Purple
+     RegisterAutoConstant("rl::VIOLET",CLITERAL(Color){ 135, 60, 190, 255 }); //(COLOR) Violet
+     RegisterAutoConstant("rl::DARKPURPLE",CLITERAL(Color){ 112, 31, 126, 255 }); //(COLOR) Dark Purple
+     RegisterAutoConstant("rl::BEIGE",CLITERAL(Color){ 211, 176, 131, 255 }); //(COLOR) Beige
+     RegisterAutoConstant("rl::BROWN",CLITERAL(Color){ 127, 106, 79, 255 }); //(COLOR) Brown
+     RegisterAutoConstant("rl::DARKBROWN",CLITERAL(Color){ 76, 63, 47, 255 }); //(COLOR) Dark Brown
+     RegisterAutoConstant("rl::WHITE",CLITERAL(Color){ 255, 255, 255, 255 }); //(COLOR) White
+     RegisterAutoConstant("rl::BLACK",CLITERAL(Color){ 0, 0, 0, 255 }); //(COLOR) Black
+     RegisterAutoConstant("rl::BLANK",CLITERAL(Color){ 0, 0, 0, 0 }); //(COLOR) Blank (Transparent)
+     RegisterAutoConstant("rl::MAGENTA",CLITERAL(Color){ 255, 0, 255, 255 }); //(COLOR) Magenta
+     RegisterAutoConstant("rl::RAYWHITE",CLITERAL(Color){ 245, 245, 245, 255 }); //(COLOR) My own White (raylib logo)
+
 
         // i rarely use it and for debugging i need me printgc without this ;)
         // REGISTER_AUTO_CONST(LIGHTGRAY);

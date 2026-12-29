@@ -112,6 +112,7 @@ const std::string Value::getTypeName(){
        else if (isDouble()) return "double";
        else if (isString()) return "string";
        else if (isObjectPointer()) return GetObjectTypeName(asPointerObject());
+       //FIXME else if (isAnyNativeStruct()) return ***
        else return "unknown";
    }
 

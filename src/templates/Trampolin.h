@@ -144,9 +144,13 @@ namespace DreiZehn {
         FunctionMap::RegisterFunction(nameStr, [func, defaults, nameStr, fullHelp](ValueSpan args, Value& ret) -> bool {
             constexpr size_t totalArgs = std::tuple_size_v<ArgsTuple>;
             if (!invokeTrampoline(func, args, ret, defaults, std::make_index_sequence<totalArgs>{})) {
-                Tools::errorf("usage: %s\n ==>  Arguments:", fullHelp.c_str());
-                for (auto arg: args) { Tools::printf(" [%s]",arg.toString().c_str());}
-                Tools::printf("\n");
+                if (args.size() > 0) {
+                    Tools::errorf("usage: %s\n ==>  Arguments:", fullHelp.c_str());
+                    for (auto arg: args) { Tools::printf(" [%s]",arg.toString().c_str());}
+                    Tools::printf("\n");
+                } else {
+                    Tools::errorf("usage: %s\n", fullHelp.c_str());
+                }
                 // return false;
                 return true; //only error no cancel
             }
@@ -251,9 +255,13 @@ namespace DreiZehn {
 
         MethodCallBack callback = [method, defaults, nameStr, fullHelp](ValueObject* self, ValueSpan args, Value& ret) -> bool {
             if (!invokeMethodTrampoline(method, self, args, ret, defaults, std::index_sequence_for<Args...>{})) {
-                Tools::errorf("usage %s: %s\n ==> Arguments:", nameStr.c_str(), fullHelp.c_str());
-                for (auto arg: args) { Tools::printf(" [%s]",arg.toString().c_str());}
-                Tools::printf("\n");
+                if (args.size() > 0) {
+                    Tools::errorf("usage %s: %s\n ==> Arguments:", nameStr.c_str(), fullHelp.c_str());
+                    for (auto arg: args) { Tools::printf(" [%s]",arg.toString().c_str());}
+                    Tools::printf("\n");
+                 } else {
+                    Tools::errorf("usage %s: %s\n", nameStr.c_str(), fullHelp.c_str());
+                }
                 // return false;
                 return true; // soft error
             }

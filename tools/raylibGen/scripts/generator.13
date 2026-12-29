@@ -1,6 +1,9 @@
 //raylib json loader
 import All
 
+// TODO Math, Camera, ... => https://github.com/RobLoach/raylib-api or
+//      ./raylib_parser -i ../src/raymath.h -o raymath_api.json -f JSON -d RMAPI
+
 include "../../common/JSONParser.13" true
 define FILENAME "json/raylib_api.json"
 define TEMPLATE_CPP "template/Template.cpp"

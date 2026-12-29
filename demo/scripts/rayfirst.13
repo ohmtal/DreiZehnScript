@@ -2,7 +2,7 @@ import Core
 import Math
 import Raylib
 
-define LIGHTGRAY rl::Color(160,160,160,255);
+// define LIGHTGRAY rl::Color(160,160,160,255);
 screenWidth    = 800
 screenHeight   = 450
 
@@ -22,7 +22,7 @@ while !rl::WindowShouldClose && core::breath
 
     rl::ClearBackground bgColor
     rl::DrawFPS 10 10
-    rl::DrawText text x y fontSize LIGHTGRAY
+    rl::DrawText text x y fontSize rl::ORANGE
 
     rl::EndDrawing
 end

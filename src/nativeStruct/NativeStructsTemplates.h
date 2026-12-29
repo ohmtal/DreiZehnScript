@@ -658,6 +658,7 @@ struct DreiZehn::NativeStructTraits<type> { \
         static uint16_t id = DreiZehn::NativeStructRegistry::allocateTypeId(#type, &getStorage()); \
         return id; \
     } \
+    static const char* getTypeName() {return #type;} \
     static DreiZehn::NativeStructStorage<type>& getStorage() { \
         static DreiZehn::NativeStructStorage<type> storage; \
         return storage; \
@@ -672,6 +673,7 @@ struct NativeStructTraits<type> { \
         static uint16_t id = NativeStructRegistry::allocateTypeId(#type, &getStorage()); \
         return id; \
     } \
+    static const char* getTypeName() {return #type;} \
     static NativeStructStorage<type>& getStorage() { \
         static NativeStructStorage<type> storage; \
         return storage; \
@@ -690,6 +692,7 @@ struct DreiZehn::NativeStructTraits<ptrType> { \
         static uint16_t id = DreiZehn::NativeStructRegistry::allocateTypeId(#ptrType, &getStorage()); \
         return id; \
     } \
+    static const char* getTypeName() {return #ptrType;} \
     static DreiZehn::NativeStructStorage<ptrType, &DreiZehn::destroyHandleWrapper<ptrType, destroyFn>>& getStorage() { \
         static DreiZehn::NativeStructStorage<ptrType, &DreiZehn::destroyHandleWrapper<ptrType, destroyFn>> storage; \
         return storage; \
@@ -705,6 +708,7 @@ struct NativeStructTraits<ptrType> { \
         static uint16_t id = NativeStructRegistry::allocateTypeId(#ptrType, &getStorage()); \
         return id; \
     } \
+    static const char* getTypeName() {return #ptrType;} \
     static NativeStructStorage<ptrType, &destroyHandleWrapper<ptrType, destroyFn>>& getStorage() { \
         static NativeStructStorage<ptrType, &destroyHandleWrapper<ptrType, destroyFn>> storage; \
         return storage; \

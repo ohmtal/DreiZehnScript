@@ -259,6 +259,7 @@ TokenVector Lexer::tokenize() {
             else if (id == "include") { tokens.push_back({TokenType::Include, "include"});  }
             else if (id == "define") { tokens.push_back({TokenType::Define, "define"});  }
             else if (id == "global") { tokens.push_back({TokenType::Global, "global"});  }
+            else if (id == "local") { tokens.push_back({TokenType::Local, "local"});  }
             else {
                 tokens.push_back({TokenType::Identifier, id});
             }

@@ -412,7 +412,8 @@ namespace DreiZehn {
                 return std::make_unique<CallExpression>(nameTokenSymbolId, std::move(args));
             } else {
                 bool isGlobal = peekOffset(-2).mType == TokenType::Global;
-                if (!isGlobal) {
+                bool isLocalForce = peekOffset(-2).mType == TokenType::Local;
+                if (!isGlobal && !isLocalForce) {
                     S32 globalRes = parserFrame.guessGlobalVar(*mEnvPtr,nameTokenSymbolId);
                     if (globalRes < 0
                         && peekOffset(0).mType != TokenType::Assign
@@ -1287,9 +1288,13 @@ namespace DreiZehn {
 
             break;
             // -----------------------------------------------------------------
+            case TokenType::Local:  {
+                advance(); // skip
+            }
+            break;
+            // -----------------------------------------------------------------
             case TokenType::Global:  {
                 advance(); // skip "
-                // return std::make_unique<ElseMarkerNode>();
             }
             break;
             // -----------------------------------------------------------------

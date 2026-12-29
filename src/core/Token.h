@@ -60,7 +60,7 @@ namespace DreiZehn{
 
         , Define, Import, Include
 
-        , Global
+        , Global, Local
 
         , Comma
         , Tilde

@@ -1,0 +1,318 @@
+//raylib json loader
+import All
+
+include "../../common/JSONParser.13" true
+define FILENAME "json/raylib_api.json"
+define TEMPLATE_CPP "template/Template.cpp"
+define TEMPLATE_HPP "template/Template.h"
+define DST_DIR "../../addons/Raylib/"
+define LEFT_BORDER "     "
+define DEBUG false
+
+-- -----------------------------------------------------------------------------
+global tokenObj;
+-- -----------------------------------------------------------------------------
+global doReload = false
+function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
+function rl; doReload = true;;
+-- -----------------------------------------------------------------------------
+
+function createParser()
+    this = Vector::new()
+    this->setClassName("RLTokens")
+    raw = file::readText(FILENAME)
+    if (!raw)
+        error("Failed to load",FILENAME)
+        return NaN;
+    end
+    this.parser = Parser::new(raw, DEBUG)
+    if (!this.parser)
+        print "Parse failed"
+        return NaN
+    end
+
+    return this
+end
+
+-- -----------------------------------------------------------------------------
+
+function RLTokens::defines(this, doPrint)
+    this.src_register.= LEFT_BORDER.."\n// ===== DEFINES =====\n"
+    forEach(token,this.parser[0].defines)
+        if (token.type == "MACRO") continue;;
+        if (token.type == "GUARD") continue;;
+        if (token.type == "UNKNOWN") continue;;
+        if (token.type == "STRING")
+            l = str::format('RegisterAutoConstant("rl::%s","%s"); //(%s) %s\r\n', \
+                    token.name,token.value,token.type,token.description)
+        else
+            l = str::format('RegisterAutoConstant("rl::%s",%s); //(%s) %s\r\n', \
+                token.name,token.value,token.type,token.description)
+        end
+        if (doPrint) printraw(LEFT_BORDER .. l);;
+        this.src_register.= LEFT_BORDER .. l;
+    end
+end
+-- -----------------------------------------------------------------------------
+function RLTokens::structs(this, doPrint)
+    this.src_register.= LEFT_BORDER.."\n// ===== STRUCTS =====\n"
+    this.src_header.= "\n// ===== STRUCTS =====\n"
+    forEach(token,this.parser[0].structs)
+        flag = false;
+        //NOTE blacklist for specials - should be handle ?!
+        if (token.name == "AutomationEvent") flag = true;; //int[4] params
+        if (token.name == "AutomationEventList") flag = true;; //events AutomationEvent *
+
+
+        if (token.name == "Font") flag = true;;
+        if (token.name == "Mesh") flag = true;;
+        if (token.name == "Material") flag = true;;
+        if (token.name == "BoneInfo") flag = true;;
+        if (token.name == "ModelSkeleton") flag = true;;
+        if (token.name == "Model") flag = true;;
+        if (token.name == "ModelAnimation") flag = true;;
+        if (token.name == "AudioStream") flag = true;;
+        if (token.name == "VrDeviceInfo") flag = true;;
+        if (token.name == "VrStereoConfig") flag = true;;
+        if (token.name == "FilePathList") flag = true;;
+        if (token.name == "Shader") flag = true;;
+        if (token.name == "Sound") flag = true;;
+        if (token.name == "Music") flag = true;;
+
+
+
+        // name, description, fields
+        if (flag) l = str::format('IMPLEMENT_STRUCT(%s); // FIXME ?! %s\r\n',token.name, token.description);
+        else l = str::format('IMPLEMENT_STRUCT(%s); // %s\r\n',token.name, token.description);;
+
+        if (doPrint) printraw(l);;
+        this.src_header.= l;
+
+        if (flag)
+            // type, name, description
+            l = LEFT_BORDER .. str::format('//FIXME REGISTER_STRUCT_NAMED_CTOR(%s,"rl::%s")\n', \
+                    token.name,token.name)
+            forEach(f, token.fields)
+                l .= LEFT_BORDER .. LEFT_BORDER .. \
+                    str::format('// .addField("%s",&%s::%s) // (%s) %s\r\n', \
+                        f.name,token.name,f.name,f.type, f.description)
+            end
+            l .= LEFT_BORDER .."// ;\n"
+            if (doPrint) print(l);;
+            this.src_register .= l;
+        else
+            // type, name, description
+            l = LEFT_BORDER .. str::format('REGISTER_STRUCT_NAMED_CTOR(%s,"rl::%s")\n', \
+                    token.name,token.name)
+            forEach(f, token.fields)
+                l .= LEFT_BORDER .. LEFT_BORDER .. \
+                    str::format('.addField("%s",&%s::%s) // (%s) %s\r\n', \
+                        f.name,token.name,f.name,f.type, f.description)
+            end
+            l .= LEFT_BORDER ..";\n"
+            if (doPrint) print(l);;
+            this.src_register .= l;
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+//NOTE:  no idea what to do with it !
+function RLTokens::aliases(this, doPrint)
+     // type, name, description
+    forEach(token,this.parser[0].aliases)
+        if (doPrint) token->dump();;
+    end
+end
+-- -----------------------------------------------------------------------------
+function RLTokens::enums(this, doPrint)
+    // name, description, values
+    this.src_register.= LEFT_BORDER.."\n// ===== ENUMS =====\n"
+    forEach(token,this.parser[0].enums)
+        l = LEFT_BORDER .. "// ----- " .. token.name .. " -----\r\n";
+        if (doPrint) printraw(l);;
+        this.src_register.= l
+        foreach(v, token.values )
+            l = str::format('RegisterAutoConstant("rl::%s",%s); // %s\r\n', \
+                    v.name,v.value,v.description)
+            if (doPrint) printraw(LEFT_BORDER .. l);;
+            this.src_register.= LEFT_BORDER .. l;
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+// NOTE: require manual handling
+function RLTokens::callbacks(this, doPrint)
+     // name, description,returnType,params
+    forEach(token,this.parser[0].callbacks)
+        if (doPrint) token->dump();;
+        foreach(p, token.params )
+            if (doPrint) p->dump();;
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+// NOTE: require manual handling
+function RLTokens::functions(this, doPrint)
+     // name, description,returnType,param
+
+    this.src_register.= LEFT_BORDER.."\n// ===== FUNCTIONS =====\n"
+    forEach(token,this.parser[0].functions)
+        flag = false;
+        if (token.name == "SetShaderValue")
+            this.src_register.= "\n"..file::readText("manual/SetShaderValue.cpp");
+            continue;
+        end
+        if (token.name == "SetShaderValueV")
+            this.src_register.= "\n"..file::readText("manual/SetShaderValueV.cpp");
+            continue;
+        end
+
+        if (token.name == "LoadRandomSequence")
+            this.src_register.= "\n"..file::readText("manual/GetRandomSequence.cpp");
+            continue;
+        end
+        if (token.name == "UnloadRandomSequence") continue end
+
+        //------
+        if (token.name == "LoadDroppedFiles") flag = true; end
+
+        if (token.name == "BeginVrStereoMode") flag = true; end
+        if (token.name == "LoadVrStereoConfig") flag = true; end
+        if (token.name == "TraceLog") flag = true; end
+        if (token.name == "SetTraceLogCallback") flag = true; end
+        if (token.name == "LoadFileData") flag = true; end
+        if (token.name == "UnloadFileData") flag = true; end
+        if (token.name == "ExportDataAsCode") flag = true; end
+        if (token.name == "LoadFileText") flag = true; end
+        if (token.name == "UnloadFileText") flag = true; end
+        if (token.name == "BeginShaderMode") flag = true; end
+        if (token.name == "UnloadVrStereoConfig") flag = true; end
+        if (token.name == "LoadShaderFromMemory") flag = true; end
+        if (token.name == "SetLoadFileDataCallback") flag = true; end
+        if (token.name == "SetSaveFileDataCallback") flag = true; end
+        if (token.name == "SetLoadFileTextCallback") flag = true; end
+        if (token.name == "SetSaveFileTextCallback") flag = true; end
+        if (token.name == "LoadDirectoryFiles") flag = true; end
+        if (token.name == "UnloadDirectoryFiles") flag = true; end
+        if (token.name == "CompressData") flag = true; end
+        if (token.name == "EncodeDataBase64") flag = true; end
+        if (token.name == "DecodeDataBase64") flag = true; end
+        if (token.name == "ComputeCRC32") flag = true; end
+        if (token.name == "LoadAutomationEventList") flag = true; end
+        if (token.name == "UnloadAutomationEventList") flag = true; end
+        if (token.name == "ExportAutomationEventList") flag = true; end
+        if (token.name == "SetAutomationEventList") flag = true; end
+        if (token.name == "PlayAutomationEvent") flag = true; end
+        if (token.name == "LoadImageAnimFromMemory") flag = true; end
+        if (token.name == "LoadImageFromMemory") flag = true; end
+        if (token.name == "ExportImageToMemory") flag = true; end
+        if (token.name == "ImageTextEx") flag = true; end
+        if (token.name == "ImageKernelConvolution") flag = true; end
+        if (token.name == "LoadImageAnim") flag = true; end
+        if (token.name == "LoadImageColors") flag = true; end
+        if (token.name == "LoadImagePalette") flag = true; end
+        if (token.name == "ImageDrawTextEx") flag = true; end
+        if (token.name == "UpdateTexture") flag = true; end
+        if (token.name == "UpdateTextureRec") flag = true; end
+        if (token.name == "UpdateTextureRec") flag = true; end
+        if (token.name == "UnloadDroppedFiles") flag = true; end
+        if (token.name == "DecompressData") flag = true; end
+        if (token.name == "ComputeMD5") flag = true; end
+        if (token.name == "LoadFontEx") flag = true; end
+        if (token.name == "LoadFontFromMemory") flag = true; end
+        if (token.name == "LoadFontData") flag = true; end
+        if (token.name == "GenImageFontAtlas") flag = true; end
+        if (token.name == "DrawTextCodepoints") flag = true; end
+        if (token.name == "MeasureTextCodepoints") flag = true; end
+        if (token.name == "MeasureTextCodepoints") flag = true; end
+        if (token.name == "LoadUTF8") flag = true; end
+        if (token.name == "UnloadUTF8") flag = true; end
+        if (token.name == "LoadCodepoints") flag = true; end
+        if (token.name == "UnloadCodepoints") flag = true; end
+        if (token.name == "LoadTextLines") flag = true; end
+        if (token.name == "UnloadTextLines") flag = true; end
+        if (token.name == "TextCopy") flag = true; end
+        if (token.name == "TextFormat") flag = true; end
+        if (token.name == "GetTextBetween") flag = true; end
+        if (token.name == "GetTextBetween") flag = true; end
+        if (token.name == "TextReplaceBetween") flag = true; end
+        if (token.name == "TextJoin") flag = true; end
+        if (token.name == "TextSplit") flag = true; end
+        if (token.name == "TextAppend") flag = true; end
+        if (token.name == "TextToUpper") flag = true; end
+        if (token.name == "UpdateMeshBuffer") flag = true; end
+        if (token.name == "LoadMaterials") flag = true; end
+        if (token.name == "LoadMaterials") flag = true; end
+        if (token.name == "LoadModelAnimations") flag = true; end
+        if (token.name == "LoadWaveFromMemory") flag = true; end
+        if (token.name == "UpdateSound") flag = true; end
+        if (token.name == "LoadWaveSamples") flag = true; end
+        if (token.name == "UnloadWaveSamples") flag = true; end
+        if (token.name == "SetAudioStreamCallback") flag = true; end
+        if (token.name == "AttachAudioMixedProcessor") flag = true; end
+        if (token.name == "ComputeSHA1") flag = true; end
+        if (token.name == "ComputeSHA256") flag = true; end
+        if (token.name == "GetCodepoint") flag = true; end
+        if (token.name == "TextReplace") flag = true; end
+        if (token.name == "TextReplaceBetweenAlloc") flag = true; end
+        if (token.name == "TextInsert") flag = true; end
+        if (token.name == "TextToLower") flag = true; end
+        if (token.name == "LoadMusicStreamFromMemory") flag = true; end
+        if (token.name == "UpdateAudioStream") flag = true; end
+        if (token.name == "AttachAudioStreamProcessor") flag = true; end
+        if (token.name == "DetachAudioMixedProcessor") flag = true; end
+        if (token.name == "TextReplaceAlloc") flag = true; end
+        if (token.name == "TextInsertAlloc") flag = true; end
+        if (token.name == "GetCodepointNext") flag = true; end
+        if (token.name == "GetCodepointPrevious") flag = true; end
+        if (token.name == "TextToPascal") flag = true; end
+        if (token.name == "DetachAudioStreamProcessor") flag = true; end
+        if (token.name == "CodepointToUTF8") flag = true; end
+        if (token.name == "TextToSnake") flag = true; end
+        if (token.name == "TextToCamel") flag = true; end
+        if (token.name == "CodepointToUTF8") flag = true; end
+
+        l = str::format('RegisterAutoFunction("rl::%s",&%s,{},"%s");\r\n', \
+                    token.name, token.name,token.description)
+        if (doPrint) printraw(l);;
+
+        if (flag) this.src_register.= LEFT_BORDER.."//FIXME "..l
+        else this.src_register.= LEFT_BORDER..l
+        end;
+
+        // foreach(p, token.params )
+        //      if (doPrint) p->dump();;
+        //   end
+    end
+end
+-- -----------------------------------------------------------------------------
+// Fields: defines,structs,aliases,enums,callbacks,functions
+
+if (!tokenObj)
+    tokenObj = createParser();
+    if (!tokenObj) return;;
+    tokenObj._raw_
+end
+tokenObj.src_header = ""
+tokenObj.src_register = ""
+tokenObj->defines(false);
+tokenObj->structs(false);
+tokenObj->aliases(false);   // i guess i dont need them
+tokenObj->enums(false);
+tokenObj->callbacks(false); // require manual implementation
+tokenObj->functions(false); // require also manual implementation
+
+cpp = ""; hpp = "";
+cpp = file::readText(TEMPLATE_CPP)
+cpp = str::replace(cpp,"{_REGISTER_BODY_}",tokenObj.src_register)
+cpp = str::replace(cpp,"{_BASENAME_}","Raylib")
+if (!file::writeText(DST_DIR.."raylib_bindings.cpp",cpp)) error("failed to write cpp file!");;
+//
+hpp = file::readText(TEMPLATE_HPP)
+hpp = str::replace(hpp,"{_BASENAME_}","Raylib")
+hpp = str::replace(hpp,"{_IMPLEMENTATION_BODY_}",tokenObj.src_header)
+if (!file::writeText(DST_DIR.."raylib_bindings.h",hpp)) error("failed to write hpp file!");;
+
+
+while core::breath && !doReload; core::sleep 16; end
+if (doReload) postRL;;

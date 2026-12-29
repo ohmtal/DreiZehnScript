@@ -95,6 +95,7 @@ const char* tokenTypeToString(TokenType type) {
         case TokenType::Include:        return "Include";
         case TokenType::Define:         return "Define";
         case TokenType::Global:         return "Global";
+        case TokenType::Local:          return "Local";
         case TokenType::Comma:          return "Comma";
         case TokenType::Tilde:          return "Tilde";
         case TokenType::EqualGreater:  return "EqualsGreater"; //KeyValue

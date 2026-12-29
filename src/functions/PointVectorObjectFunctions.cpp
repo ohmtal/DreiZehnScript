@@ -206,7 +206,7 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     // Register
     // -------------------------------------------------------------------------
-    IMPLEMENT_STRUCT(Point3F);
+
     void RegisterPointVectorObjectFunctions(Environment& env) {
         static bool registered = false; if (registered) return; registered = true;
 
@@ -217,6 +217,11 @@ namespace DreiZehn {
         Vector4Object::RegisterSymbols();
 
         REGISTER_STRUCT_NAMED(Point3F,"Point3F")
+            .addField("x", &Point3F::x)
+            .addField("y", &Point3F::y)
+            .addField("z", &Point3F::z);
+
+       REGISTER_HANDLE_NAMED(Point3F*,"Point3FPtr")
             .addField("x", &Point3F::x)
             .addField("y", &Point3F::y)
             .addField("z", &Point3F::z);

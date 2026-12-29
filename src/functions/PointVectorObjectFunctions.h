@@ -32,13 +32,16 @@ namespace DreiZehn {
         float z = 0.0;
     };
 
+    IMPLEMENT_STRUCT(Point3F);
+    inline void Point3FUnload(Point3F* ptr) { if (ptr) delete(ptr);}
+    IMPLEMENT_HANDLE(Point3F*, Point3FUnload);
+
     struct Vector4 {
         double x = 0.0;
         double y = 0.0;
         double z = 0.0;
         double w = 0.0;
     };
-
 
     // -------------------------------------------------------------------------
     // Vector2Object

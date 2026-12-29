@@ -206,6 +206,7 @@ struct ValueConverter<const char*> {
     static Value toValue(const char* val) { return val ? Value(std::string(val)) : Value(std::string("")); }
 };
 
+
 // ------------- char ----------------
 template<>
 struct ValueConverter<char> {

@@ -153,7 +153,9 @@ if (BUILD_WITH_RAYLIB)
 
     list(APPEND LINK_LIBS "raylib")
 
-    list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/Raylib/RaylibFunctions.cpp")
+    # list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/Raylib/RaylibFunctions.cpp")
+    list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/Raylib/raylib_bindings.h")
+    list(APPEND PROJECT_SRC "${DREIZEHN_DIR}/addons/Raylib/raylib_bindings.cpp")
     add_compile_definitions(DREIZEHN_RAYLIB)
 
 

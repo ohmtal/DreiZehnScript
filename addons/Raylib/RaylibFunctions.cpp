@@ -45,18 +45,19 @@ namespace DreiZehn {
         .addField("y",&Vector3::y) // (float) Vector y component
         .addField("z",&Vector3::z) // (float) Vector z component
         ;
+        RegisterAutoFunction("rl::DrawEllipse",&DrawEllipse,{},"Draw ellipse");
 
-        REGISTER_STRUCT_NAMED(AutomationEvent,"rl::AutomationEvent")
-        .addField("frame",&AutomationEvent::frame) // (unsigned int) Event frame
-        .addField("type",&AutomationEvent::type) // (unsigned int) Event type (AutomationEventType)
-        .addField("params",&AutomationEvent::params) // (int[4]) Event parameters (if required)
-        ;
-
-        REGISTER_STRUCT_NAMED(AutomationEventList,"rl::AutomationEventList")
-        .addField("capacity",&AutomationEventList::capacity) // (unsigned int) Events max entries (MAX_AUTOMATION_EVENTS)
-        .addField("count",&AutomationEventList::count) // (unsigned int) Events entries count
-        .addField("events",&AutomationEventList::events) // (AutomationEvent *) Events entries
-        ;
+        // REGISTER_STRUCT_NAMED(AutomationEvent,"rl::AutomationEvent")
+        // .addField("frame",&AutomationEvent::frame) // (unsigned int) Event frame
+        // .addField("type",&AutomationEvent::type) // (unsigned int) Event type (AutomationEventType)
+        // .addField("params",&AutomationEvent::params) // (int[4]) Event parameters (if required)
+        // ;
+        //
+        // REGISTER_STRUCT_NAMED(AutomationEventList,"rl::AutomationEventList")
+        // .addField("capacity",&AutomationEventList::capacity) // (unsigned int) Events max entries (MAX_AUTOMATION_EVENTS)
+        // .addField("count",&AutomationEventList::count) // (unsigned int) Events entries count
+        // .addField("events",&AutomationEventList::events) // (AutomationEvent *) Events entries
+        // ;
 
 
         REGISTER_STRUCT_NAMED_CTOR(Music,"rl::Music")

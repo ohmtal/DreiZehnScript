@@ -2,22 +2,14 @@
 // Copyright (c) 2026 Thomas Hühn (XXTH)
 // SPDX-License-Identifier: MIT
 //-----------------------------------------------------------------------------
+#define COMPUTED_GOTO // default on for gcc and clang
+// #define DREIZEHN_VM_STATS // NOTE: tesing most used OP Codes
+//-----------------------------------------------------------------------------
 // The power machine :)
 //  1. Build AST
 //  2. chunk.rawInstructions
 //  3. threadChunk(chunk)
 //  4. runDirectThreadedVM(chunk)
-
-
-// NOTE: tesing most used OP Codes
-// >>>>
-// #define DREIZEHN_VM_STATS
-// <<<<
-
-// TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
-
-//  i renamed handle_ already to TARGET() to continue see also ElfScript
-//  or DLS .. but' it's disabled anyway.
 
 //-----------------------------------------------------------------------------
 #include <vector>
@@ -39,7 +31,6 @@
 #include "nativeStruct/NativeStructHandler.h"
 
 namespace DreiZehn {
-
     Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offset) {
         Tools::errorf("VM is disabled at the moment");
         return NaNValue;
@@ -82,7 +73,7 @@ namespace DreiZehn {
         // for (int i = (int)argCount - 1; i >= 0; i--) {
         for (int i = 0; i < argCount; i++) {
             Value arg = values[i];
-            arr->addElement(arg);
+            arr->pushElement(arg);
         }
         return Value(arr);
     }
@@ -164,7 +155,76 @@ namespace DreiZehn {
     #define SKIP_PTR() (ip += 2)
 
 
-    // magic macro:
+
+
+
+    #define THROW_VM_ERROR(...) \
+    do { \
+        PrintVMError(__VA_ARGS__); \
+        env.setFatalError(true); \
+        goto handle_OP_EXIT; \
+    } while (0)
+
+// -----------------------------------------------------------------------------
+Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offset) {
+    // #if defined(DREIZEHN_DEBUG) && defined(DEBUG_TRACE_EXECUTION)
+    #if defined(DEBUG_TRACE_EXECUTION)
+        dumpTape();
+    #endif
+
+    // if (env.isByteCodeRunning()) {
+    //     Tools::errorf("-------------- Sorry. ByteCode machine is running! --------------\n");
+    //     Tools::errorf("--- Use Events like in BaseFlux Demo or stay with Interpreter ---\n");
+    //     Tools::errorf("-----------------------------------------------------------------\n");
+    //
+    //     return NaNValue;
+    // }
+    env.assignByteCodeInstance(true);
+
+
+
+    if (chunk.mTape.empty()) {
+        return Value(0.0);
+    }
+    // -----------------------
+    // stack register
+    S32 _STK = 0;
+    // // // Value vmStack[MAX_BC_STACK_SIZE] = {0};
+    ValueVector vmStack;
+    vmStack.resize(MAX_BC_STACK_SIZE);
+
+    // Benchmark optimize
+    #ifdef DREIZEHN_VM_STATS
+    int64_t op_counter[OP_INVALID] = {0};
+    #endif
+
+    uint32_t  ip = offset;
+    uint32_t* code = chunk.mTape.data();
+    size_t codeSize = chunk.mTape.size();
+
+    #ifdef DEBUG_TRACE_EXECUTION
+        Tools::printf("----- Running chunk size: %zu, offset: %d ----- \n", codeSize, offset);
+    #endif
+    // -----------------------
+    std::vector<CallFrame> callFrame;
+    callFrame.push_back({ip, 0, numLocals});
+    CallFrame* curFrame = &callFrame.back();
+
+    // ValueVectorlocals;
+    // if (mLocals.size() == 0) mLocals.resize(LOCALS_SIZE);
+
+    // -----------------------
+#if defined(COMPUTED_GOTO) && (defined(__GNUC__) || defined(__clang__))
+    // --- GCC / Clang (Computed Goto) ---
+    #define X(name, args, comment) &&handle_##name,
+    constexpr void* dispatch_table[] = {
+        OP_CODE_LIST
+    };
+    #undef X
+
+    #define TARGET(name)        handle_##name:
+    //----------------
+    // DISPATCHER :
     #ifdef DREIZEHN_VM_STATS
     #define DISPATCH() \
     do { \
@@ -200,76 +260,23 @@ namespace DreiZehn {
     #endif
 
     #endif
+    //----------------
 
 
-    #define THROW_VM_ERROR(...) \
-    do { \
-        PrintVMError(__VA_ARGS__); \
-        env.setFatalError(true); \
-        goto handle_OP_EXIT; \
-    } while (0)
-
-// -----------------------------------------------------------------------------
-Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offset) {
-    // #if defined(DREIZEHN_DEBUG) && defined(DEBUG_TRACE_EXECUTION)
-    #if defined(DEBUG_TRACE_EXECUTION)
-        dumpTape();
-    #endif
-
-    // if (env.isByteCodeRunning()) {
-    //     Tools::errorf("-------------- Sorry. ByteCode machine is running! --------------\n");
-    //     Tools::errorf("--- Use Events like in BaseFlux Demo or stay with Interpreter ---\n");
-    //     Tools::errorf("-----------------------------------------------------------------\n");
-    //
-    //     return NaNValue;
-    // }
-    env.assignByteCodeInstance(true);
-
-    #define X(name, args, comment) &&handle_##name,
-    // alignas(64)
-    // alignas(512) //TEST with alignas again !
-    // alignas(1024) //TEST with alignas again !
-    // alignas(2048) //TEST with alignas again !
-    // alignas(1024) //TEST with alignas again !
-    constexpr void* dispatch_table[] = {
-        OP_CODE_LIST
-    };
-    #undef X
-
-
-    if (chunk.mTape.empty()) {
-        return Value(0.0);
-    }
-    // -----------------------
-    // stack register
-    S32 _STK = 0;
-    // // // Value vmStack[MAX_BC_STACK_SIZE] = {0};
-    ValueVector vmStack;
-    vmStack.resize(MAX_BC_STACK_SIZE);
-
-    // Benchmark optimize
-    #ifdef DREIZEHN_VM_STATS
-    int64_t op_counter[OP_INVALID] = {0};
-    #endif
-
-    uint32_t  ip = offset;
-    uint32_t* code = chunk.mTape.data();
-    size_t codeSize = chunk.mTape.size();
-
-    #ifdef DEBUG_TRACE_EXECUTION
-        Tools::printf("----- Running chunk size: %zu, offset: %d ----- \n", codeSize, offset);
-    #endif
-    // -----------------------
-    std::vector<CallFrame> callFrame;
-    callFrame.push_back({ip, 0, numLocals});
-    CallFrame* curFrame = &callFrame.back();
-
-    // ValueVectorlocals;
-    // if (mLocals.size() == 0) mLocals.resize(LOCALS_SIZE);
-
-    // -----------------------
 
     DISPATCH();
+
+#else
+    // --- MSVC / Krempel ---
+    #define TARGET(name)        case name:
+    #define DISPATCH()          { current_op = tape[pc++]; goto vm_dispatch; }
+    #define DISPATCH_OPCODE(op) { current_op = (op); goto vm_dispatch; }
+
+
+    uint32_t current_op = tape[pc++];
+    vm_dispatch:
+    switch (current_op) {
+#endif
 
     // -------------------------------
     TARGET(OP_CONST) {
@@ -1856,12 +1863,23 @@ Value VM::runVM(Environment& env, BytecodeChunk& chunk, U32 numLocals, U32 offse
         return Value();
     }
 
+    #if !defined(COMPUTED_GOTO) || (!defined(__GNUC__) && !defined(__clang__))
+    default:
+        Tools::errorf("INVALID OPCODE! %u", current_op);
+        return NaNValue;
+    } // switch
+    #endif
 
-    // Tools::errorf("SHOULD NOT BE HERE !!! Did you forget OP_EXIT?");
+    #undef TARGET
+    #undef DISPATCH
+    #undef DISPATCH_OPCODE
+
     return NaNValue;
+    // Tools::errorf("SHOULD NOT BE HERE !!! Did you forget OP_EXIT?");
 } // run
 
 */
+
 
 // =============================================================================
 void VM::dumpTape(size_t start, size_t end) {
@@ -1877,5 +1895,4 @@ void VM::dumpTape(size_t start, size_t end) {
     size_t codeSize = end - start;
     disassembleCode(code, codeSize, start);
 }
-
 } //namespace

@@ -15,7 +15,7 @@
 
 namespace DreiZehn {
 
-    #include "raylib-6.0/src/raylib.h"
+    #include "raylib-6.2/src/raylib.h"
 
 //------------------------------------------------------------------------------
 // ------ Register -------------------------------------------------------------
@@ -25,9 +25,9 @@ void RegisterRaylibFunctions(Environment& env) {
      
 // ===== DEFINES =====
      RegisterAutoConstant("rl::RAYLIB_VERSION_MAJOR",6); //(INT) 
-     RegisterAutoConstant("rl::RAYLIB_VERSION_MINOR",0); //(INT) 
+     RegisterAutoConstant("rl::RAYLIB_VERSION_MINOR",2); //(INT) 
      RegisterAutoConstant("rl::RAYLIB_VERSION_PATCH",0); //(INT) 
-     RegisterAutoConstant("rl::RAYLIB_VERSION","6.0"); //(STRING) 
+     RegisterAutoConstant("rl::RAYLIB_VERSION","6.2"); //(STRING) 
      RegisterAutoConstant("rl::PI",3.14159265358979323846); //(FLOAT) 
      RegisterAutoConstant("rl::DEG2RAD",(PI/180.0f)); //(FLOAT_MATH) 
      RegisterAutoConstant("rl::RAD2DEG",(180.0f/PI)); //(FLOAT_MATH) 
@@ -154,7 +154,7 @@ void RegisterRaylibFunctions(Environment& env) {
           .addField("projection",&Camera3D::projection) // (int) Camera projection: CAMERA_PERSPECTIVE or CAMERA_ORTHOGRAPHIC
      ;
      REGISTER_STRUCT_NAMED_CTOR(Camera2D,"rl::Camera2D")
-          .addField("offset",&Camera2D::offset) // (Vector2) Camera offset (screen space offset from window origin)
+          .addField("offset",&Camera2D::offset) // (Vector2) Camera offset (screen space offset from window origin, unscaled by DPI, real pixel size)
           .addField("target",&Camera2D::target) // (Vector2) Camera target (world space target point that is mapped to screen space offset)
           .addField("rotation",&Camera2D::rotation) // (float) Camera rotation in degrees (pivots around target)
           .addField("zoom",&Camera2D::zoom) // (float) Camera zoom (scaling around target), must not be set to 0, set to 1.0f for no scale
@@ -201,7 +201,7 @@ void RegisterRaylibFunctions(Environment& env) {
           // .addField("parent",&BoneInfo::parent) // (int) Bone parent
      // ;
      //FIXME REGISTER_STRUCT_NAMED_CTOR(ModelSkeleton,"rl::ModelSkeleton")
-          // .addField("boneCount",&ModelSkeleton::boneCount) // (int) Number of bones
+          // .addField("boneCount",&ModelSkeleton::boneCount) // (unsigned int) Number of bones
           // .addField("bones",&ModelSkeleton::bones) // (BoneInfo *) Bones information (skeleton)
           // .addField("bindPose",&ModelSkeleton::bindPose) // (ModelAnimPose) Bones base transformation (Transform[])
      // ;
@@ -218,7 +218,7 @@ void RegisterRaylibFunctions(Environment& env) {
      // ;
      //FIXME REGISTER_STRUCT_NAMED_CTOR(ModelAnimation,"rl::ModelAnimation")
           // .addField("name",&ModelAnimation::name) // (char[32]) Animation name
-          // .addField("boneCount",&ModelAnimation::boneCount) // (int) Number of bones (per pose)
+          // .addField("boneCount",&ModelAnimation::boneCount) // (unsigned int) Number of bones (per pose)
           // .addField("keyframeCount",&ModelAnimation::keyframeCount) // (int) Number of animation key frames
           // .addField("keyframePoses",&ModelAnimation::keyframePoses) // (ModelAnimPose *) Animation sequence keyframe poses [keyframe][pose]
      // ;
@@ -675,21 +675,21 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::GetClipboardImage",&GetClipboardImage,{},"Get clipboard image content");
      RegisterAutoFunction("rl::EnableEventWaiting",&EnableEventWaiting,{},"Enable waiting for events on EndDrawing(), no automatic event polling");
      RegisterAutoFunction("rl::DisableEventWaiting",&DisableEventWaiting,{},"Disable waiting for events on EndDrawing(), automatic events polling");
-     RegisterAutoFunction("rl::ShowCursor",&ShowCursor,{},"Shows cursor");
-     RegisterAutoFunction("rl::HideCursor",&HideCursor,{},"Hides cursor");
+     RegisterAutoFunction("rl::ShowCursor",&ShowCursor,{},"Show cursor");
+     RegisterAutoFunction("rl::HideCursor",&HideCursor,{},"Hide cursor");
      RegisterAutoFunction("rl::IsCursorHidden",&IsCursorHidden,{},"Check if cursor is not visible");
-     RegisterAutoFunction("rl::EnableCursor",&EnableCursor,{},"Enables cursor (unlock cursor)");
-     RegisterAutoFunction("rl::DisableCursor",&DisableCursor,{},"Disables cursor (lock cursor)");
+     RegisterAutoFunction("rl::EnableCursor",&EnableCursor,{},"Enable cursor (unlock cursor)");
+     RegisterAutoFunction("rl::DisableCursor",&DisableCursor,{},"Disable cursor (lock cursor)");
      RegisterAutoFunction("rl::IsCursorOnScreen",&IsCursorOnScreen,{},"Check if cursor is on the screen");
-     RegisterAutoFunction("rl::ClearBackground",&ClearBackground,{},"Set background color (framebuffer clear color)");
-     RegisterAutoFunction("rl::BeginDrawing",&BeginDrawing,{},"Setup canvas (framebuffer) to start drawing");
-     RegisterAutoFunction("rl::EndDrawing",&EndDrawing,{},"End canvas drawing and swap buffers (double buffering)");
+     RegisterAutoFunction("rl::ClearBackground",&ClearBackground,{},"Clear background (framebuffer) to color");
+     RegisterAutoFunction("rl::BeginDrawing",&BeginDrawing,{},"Begin canvas (framebuffer) drawing");
+     RegisterAutoFunction("rl::EndDrawing",&EndDrawing,{},"End canvas (framebuffer) drawing and swap buffers (double buffering)");
      RegisterAutoFunction("rl::BeginMode2D",&BeginMode2D,{},"Begin 2D mode with custom camera (2D)");
-     RegisterAutoFunction("rl::EndMode2D",&EndMode2D,{},"Ends 2D mode with custom camera");
+     RegisterAutoFunction("rl::EndMode2D",&EndMode2D,{},"End 2D mode with custom camera");
      RegisterAutoFunction("rl::BeginMode3D",&BeginMode3D,{},"Begin 3D mode with custom camera (3D)");
-     RegisterAutoFunction("rl::EndMode3D",&EndMode3D,{},"Ends 3D mode and returns to default 2D orthographic mode");
+     RegisterAutoFunction("rl::EndMode3D",&EndMode3D,{},"End 3D mode and returns to default 2D orthographic mode");
      RegisterAutoFunction("rl::BeginTextureMode",&BeginTextureMode,{},"Begin drawing to render texture");
-     RegisterAutoFunction("rl::EndTextureMode",&EndTextureMode,{},"Ends drawing to render texture");
+     RegisterAutoFunction("rl::EndTextureMode",&EndTextureMode,{},"End drawing to render texture");
      //FIXME RegisterAutoFunction("rl::BeginShaderMode",&BeginShaderMode,{},"Begin custom shader drawing");
      RegisterAutoFunction("rl::EndShaderMode",&EndShaderMode,{},"End custom shader drawing (use default shader)");
      RegisterAutoFunction("rl::BeginBlendMode",&BeginBlendMode,{},"Begin blending mode (alpha, additive, multiplied, subtract, custom)");
@@ -702,7 +702,7 @@ void RegisterRaylibFunctions(Environment& env) {
      //FIXME RegisterAutoFunction("rl::UnloadVrStereoConfig",&UnloadVrStereoConfig,{},"Unload VR stereo config");
      RegisterAutoFunction("rl::LoadShader",&LoadShader,{},"Load shader from files and bind default locations");
      //FIXME RegisterAutoFunction("rl::LoadShaderFromMemory",&LoadShaderFromMemory,{},"Load shader from code strings and bind default locations");
-     RegisterAutoFunction("rl::IsShaderValid",&IsShaderValid,{},"Check if a shader is valid (loaded on GPU)");
+     RegisterAutoFunction("rl::IsShaderValid",&IsShaderValid,{},"Check if shader is valid (loaded on GPU)");
      RegisterAutoFunction("rl::GetShaderLocation",&GetShaderLocation,{},"Get shader uniform location");
      RegisterAutoFunction("rl::GetShaderLocationAttrib",&GetShaderLocationAttrib,{},"Get shader attribute location");
 
@@ -736,10 +736,10 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::UnloadShader",&UnloadShader,{},"Unload shader from GPU memory (VRAM)");
      RegisterAutoFunction("rl::GetScreenToWorldRay",&GetScreenToWorldRay,{},"Get a ray trace from screen position (i.e mouse)");
      RegisterAutoFunction("rl::GetScreenToWorldRayEx",&GetScreenToWorldRayEx,{},"Get a ray trace from screen position (i.e mouse) in a viewport");
-     RegisterAutoFunction("rl::GetWorldToScreen",&GetWorldToScreen,{},"Get the screen space position for a 3d world space position");
-     RegisterAutoFunction("rl::GetWorldToScreenEx",&GetWorldToScreenEx,{},"Get size position for a 3d world space position");
-     RegisterAutoFunction("rl::GetWorldToScreen2D",&GetWorldToScreen2D,{},"Get the screen space position for a 2d camera world space position");
-     RegisterAutoFunction("rl::GetScreenToWorld2D",&GetScreenToWorld2D,{},"Get the world space position for a 2d camera screen space position");
+     RegisterAutoFunction("rl::GetWorldToScreen",&GetWorldToScreen,{},"Get screen space position for a 3d world space position");
+     RegisterAutoFunction("rl::GetWorldToScreenEx",&GetWorldToScreenEx,{},"Get sized screen space position for a 3d world space position");
+     RegisterAutoFunction("rl::GetWorldToScreen2D",&GetWorldToScreen2D,{},"Get screen space position for a 2d camera world space position");
+     RegisterAutoFunction("rl::GetScreenToWorld2D",&GetScreenToWorld2D,{},"Get world space position for a 2d camera screen space position");
      RegisterAutoFunction("rl::GetCameraMatrix",&GetCameraMatrix,{},"Get camera transform matrix (view matrix)");
      RegisterAutoFunction("rl::GetCameraMatrix2D",&GetCameraMatrix2D,{},"Get camera 2d transform matrix");
      RegisterAutoFunction("rl::SetTargetFPS",&SetTargetFPS,{},"Set target FPS (maximum)");
@@ -760,7 +760,7 @@ void RegisterRaylibFunctions(Environment& env) {
         return vec;
     },{},"Load random values sequence (replace LoadRandomSequence), no values repeated. No unload required.");
      RegisterAutoFunction("rl::TakeScreenshot",&TakeScreenshot,{},"Takes a screenshot of current screen (filename extension defines format)");
-     RegisterAutoFunction("rl::SetConfigFlags",&SetConfigFlags,{},"Setup init configuration flags (view FLAGS)");
+     RegisterAutoFunction("rl::SetConfigFlags",&SetConfigFlags,{},"Set init configuration flags (view FLAGS)");
      RegisterAutoFunction("rl::OpenURL",&OpenURL,{},"Open URL with default system browser (if available)");
      RegisterAutoFunction("rl::SetTraceLogLevel",&SetTraceLogLevel,{},"Set the current threshold (minimum) log level");
      //FIXME RegisterAutoFunction("rl::TraceLog",&TraceLog,{},"Show trace log messages (LOG_DEBUG, LOG_INFO, LOG_WARNING, LOG_ERROR...)");
@@ -770,7 +770,7 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::MemFree",&MemFree,{},"Internal memory free");
      //FIXME RegisterAutoFunction("rl::LoadFileData",&LoadFileData,{},"Load file data as byte array (read)");
      //FIXME RegisterAutoFunction("rl::UnloadFileData",&UnloadFileData,{},"Unload file data allocated by LoadFileData()");
-     RegisterAutoFunction("rl::SaveFileData",&SaveFileData,{},"Save data to file from byte array (write), returns true on success");
+     //FIXME RegisterAutoFunction("rl::SaveFileData",&SaveFileData,{},"Save data to file from byte array (write), returns true on success");
      //FIXME RegisterAutoFunction("rl::ExportDataAsCode",&ExportDataAsCode,{},"Export data to code (.h), returns true on success");
      //FIXME RegisterAutoFunction("rl::LoadFileText",&LoadFileText,{},"Load text data from file (read), returns a '\\0' terminated string");
      //FIXME RegisterAutoFunction("rl::UnloadFileText",&UnloadFileText,{},"Unload file text data allocated by LoadFileText()");
@@ -779,32 +779,35 @@ void RegisterRaylibFunctions(Environment& env) {
      //FIXME RegisterAutoFunction("rl::SetSaveFileDataCallback",&SetSaveFileDataCallback,{},"Set custom file binary data saver");
      //FIXME RegisterAutoFunction("rl::SetLoadFileTextCallback",&SetLoadFileTextCallback,{},"Set custom file text data loader");
      //FIXME RegisterAutoFunction("rl::SetSaveFileTextCallback",&SetSaveFileTextCallback,{},"Set custom file text data saver");
-     RegisterAutoFunction("rl::FileRename",&FileRename,{},"Rename file (if exists)");
-     RegisterAutoFunction("rl::FileRemove",&FileRemove,{},"Remove file (if exists)");
-     RegisterAutoFunction("rl::FileCopy",&FileCopy,{},"Copy file from one path to another, dstPath created if it doesn't exist");
-     RegisterAutoFunction("rl::FileMove",&FileMove,{},"Move file from one directory to another, dstPath created if it doesn't exist");
-     RegisterAutoFunction("rl::FileTextReplace",&FileTextReplace,{},"Replace text in an existing file");
-     RegisterAutoFunction("rl::FileTextFindIndex",&FileTextFindIndex,{},"Find text in existing file");
+     RegisterAutoFunction("rl::FileRename",&FileRename,{},"Rename file (if exists), returns 0 on success");
+     RegisterAutoFunction("rl::FileRemove",&FileRemove,{},"Remove file (if exists), returns 0 on success");
+     RegisterAutoFunction("rl::FileCopy",&FileCopy,{},"Copy file from one path to another, dstPath created if it doesn't exist, returns 0 on success");
+     RegisterAutoFunction("rl::FileMove",&FileMove,{},"Move file from one directory to another, dstPath created if it doesn't exist, returns 0 on success");
+     RegisterAutoFunction("rl::FileTextReplace",&FileTextReplace,{},"Replace text in an existing file, returns 0 on success");
+     RegisterAutoFunction("rl::FileTextFindIndex",&FileTextFindIndex,{},"Find text in existing file, returns -1 if index not found or index otherwise");
      RegisterAutoFunction("rl::FileExists",&FileExists,{},"Check if file exists");
-     RegisterAutoFunction("rl::DirectoryExists",&DirectoryExists,{},"Check if a directory path exists");
+     RegisterAutoFunction("rl::DirectoryExists",&DirectoryExists,{},"Check if directory path exists");
      RegisterAutoFunction("rl::IsFileExtension",&IsFileExtension,{},"Check file extension (recommended include point: .png, .wav)");
+     RegisterAutoFunction("rl::IsFileHidden",&IsFileHidden,{},"Check if file path (file or directory) is hidden by OS");
      RegisterAutoFunction("rl::GetFileLength",&GetFileLength,{},"Get file length in bytes (NOTE: GetFileSize() conflicts with windows.h)");
      RegisterAutoFunction("rl::GetFileModTime",&GetFileModTime,{},"Get file modification time (last write time)");
      RegisterAutoFunction("rl::GetFileExtension",&GetFileExtension,{},"Get pointer to extension for a filename string (includes dot: '.png')");
      RegisterAutoFunction("rl::GetFileName",&GetFileName,{},"Get pointer to filename for a path string");
      RegisterAutoFunction("rl::GetFileNameWithoutExt",&GetFileNameWithoutExt,{},"Get filename string without extension (uses static string)");
-     RegisterAutoFunction("rl::GetDirectoryPath",&GetDirectoryPath,{},"Get full path for a given fileName with path (uses static string)");
-     RegisterAutoFunction("rl::GetPrevDirectoryPath",&GetPrevDirectoryPath,{},"Get previous directory path for a given path (uses static string)");
+     RegisterAutoFunction("rl::GetDirectoryPath",&GetDirectoryPath,{},"Get full path for a provided fileName with path (uses static string)");
+     RegisterAutoFunction("rl::GetPrevDirectoryPath",&GetPrevDirectoryPath,{},"Get previous directory path for a provided path (uses static string)");
      RegisterAutoFunction("rl::GetWorkingDirectory",&GetWorkingDirectory,{},"Get current working directory (uses static string)");
      RegisterAutoFunction("rl::GetApplicationDirectory",&GetApplicationDirectory,{},"Get the directory of the running application (uses static string)");
      RegisterAutoFunction("rl::MakeDirectory",&MakeDirectory,{},"Create directories (including full path requested), returns 0 on success");
-     RegisterAutoFunction("rl::ChangeDirectory",&ChangeDirectory,{},"Change working directory, return true on success");
-     RegisterAutoFunction("rl::IsPathFile",&IsPathFile,{},"Check if a given path is a file or a directory");
+     RegisterAutoFunction("rl::ChangeDirectory",&ChangeDirectory,{},"Change working directory, returns 0 on success");
+     RegisterAutoFunction("rl::IsPathFile",&IsPathFile,{},"Check if provided path points to a file");
+     RegisterAutoFunction("rl::IsPathDirectory",&IsPathDirectory,{},"Check if provided path points to a directory");
+     RegisterAutoFunction("rl::IsPathAbsolute",&IsPathAbsolute,{},"Check if provided path is an absolute path");
      RegisterAutoFunction("rl::IsFileNameValid",&IsFileNameValid,{},"Check if fileName is valid for the platform/OS");
      //FIXME RegisterAutoFunction("rl::LoadDirectoryFiles",&LoadDirectoryFiles,{},"Load directory filepaths, files and directories, no subdirs scan");
-     RegisterAutoFunction("rl::LoadDirectoryFilesEx",&LoadDirectoryFilesEx,{},"Load directory filepaths with extension filtering and subdir scan; some filters available: *.*, FILES*, DIRS*");
+     RegisterAutoFunction("rl::LoadDirectoryFilesEx",&LoadDirectoryFilesEx,{},"Load directory filepaths with extension filtering and subdir scan; some filters available: '*.*','FILES*','DIRS*'");
      //FIXME RegisterAutoFunction("rl::UnloadDirectoryFiles",&UnloadDirectoryFiles,{},"Unload filepaths");
-     RegisterAutoFunction("rl::IsFileDropped",&IsFileDropped,{},"Check if a file has been dropped into window");
+     RegisterAutoFunction("rl::IsFileDropped",&IsFileDropped,{},"Check if file has been dropped into window");
      //FIXME RegisterAutoFunction("rl::LoadDroppedFiles",&LoadDroppedFiles,{},"Load dropped filepaths");
      //FIXME RegisterAutoFunction("rl::UnloadDroppedFiles",&UnloadDroppedFiles,{},"Unload dropped filepaths");
      RegisterAutoFunction("rl::GetDirectoryFileCount",&GetDirectoryFileCount,{},"Get the file count in a directory");
@@ -825,30 +828,30 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::StartAutomationEventRecording",&StartAutomationEventRecording,{},"Start recording automation events (AutomationEventList must be set)");
      RegisterAutoFunction("rl::StopAutomationEventRecording",&StopAutomationEventRecording,{},"Stop recording automation events");
      //FIXME RegisterAutoFunction("rl::PlayAutomationEvent",&PlayAutomationEvent,{},"Play a recorded automation event");
-     RegisterAutoFunction("rl::IsKeyPressed",&IsKeyPressed,{},"Check if a key has been pressed once");
-     RegisterAutoFunction("rl::IsKeyPressedRepeat",&IsKeyPressedRepeat,{},"Check if a key has been pressed again");
-     RegisterAutoFunction("rl::IsKeyDown",&IsKeyDown,{},"Check if a key is being pressed");
-     RegisterAutoFunction("rl::IsKeyReleased",&IsKeyReleased,{},"Check if a key has been released once");
-     RegisterAutoFunction("rl::IsKeyUp",&IsKeyUp,{},"Check if a key is NOT being pressed");
+     RegisterAutoFunction("rl::IsKeyPressed",&IsKeyPressed,{},"Check if key has been pressed once");
+     RegisterAutoFunction("rl::IsKeyPressedRepeat",&IsKeyPressedRepeat,{},"Check if key has been pressed again");
+     RegisterAutoFunction("rl::IsKeyDown",&IsKeyDown,{},"Check if key is being pressed");
+     RegisterAutoFunction("rl::IsKeyReleased",&IsKeyReleased,{},"Check if key has been released once");
+     RegisterAutoFunction("rl::IsKeyUp",&IsKeyUp,{},"Check if key is NOT being pressed");
      RegisterAutoFunction("rl::GetKeyPressed",&GetKeyPressed,{},"Get key pressed (keycode), call it multiple times for keys queued, returns 0 when the queue is empty");
      RegisterAutoFunction("rl::GetCharPressed",&GetCharPressed,{},"Get char pressed (unicode), call it multiple times for chars queued, returns 0 when the queue is empty");
      RegisterAutoFunction("rl::GetKeyName",&GetKeyName,{},"Get name of a QWERTY key on the current keyboard layout (eg returns string 'q' for KEY_A on an AZERTY keyboard)");
      RegisterAutoFunction("rl::SetExitKey",&SetExitKey,{},"Set a custom key to exit program (default is ESC)");
-     RegisterAutoFunction("rl::IsGamepadAvailable",&IsGamepadAvailable,{},"Check if a gamepad is available");
+     RegisterAutoFunction("rl::IsGamepadAvailable",&IsGamepadAvailable,{},"Check if gamepad is available");
      RegisterAutoFunction("rl::GetGamepadName",&GetGamepadName,{},"Get gamepad internal name id");
-     RegisterAutoFunction("rl::IsGamepadButtonPressed",&IsGamepadButtonPressed,{},"Check if a gamepad button has been pressed once");
-     RegisterAutoFunction("rl::IsGamepadButtonDown",&IsGamepadButtonDown,{},"Check if a gamepad button is being pressed");
-     RegisterAutoFunction("rl::IsGamepadButtonReleased",&IsGamepadButtonReleased,{},"Check if a gamepad button has been released once");
-     RegisterAutoFunction("rl::IsGamepadButtonUp",&IsGamepadButtonUp,{},"Check if a gamepad button is NOT being pressed");
+     RegisterAutoFunction("rl::IsGamepadButtonPressed",&IsGamepadButtonPressed,{},"Check if gamepad button has been pressed once");
+     RegisterAutoFunction("rl::IsGamepadButtonDown",&IsGamepadButtonDown,{},"Check if gamepad button is being pressed");
+     RegisterAutoFunction("rl::IsGamepadButtonReleased",&IsGamepadButtonReleased,{},"Check if gamepad button has been released once");
+     RegisterAutoFunction("rl::IsGamepadButtonUp",&IsGamepadButtonUp,{},"Check if gamepad button is NOT being pressed");
      RegisterAutoFunction("rl::GetGamepadButtonPressed",&GetGamepadButtonPressed,{},"Get the last gamepad button pressed");
      RegisterAutoFunction("rl::GetGamepadAxisCount",&GetGamepadAxisCount,{},"Get axis count for a gamepad");
      RegisterAutoFunction("rl::GetGamepadAxisMovement",&GetGamepadAxisMovement,{},"Get movement value for a gamepad axis");
      RegisterAutoFunction("rl::SetGamepadMappings",&SetGamepadMappings,{},"Set internal gamepad mappings (SDL_GameControllerDB)");
      RegisterAutoFunction("rl::SetGamepadVibration",&SetGamepadVibration,{},"Set gamepad vibration for both motors (duration in seconds)");
-     RegisterAutoFunction("rl::IsMouseButtonPressed",&IsMouseButtonPressed,{},"Check if a mouse button has been pressed once");
-     RegisterAutoFunction("rl::IsMouseButtonDown",&IsMouseButtonDown,{},"Check if a mouse button is being pressed");
-     RegisterAutoFunction("rl::IsMouseButtonReleased",&IsMouseButtonReleased,{},"Check if a mouse button has been released once");
-     RegisterAutoFunction("rl::IsMouseButtonUp",&IsMouseButtonUp,{},"Check if a mouse button is NOT being pressed");
+     RegisterAutoFunction("rl::IsMouseButtonPressed",&IsMouseButtonPressed,{},"Check if mouse button has been pressed once");
+     RegisterAutoFunction("rl::IsMouseButtonDown",&IsMouseButtonDown,{},"Check if mouse button is being pressed");
+     RegisterAutoFunction("rl::IsMouseButtonReleased",&IsMouseButtonReleased,{},"Check if mouse button has been released once");
+     RegisterAutoFunction("rl::IsMouseButtonUp",&IsMouseButtonUp,{},"Check if mouse button is NOT being pressed");
      RegisterAutoFunction("rl::GetMouseX",&GetMouseX,{},"Get mouse position X");
      RegisterAutoFunction("rl::GetMouseY",&GetMouseY,{},"Get mouse position Y");
      RegisterAutoFunction("rl::GetMousePosition",&GetMousePosition,{},"Get mouse position XY");
@@ -862,10 +865,10 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::GetTouchX",&GetTouchX,{},"Get touch position X for touch point 0 (relative to screen size)");
      RegisterAutoFunction("rl::GetTouchY",&GetTouchY,{},"Get touch position Y for touch point 0 (relative to screen size)");
      RegisterAutoFunction("rl::GetTouchPosition",&GetTouchPosition,{},"Get touch position XY for a touch point index (relative to screen size)");
-     RegisterAutoFunction("rl::GetTouchPointId",&GetTouchPointId,{},"Get touch point identifier for given index");
+     RegisterAutoFunction("rl::GetTouchPointId",&GetTouchPointId,{},"Get touch point identifier for provided index");
      RegisterAutoFunction("rl::GetTouchPointCount",&GetTouchPointCount,{},"Get number of touch points");
      RegisterAutoFunction("rl::SetGesturesEnabled",&SetGesturesEnabled,{},"Enable a set of gestures using flags");
-     RegisterAutoFunction("rl::IsGestureDetected",&IsGestureDetected,{},"Check if a gesture have been detected");
+     RegisterAutoFunction("rl::IsGestureDetected",&IsGestureDetected,{},"Check if gesture has been detected");
      RegisterAutoFunction("rl::GetGestureDetected",&GetGestureDetected,{},"Get latest detected gesture");
      RegisterAutoFunction("rl::GetGestureHoldDuration",&GetGestureHoldDuration,{},"Get gesture hold time in seconds");
      RegisterAutoFunction("rl::GetGestureDragVector",&GetGestureDragVector,{},"Get gesture drag vector");
@@ -885,38 +888,44 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::DrawLineStrip",&DrawLineStrip,{},"Draw lines sequence (using gl lines)");
      RegisterAutoFunction("rl::DrawLineBezier",&DrawLineBezier,{},"Draw line segment cubic-bezier in-out interpolation");
      RegisterAutoFunction("rl::DrawLineDashed",&DrawLineDashed,{},"Draw a dashed line");
-     RegisterAutoFunction("rl::DrawCircle",&DrawCircle,{},"Draw a color-filled circle");
-     RegisterAutoFunction("rl::DrawCircleV",&DrawCircleV,{},"Draw a color-filled circle (Vector version)");
-     RegisterAutoFunction("rl::DrawCircleGradient",&DrawCircleGradient,{},"Draw a gradient-filled circle");
-     RegisterAutoFunction("rl::DrawCircleSector",&DrawCircleSector,{},"Draw a piece of a circle");
-     RegisterAutoFunction("rl::DrawCircleSectorLines",&DrawCircleSectorLines,{},"Draw circle sector outline");
-     RegisterAutoFunction("rl::DrawCircleLines",&DrawCircleLines,{},"Draw circle outline");
-     RegisterAutoFunction("rl::DrawCircleLinesV",&DrawCircleLinesV,{},"Draw circle outline (Vector version)");
-     RegisterAutoFunction("rl::DrawEllipse",&DrawEllipse,{},"Draw ellipse");
-     RegisterAutoFunction("rl::DrawEllipseV",&DrawEllipseV,{},"Draw ellipse (Vector version)");
-     RegisterAutoFunction("rl::DrawEllipseLines",&DrawEllipseLines,{},"Draw ellipse outline");
-     RegisterAutoFunction("rl::DrawEllipseLinesV",&DrawEllipseLinesV,{},"Draw ellipse outline (Vector version)");
-     RegisterAutoFunction("rl::DrawRing",&DrawRing,{},"Draw ring");
-     RegisterAutoFunction("rl::DrawRingLines",&DrawRingLines,{},"Draw ring outline");
+     RegisterAutoFunction("rl::DrawTriangle",&DrawTriangle,{},"Draw a color-filled triangle, counter-clockwise vertex order");
+     RegisterAutoFunction("rl::DrawTriangleGradient",&DrawTriangleGradient,{},"Draw triangle with interpolated colors, counter-clockwise vertex/color order");
+     RegisterAutoFunction("rl::DrawTriangleLines",&DrawTriangleLines,{},"Draw triangle outline, counter-clockwise vertex order");
+     RegisterAutoFunction("rl::DrawTriangleLinesEx",&DrawTriangleLinesEx,{},"Draw triangle outline with line thickness, counter-clockwise vertex order");
+     RegisterAutoFunction("rl::DrawTriangleFan",&DrawTriangleFan,{},"Draw a triangle fan defined by points (first vertex is the center)");
+     RegisterAutoFunction("rl::DrawTriangleStrip",&DrawTriangleStrip,{},"Draw a triangle strip defined by points");
      RegisterAutoFunction("rl::DrawRectangle",&DrawRectangle,{},"Draw a color-filled rectangle");
      RegisterAutoFunction("rl::DrawRectangleV",&DrawRectangleV,{},"Draw a color-filled rectangle (Vector version)");
      RegisterAutoFunction("rl::DrawRectangleRec",&DrawRectangleRec,{},"Draw a color-filled rectangle");
      RegisterAutoFunction("rl::DrawRectanglePro",&DrawRectanglePro,{},"Draw a color-filled rectangle with pro parameters");
      RegisterAutoFunction("rl::DrawRectangleGradientV",&DrawRectangleGradientV,{},"Draw a vertical-gradient-filled rectangle");
      RegisterAutoFunction("rl::DrawRectangleGradientH",&DrawRectangleGradientH,{},"Draw a horizontal-gradient-filled rectangle");
-     RegisterAutoFunction("rl::DrawRectangleGradientEx",&DrawRectangleGradientEx,{},"Draw a gradient-filled rectangle with custom vertex colors");
+     RegisterAutoFunction("rl::DrawRectangleGradientEx",&DrawRectangleGradientEx,{},"Draw a gradient-filled rectangle with custom vertex colors, counter-clockwise color order");
      RegisterAutoFunction("rl::DrawRectangleLines",&DrawRectangleLines,{},"Draw rectangle outline");
-     RegisterAutoFunction("rl::DrawRectangleLinesEx",&DrawRectangleLinesEx,{},"Draw rectangle outline with extended parameters");
+     RegisterAutoFunction("rl::DrawRectangleLinesEx",&DrawRectangleLinesEx,{},"Draw rectangle outline with line thickness");
      RegisterAutoFunction("rl::DrawRectangleRounded",&DrawRectangleRounded,{},"Draw rectangle with rounded edges");
      RegisterAutoFunction("rl::DrawRectangleRoundedLines",&DrawRectangleRoundedLines,{},"Draw rectangle lines with rounded edges");
-     RegisterAutoFunction("rl::DrawRectangleRoundedLinesEx",&DrawRectangleRoundedLinesEx,{},"Draw rectangle with rounded edges outline");
-     RegisterAutoFunction("rl::DrawTriangle",&DrawTriangle,{},"Draw a color-filled triangle (vertex in counter-clockwise order!)");
-     RegisterAutoFunction("rl::DrawTriangleLines",&DrawTriangleLines,{},"Draw triangle outline (vertex in counter-clockwise order!)");
-     RegisterAutoFunction("rl::DrawTriangleFan",&DrawTriangleFan,{},"Draw a triangle fan defined by points (first vertex is the center)");
-     RegisterAutoFunction("rl::DrawTriangleStrip",&DrawTriangleStrip,{},"Draw a triangle strip defined by points");
-     RegisterAutoFunction("rl::DrawPoly",&DrawPoly,{},"Draw a regular polygon (Vector version)");
+     RegisterAutoFunction("rl::DrawRectangleRoundedLinesEx",&DrawRectangleRoundedLinesEx,{},"Draw rectangle lines with rounded edges outline and line thickness");
+     RegisterAutoFunction("rl::DrawPoly",&DrawPoly,{},"Draw a polygon of n sides");
      RegisterAutoFunction("rl::DrawPolyLines",&DrawPolyLines,{},"Draw a polygon outline of n sides");
-     RegisterAutoFunction("rl::DrawPolyLinesEx",&DrawPolyLinesEx,{},"Draw a polygon outline of n sides with extended parameters");
+     RegisterAutoFunction("rl::DrawPolyLinesEx",&DrawPolyLinesEx,{},"Draw a polygon outline of n sides with line thickness");
+     RegisterAutoFunction("rl::DrawCircle",&DrawCircle,{},"Draw a color-filled circle");
+     RegisterAutoFunction("rl::DrawCircleV",&DrawCircleV,{},"Draw a color-filled circle (Vector version)");
+     RegisterAutoFunction("rl::DrawCircleGradient",&DrawCircleGradient,{},"Draw a gradient-filled circle");
+     RegisterAutoFunction("rl::DrawCircleSector",&DrawCircleSector,{},"Draw a piece of a circle");
+     RegisterAutoFunction("rl::DrawCircleSectorLines",&DrawCircleSectorLines,{},"Draw circle sector outline");
+     RegisterAutoFunction("rl::DrawCircleSectorLinesEx",&DrawCircleSectorLinesEx,{},"Draw circle sector outline with thickness");
+     RegisterAutoFunction("rl::DrawCircleLines",&DrawCircleLines,{},"Draw circle outline");
+     RegisterAutoFunction("rl::DrawCircleLinesV",&DrawCircleLinesV,{},"Draw circle outline (Vector version)");
+     RegisterAutoFunction("rl::DrawCircleLinesEx",&DrawCircleLinesEx,{},"Draw circle outline with line thickness");
+     RegisterAutoFunction("rl::DrawEllipse",&DrawEllipse,{},"Draw ellipse");
+     RegisterAutoFunction("rl::DrawEllipseV",&DrawEllipseV,{},"Draw ellipse (Vector version)");
+     RegisterAutoFunction("rl::DrawEllipseLines",&DrawEllipseLines,{},"Draw ellipse outline");
+     RegisterAutoFunction("rl::DrawEllipseLinesV",&DrawEllipseLinesV,{},"Draw ellipse outline (Vector version)");
+     RegisterAutoFunction("rl::DrawEllipseLinesEx",&DrawEllipseLinesEx,{},"Draw ellipse outline with line thickness");
+     RegisterAutoFunction("rl::DrawRing",&DrawRing,{},"Draw ring");
+     RegisterAutoFunction("rl::DrawRingLines",&DrawRingLines,{},"Draw ring outline");
+     RegisterAutoFunction("rl::DrawRingLinesEx",&DrawRingLinesEx,{},"Draw ring outline with line thickness");
      RegisterAutoFunction("rl::DrawSplineLinear",&DrawSplineLinear,{},"Draw spline: Linear, minimum 2 points");
      RegisterAutoFunction("rl::DrawSplineBasis",&DrawSplineBasis,{},"Draw spline: B-Spline, minimum 4 points");
      RegisterAutoFunction("rl::DrawSplineCatmullRom",&DrawSplineCatmullRom,{},"Draw spline: Catmull-Rom, minimum 4 points");
@@ -930,12 +939,12 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::GetSplinePointLinear",&GetSplinePointLinear,{},"Get (evaluate) spline point: Linear");
      RegisterAutoFunction("rl::GetSplinePointBasis",&GetSplinePointBasis,{},"Get (evaluate) spline point: B-Spline");
      RegisterAutoFunction("rl::GetSplinePointCatmullRom",&GetSplinePointCatmullRom,{},"Get (evaluate) spline point: Catmull-Rom");
-     RegisterAutoFunction("rl::GetSplinePointBezierQuad",&GetSplinePointBezierQuad,{},"Get (evaluate) spline point: Quadratic Bezier");
+     RegisterAutoFunction("rl::GetSplinePointBezierQuadratic",&GetSplinePointBezierQuadratic,{},"Get (evaluate) spline point: Quadratic Bezier");
      RegisterAutoFunction("rl::GetSplinePointBezierCubic",&GetSplinePointBezierCubic,{},"Get (evaluate) spline point: Cubic Bezier");
      RegisterAutoFunction("rl::CheckCollisionRecs",&CheckCollisionRecs,{},"Check collision between two rectangles");
      RegisterAutoFunction("rl::CheckCollisionCircles",&CheckCollisionCircles,{},"Check collision between two circles");
      RegisterAutoFunction("rl::CheckCollisionCircleRec",&CheckCollisionCircleRec,{},"Check collision between circle and rectangle");
-     RegisterAutoFunction("rl::CheckCollisionCircleLine",&CheckCollisionCircleLine,{},"Check if circle collides with a line created betweeen two points [p1] and [p2]");
+     RegisterAutoFunction("rl::CheckCollisionCircleLine",&CheckCollisionCircleLine,{},"Check if circle collides with a line created between two points [p1] and [p2]");
      RegisterAutoFunction("rl::CheckCollisionPointRec",&CheckCollisionPointRec,{},"Check if point is inside rectangle");
      RegisterAutoFunction("rl::CheckCollisionPointCircle",&CheckCollisionPointCircle,{},"Check if point is inside circle");
      RegisterAutoFunction("rl::CheckCollisionPointTriangle",&CheckCollisionPointTriangle,{},"Check if point is inside a triangle");
@@ -949,7 +958,7 @@ void RegisterRaylibFunctions(Environment& env) {
      //FIXME RegisterAutoFunction("rl::LoadImageAnimFromMemory",&LoadImageAnimFromMemory,{},"Load image sequence from memory buffer");
      //FIXME RegisterAutoFunction("rl::LoadImageFromMemory",&LoadImageFromMemory,{},"Load image from memory buffer, fileType refers to extension: i.e. '.png'");
      RegisterAutoFunction("rl::LoadImageFromTexture",&LoadImageFromTexture,{},"Load image from GPU texture data");
-     RegisterAutoFunction("rl::LoadImageFromScreen",&LoadImageFromScreen,{},"Load image from screen buffer and (screenshot)");
+     RegisterAutoFunction("rl::LoadImageFromScreen",&LoadImageFromScreen,{},"Load image from screen buffer (screenshot)");
      RegisterAutoFunction("rl::IsImageValid",&IsImageValid,{},"Check if an image is valid (data and parameters)");
      RegisterAutoFunction("rl::UnloadImage",&UnloadImage,{},"Unload image from CPU memory (RAM)");
      RegisterAutoFunction("rl::ExportImage",&ExportImage,{},"Export image data to file, returns true on success");
@@ -1000,35 +1009,45 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::UnloadImagePalette",&UnloadImagePalette,{},"Unload colors palette loaded with LoadImagePalette()");
      RegisterAutoFunction("rl::GetImageAlphaBorder",&GetImageAlphaBorder,{},"Get image alpha border rectangle");
      RegisterAutoFunction("rl::GetImageColor",&GetImageColor,{},"Get image pixel color at (x, y) position");
-     RegisterAutoFunction("rl::ImageClearBackground",&ImageClearBackground,{},"Clear image background with given color");
+     RegisterAutoFunction("rl::ImageClearBackground",&ImageClearBackground,{},"Clear image background with provided color");
      RegisterAutoFunction("rl::ImageDrawPixel",&ImageDrawPixel,{},"Draw pixel within an image");
      RegisterAutoFunction("rl::ImageDrawPixelV",&ImageDrawPixelV,{},"Draw pixel within an image (Vector version)");
      RegisterAutoFunction("rl::ImageDrawLine",&ImageDrawLine,{},"Draw line within an image");
      RegisterAutoFunction("rl::ImageDrawLineV",&ImageDrawLineV,{},"Draw line within an image (Vector version)");
      RegisterAutoFunction("rl::ImageDrawLineEx",&ImageDrawLineEx,{},"Draw a line defining thickness within an image");
+     RegisterAutoFunction("rl::ImageDrawLineStrip",&ImageDrawLineStrip,{},"Draw a lines sequence within an image");
+     RegisterAutoFunction("rl::ImageDrawTriangle",&ImageDrawTriangle,{},"Draw triangle within an image");
+     RegisterAutoFunction("rl::ImageDrawTriangleGradient",&ImageDrawTriangleGradient,{},"Draw triangle with interpolated colors within an image");
+     RegisterAutoFunction("rl::ImageDrawTriangleLines",&ImageDrawTriangleLines,{},"Draw triangle outline within an image");
+     RegisterAutoFunction("rl::ImageDrawTriangleFan",&ImageDrawTriangleFan,{},"Draw a triangle fan defined by points within an image (first vertex is the center)");
+     RegisterAutoFunction("rl::ImageDrawTriangleStrip",&ImageDrawTriangleStrip,{},"Draw a triangle strip defined by points within an image");
+     RegisterAutoFunction("rl::ImageDrawRectangle",&ImageDrawRectangle,{},"Draw rectangle within an image");
+     RegisterAutoFunction("rl::ImageDrawRectangleV",&ImageDrawRectangleV,{},"Draw rectangle within an image (Vector version)");
+     RegisterAutoFunction("rl::ImageDrawRectangleRec",&ImageDrawRectangleRec,{},"Draw rectangle within an image");
+     RegisterAutoFunction("rl::ImageDrawRectanglePro",&ImageDrawRectanglePro,{},"Draw a color-filled rectangle with pro parameters within and image");
+     RegisterAutoFunction("rl::ImageDrawRectangleLines",&ImageDrawRectangleLines,{},"Draw rectangle lines within an image");
+     RegisterAutoFunction("rl::ImageDrawRectangleLinesEx",&ImageDrawRectangleLinesEx,{},"Draw rectangle lines within an image with line thickness");
+     RegisterAutoFunction("rl::ImageDrawRectangleGradientEx",&ImageDrawRectangleGradientEx,{},"Draw rectangle with gradient colors within an image, counter-clockwise color order");
      RegisterAutoFunction("rl::ImageDrawCircle",&ImageDrawCircle,{},"Draw a filled circle within an image");
      RegisterAutoFunction("rl::ImageDrawCircleV",&ImageDrawCircleV,{},"Draw a filled circle within an image (Vector version)");
      RegisterAutoFunction("rl::ImageDrawCircleLines",&ImageDrawCircleLines,{},"Draw circle outline within an image");
      RegisterAutoFunction("rl::ImageDrawCircleLinesV",&ImageDrawCircleLinesV,{},"Draw circle outline within an image (Vector version)");
-     RegisterAutoFunction("rl::ImageDrawRectangle",&ImageDrawRectangle,{},"Draw rectangle within an image");
-     RegisterAutoFunction("rl::ImageDrawRectangleV",&ImageDrawRectangleV,{},"Draw rectangle within an image (Vector version)");
-     RegisterAutoFunction("rl::ImageDrawRectangleRec",&ImageDrawRectangleRec,{},"Draw rectangle within an image");
-     RegisterAutoFunction("rl::ImageDrawRectangleLines",&ImageDrawRectangleLines,{},"Draw rectangle lines within an image");
-     RegisterAutoFunction("rl::ImageDrawTriangle",&ImageDrawTriangle,{},"Draw triangle within an image");
-     RegisterAutoFunction("rl::ImageDrawTriangleEx",&ImageDrawTriangleEx,{},"Draw triangle with interpolated colors within an image");
-     RegisterAutoFunction("rl::ImageDrawTriangleLines",&ImageDrawTriangleLines,{},"Draw triangle outline within an image");
-     RegisterAutoFunction("rl::ImageDrawTriangleFan",&ImageDrawTriangleFan,{},"Draw a triangle fan defined by points within an image (first vertex is the center)");
-     RegisterAutoFunction("rl::ImageDrawTriangleStrip",&ImageDrawTriangleStrip,{},"Draw a triangle strip defined by points within an image");
-     RegisterAutoFunction("rl::ImageDraw",&ImageDraw,{},"Draw a source image within a destination image (tint applied to source)");
+     RegisterAutoFunction("rl::ImageDrawCircleGradient",&ImageDrawCircleGradient,{},"Draw a gradient-filled circle within an image");
+     RegisterAutoFunction("rl::ImageDrawImage",&ImageDrawImage,{},"Draw an image within an image");
+     RegisterAutoFunction("rl::ImageDrawImageEx",&ImageDrawImageEx,{},"Draw an image with scaling and rotation within an image");
+     RegisterAutoFunction("rl::ImageDrawImageRec",&ImageDrawImageRec,{},"Draw a part of an image defined by a rectangle within an image");
+     RegisterAutoFunction("rl::ImageDrawImagePro",&ImageDrawImagePro,{},"Draw a part of an image defined by a rectangle into destination rectangle, with scaling and rotation, within an image");
      RegisterAutoFunction("rl::ImageDrawText",&ImageDrawText,{},"Draw text (using default font) within an image (destination)");
      //FIXME RegisterAutoFunction("rl::ImageDrawTextEx",&ImageDrawTextEx,{},"Draw text (custom sprite font) within an image (destination)");
+     RegisterAutoFunction("rl::ImageDrawTextPro",&ImageDrawTextPro,{},"Draw text using Font and pro parameters (rotation)");
      RegisterAutoFunction("rl::LoadTexture",&LoadTexture,{},"Load texture from file into GPU memory (VRAM)");
      RegisterAutoFunction("rl::LoadTextureFromImage",&LoadTextureFromImage,{},"Load texture from image data");
      RegisterAutoFunction("rl::LoadTextureCubemap",&LoadTextureCubemap,{},"Load cubemap from image, multiple image cubemap layouts supported");
      RegisterAutoFunction("rl::LoadRenderTexture",&LoadRenderTexture,{},"Load texture for rendering (framebuffer)");
-     RegisterAutoFunction("rl::IsTextureValid",&IsTextureValid,{},"Check if a texture is valid (loaded in GPU)");
+     RegisterAutoFunction("rl::LoadRenderTextureEx",&LoadRenderTextureEx,{},"Load texture for rendering (framebuffer), with specific format");
+     RegisterAutoFunction("rl::IsTextureValid",&IsTextureValid,{},"Check if texture is valid (loaded in GPU)");
      RegisterAutoFunction("rl::UnloadTexture",&UnloadTexture,{},"Unload texture from GPU memory (VRAM)");
-     RegisterAutoFunction("rl::IsRenderTextureValid",&IsRenderTextureValid,{},"Check if a render texture is valid (loaded in GPU)");
+     RegisterAutoFunction("rl::IsRenderTextureValid",&IsRenderTextureValid,{},"Check if render texture is valid (loaded in GPU)");
      RegisterAutoFunction("rl::UnloadRenderTexture",&UnloadRenderTexture,{},"Unload render texture from GPU memory (VRAM)");
      //FIXME RegisterAutoFunction("rl::UpdateTexture",&UpdateTexture,{},"Update GPU texture with new data (pixels should be able to fill texture)");
      //FIXME RegisterAutoFunction("rl::UpdateTextureRec",&UpdateTextureRec,{},"Update GPU texture rectangle with new data (pixels and rec should fit in texture)");
@@ -1037,10 +1056,10 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::SetTextureWrap",&SetTextureWrap,{},"Set texture wrapping mode");
      RegisterAutoFunction("rl::DrawTexture",&DrawTexture,{},"Draw a Texture2D");
      RegisterAutoFunction("rl::DrawTextureV",&DrawTextureV,{},"Draw a Texture2D with position defined as Vector2");
-     RegisterAutoFunction("rl::DrawTextureEx",&DrawTextureEx,{},"Draw a Texture2D with extended parameters");
+     RegisterAutoFunction("rl::DrawTextureEx",&DrawTextureEx,{},"Draw a Texture2D with rotation and scale");
      RegisterAutoFunction("rl::DrawTextureRec",&DrawTextureRec,{},"Draw a part of a texture defined by a rectangle");
-     RegisterAutoFunction("rl::DrawTexturePro",&DrawTexturePro,{},"Draw a part of a texture defined by a rectangle with 'pro' parameters");
-     RegisterAutoFunction("rl::DrawTextureNPatch",&DrawTextureNPatch,{},"Draws a texture (or part of it) that stretches or shrinks nicely");
+     RegisterAutoFunction("rl::DrawTexturePro",&DrawTexturePro,{},"Draw a part of a texture defined by a source rectangle to destination rectangle, with scaling and rotation");
+     RegisterAutoFunction("rl::DrawTextureNPatch",&DrawTextureNPatch,{},"Draw a texture (or part of it) that stretches or shrinks nicely");
      RegisterAutoFunction("rl::ColorIsEqual",&ColorIsEqual,{},"Check if two colors are equal");
      RegisterAutoFunction("rl::Fade",&Fade,{},"Get color with alpha applied, alpha goes from 0.0f to 1.0f");
      RegisterAutoFunction("rl::ColorToInt",&ColorToInt,{},"Get hexadecimal value for a Color (0xRRGGBBAA)");
@@ -1055,15 +1074,15 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::ColorAlphaBlend",&ColorAlphaBlend,{},"Get src alpha-blended into dst color with tint");
      RegisterAutoFunction("rl::ColorLerp",&ColorLerp,{},"Get color lerp interpolation between two colors, factor [0.0f..1.0f]");
      RegisterAutoFunction("rl::GetColor",&GetColor,{},"Get Color structure from hexadecimal value");
-     RegisterAutoFunction("rl::GetPixelColor",&GetPixelColor,{},"Get Color from a source pixel pointer of certain format");
+     //FIXME RegisterAutoFunction("rl::GetPixelColor",&GetPixelColor,{},"Get Color from a source pixel pointer of certain format");
      RegisterAutoFunction("rl::SetPixelColor",&SetPixelColor,{},"Set color formatted into destination pixel pointer");
      RegisterAutoFunction("rl::GetPixelDataSize",&GetPixelDataSize,{},"Get pixel data size in bytes for certain format");
      RegisterAutoFunction("rl::GetFontDefault",&GetFontDefault,{},"Get the default Font");
      RegisterAutoFunction("rl::LoadFont",&LoadFont,{},"Load font from file into GPU memory (VRAM)");
-     //FIXME RegisterAutoFunction("rl::LoadFontEx",&LoadFontEx,{},"Load font from file with extended parameters, use NULL for codepoints and 0 for codepointCount to load the default character set, font size is provided in pixels height");
+     //FIXME RegisterAutoFunction("rl::LoadFontEx",&LoadFontEx,{},"Load font from file with defined codepoints and generation size, use NULL for codepoints and 0 for codepointCount to load the default character set, font size is provided in pixels height");
      RegisterAutoFunction("rl::LoadFontFromImage",&LoadFontFromImage,{},"Load font from Image (XNA style)");
      //FIXME RegisterAutoFunction("rl::LoadFontFromMemory",&LoadFontFromMemory,{},"Load font from memory buffer, fileType refers to extension: i.e. '.ttf'");
-     RegisterAutoFunction("rl::IsFontValid",&IsFontValid,{},"Check if a font is valid (font data loaded, WARNING: GPU texture not checked)");
+     RegisterAutoFunction("rl::IsFontValid",&IsFontValid,{},"Check if font is valid (font data loaded, WARNING: GPU texture not checked)");
      //FIXME RegisterAutoFunction("rl::LoadFontData",&LoadFontData,{},"Load font data for further use");
      //FIXME RegisterAutoFunction("rl::GenImageFontAtlas",&GenImageFontAtlas,{},"Generate image font atlas using chars info");
      RegisterAutoFunction("rl::UnloadFontData",&UnloadFontData,{},"Unload font chars info data (RAM)");
@@ -1074,7 +1093,7 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::DrawTextEx",&DrawTextEx,{},"Draw text using font and additional parameters");
      RegisterAutoFunction("rl::DrawTextPro",&DrawTextPro,{},"Draw text using Font and pro parameters (rotation)");
      RegisterAutoFunction("rl::DrawTextCodepoint",&DrawTextCodepoint,{},"Draw one character (codepoint)");
-     //FIXME RegisterAutoFunction("rl::DrawTextCodepoints",&DrawTextCodepoints,{},"Draw multiple character (codepoint)");
+     //FIXME RegisterAutoFunction("rl::DrawTextCodepoints",&DrawTextCodepoints,{},"Draw multiple characters (codepoint)");
      RegisterAutoFunction("rl::SetTextLineSpacing",&SetTextLineSpacing,{},"Set vertical line spacing when drawing with line-breaks");
      RegisterAutoFunction("rl::MeasureText",&MeasureText,{},"Measure string width for default font");
      RegisterAutoFunction("rl::MeasureTextEx",&MeasureTextEx,{},"Measure string size for Font");
@@ -1094,7 +1113,7 @@ void RegisterRaylibFunctions(Environment& env) {
      //FIXME RegisterAutoFunction("rl::LoadTextLines",&LoadTextLines,{},"Load text as separate lines ('\\n')");
      //FIXME RegisterAutoFunction("rl::UnloadTextLines",&UnloadTextLines,{},"Unload text lines");
      //FIXME RegisterAutoFunction("rl::TextCopy",&TextCopy,{},"Copy one string to another, returns bytes copied");
-     RegisterAutoFunction("rl::TextIsEqual",&TextIsEqual,{},"Check if two text string are equal");
+     RegisterAutoFunction("rl::TextIsEqual",&TextIsEqual,{},"Check if two text strings are equal");
      RegisterAutoFunction("rl::TextLength",&TextLength,{},"Get text length, checks for '\\0' ending");
      //FIXME RegisterAutoFunction("rl::TextFormat",&TextFormat,{},"Text formatting with variables (sprintf() style)");
      RegisterAutoFunction("rl::TextSubtext",&TextSubtext,{},"Get a piece of a text string");
@@ -1120,14 +1139,14 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::DrawLine3D",&DrawLine3D,{},"Draw a line in 3D world space");
      RegisterAutoFunction("rl::DrawPoint3D",&DrawPoint3D,{},"Draw a point in 3D space, actually a small line");
      RegisterAutoFunction("rl::DrawCircle3D",&DrawCircle3D,{},"Draw a circle in 3D world space");
-     RegisterAutoFunction("rl::DrawTriangle3D",&DrawTriangle3D,{},"Draw a color-filled triangle (vertex in counter-clockwise order!)");
+     RegisterAutoFunction("rl::DrawTriangle3D",&DrawTriangle3D,{},"Draw a color-filled triangle, counter-clockwise vertex order");
      RegisterAutoFunction("rl::DrawTriangleStrip3D",&DrawTriangleStrip3D,{},"Draw a triangle strip defined by points");
      RegisterAutoFunction("rl::DrawCube",&DrawCube,{},"Draw cube");
      RegisterAutoFunction("rl::DrawCubeV",&DrawCubeV,{},"Draw cube (Vector version)");
      RegisterAutoFunction("rl::DrawCubeWires",&DrawCubeWires,{},"Draw cube wires");
      RegisterAutoFunction("rl::DrawCubeWiresV",&DrawCubeWiresV,{},"Draw cube wires (Vector version)");
      RegisterAutoFunction("rl::DrawSphere",&DrawSphere,{},"Draw sphere");
-     RegisterAutoFunction("rl::DrawSphereEx",&DrawSphereEx,{},"Draw sphere with extended parameters");
+     RegisterAutoFunction("rl::DrawSphereEx",&DrawSphereEx,{},"Draw sphere with defined rings and slices");
      RegisterAutoFunction("rl::DrawSphereWires",&DrawSphereWires,{},"Draw sphere wires");
      RegisterAutoFunction("rl::DrawCylinder",&DrawCylinder,{},"Draw a cylinder/cone");
      RegisterAutoFunction("rl::DrawCylinderEx",&DrawCylinderEx,{},"Draw a cylinder with base at startPos and top at endPos");
@@ -1140,17 +1159,17 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::DrawGrid",&DrawGrid,{},"Draw a grid (centered at (0, 0, 0))");
      RegisterAutoFunction("rl::LoadModel",&LoadModel,{},"Load model from files (meshes and materials)");
      RegisterAutoFunction("rl::LoadModelFromMesh",&LoadModelFromMesh,{},"Load model from generated mesh (default material)");
-     RegisterAutoFunction("rl::IsModelValid",&IsModelValid,{},"Check if a model is valid (loaded in GPU, VAO/VBOs)");
+     RegisterAutoFunction("rl::IsModelValid",&IsModelValid,{},"Check if model is valid (loaded in GPU, VAO/VBOs)");
      RegisterAutoFunction("rl::UnloadModel",&UnloadModel,{},"Unload model (including meshes) from memory (RAM and/or VRAM)");
      RegisterAutoFunction("rl::GetModelBoundingBox",&GetModelBoundingBox,{},"Compute model bounding box limits (considers all meshes)");
      RegisterAutoFunction("rl::DrawModel",&DrawModel,{},"Draw a model (with texture if set)");
-     RegisterAutoFunction("rl::DrawModelEx",&DrawModelEx,{},"Draw a model with extended parameters");
+     RegisterAutoFunction("rl::DrawModelEx",&DrawModelEx,{},"Draw a model with custom transform");
      RegisterAutoFunction("rl::DrawModelWires",&DrawModelWires,{},"Draw a model wires (with texture if set)");
-     RegisterAutoFunction("rl::DrawModelWiresEx",&DrawModelWiresEx,{},"Draw a model wires (with texture if set) with extended parameters");
+     RegisterAutoFunction("rl::DrawModelWiresEx",&DrawModelWiresEx,{},"Draw a model wires with custom transform");
      RegisterAutoFunction("rl::DrawBoundingBox",&DrawBoundingBox,{},"Draw bounding box (wires)");
      RegisterAutoFunction("rl::DrawBillboard",&DrawBillboard,{},"Draw a billboard texture");
-     RegisterAutoFunction("rl::DrawBillboardRec",&DrawBillboardRec,{},"Draw a billboard texture defined by source");
-     RegisterAutoFunction("rl::DrawBillboardPro",&DrawBillboardPro,{},"Draw a billboard texture defined by source and rotation");
+     RegisterAutoFunction("rl::DrawBillboardRec",&DrawBillboardRec,{},"Draw a billboard texture defined by rectangle");
+     RegisterAutoFunction("rl::DrawBillboardPro",&DrawBillboardPro,{},"Draw a billboard texture defined by source rectangle with scaling and rotation");
      RegisterAutoFunction("rl::UploadMesh",&UploadMesh,{},"Upload mesh vertex data in GPU and provide VAO/VBO ids");
      //FIXME RegisterAutoFunction("rl::UpdateMeshBuffer",&UpdateMeshBuffer,{},"Update mesh vertex data in GPU for a specific buffer index");
      RegisterAutoFunction("rl::UnloadMesh",&UnloadMesh,{},"Unload mesh data from CPU and GPU");
@@ -1173,7 +1192,7 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::GenMeshCubicmap",&GenMeshCubicmap,{},"Generate cubes-based map mesh from image data");
      //FIXME RegisterAutoFunction("rl::LoadMaterials",&LoadMaterials,{},"Load materials from model file");
      RegisterAutoFunction("rl::LoadMaterialDefault",&LoadMaterialDefault,{},"Load default material (Supports: DIFFUSE, SPECULAR, NORMAL maps)");
-     RegisterAutoFunction("rl::IsMaterialValid",&IsMaterialValid,{},"Check if a material is valid (shader assigned, map textures loaded in GPU)");
+     RegisterAutoFunction("rl::IsMaterialValid",&IsMaterialValid,{},"Check if material is valid (shader assigned, map textures loaded in GPU)");
      RegisterAutoFunction("rl::UnloadMaterial",&UnloadMaterial,{},"Unload material from GPU memory (VRAM)");
      RegisterAutoFunction("rl::SetMaterialTexture",&SetMaterialTexture,{},"Set texture for a material map type (MATERIAL_MAP_DIFFUSE, MATERIAL_MAP_SPECULAR...)");
      RegisterAutoFunction("rl::SetModelMeshMaterial",&SetModelMeshMaterial,{},"Set material for a mesh");
@@ -1197,22 +1216,22 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::GetMasterVolume",&GetMasterVolume,{},"Get master volume (listener)");
      RegisterAutoFunction("rl::LoadWave",&LoadWave,{},"Load wave data from file");
      //FIXME RegisterAutoFunction("rl::LoadWaveFromMemory",&LoadWaveFromMemory,{},"Load wave from memory buffer, fileType refers to extension: i.e. '.wav'");
-     RegisterAutoFunction("rl::IsWaveValid",&IsWaveValid,{},"Checks if wave data is valid (data loaded and parameters)");
+     RegisterAutoFunction("rl::IsWaveValid",&IsWaveValid,{},"Check if wave data is valid (data loaded and parameters)");
      RegisterAutoFunction("rl::LoadSound",&LoadSound,{},"Load sound from file");
      RegisterAutoFunction("rl::LoadSoundFromWave",&LoadSoundFromWave,{},"Load sound from wave data");
-     RegisterAutoFunction("rl::LoadSoundAlias",&LoadSoundAlias,{},"Create a new sound that shares the same sample data as the source sound, does not own the sound data");
-     RegisterAutoFunction("rl::IsSoundValid",&IsSoundValid,{},"Checks if a sound is valid (data loaded and buffers initialized)");
+     RegisterAutoFunction("rl::LoadSoundAlias",&LoadSoundAlias,{},"Load sound alias, new sound that shares the same sample data as the source sound, does not own the sound data");
+     RegisterAutoFunction("rl::IsSoundValid",&IsSoundValid,{},"Check if sound is valid (data loaded and buffers initialized)");
      //FIXME RegisterAutoFunction("rl::UpdateSound",&UpdateSound,{},"Update sound buffer with new data (default data format: 32 bit float, stereo)");
      RegisterAutoFunction("rl::UnloadWave",&UnloadWave,{},"Unload wave data");
      RegisterAutoFunction("rl::UnloadSound",&UnloadSound,{},"Unload sound");
-     RegisterAutoFunction("rl::UnloadSoundAlias",&UnloadSoundAlias,{},"Unload a sound alias (does not deallocate sample data)");
+     RegisterAutoFunction("rl::UnloadSoundAlias",&UnloadSoundAlias,{},"Unload sound alias (does not deallocate sample data)");
      RegisterAutoFunction("rl::ExportWave",&ExportWave,{},"Export wave data to file, returns true on success");
      RegisterAutoFunction("rl::ExportWaveAsCode",&ExportWaveAsCode,{},"Export wave sample data to code (.h), returns true on success");
      RegisterAutoFunction("rl::PlaySound",&PlaySound,{},"Play a sound");
      RegisterAutoFunction("rl::StopSound",&StopSound,{},"Stop playing a sound");
      RegisterAutoFunction("rl::PauseSound",&PauseSound,{},"Pause a sound");
      RegisterAutoFunction("rl::ResumeSound",&ResumeSound,{},"Resume a paused sound");
-     RegisterAutoFunction("rl::IsSoundPlaying",&IsSoundPlaying,{},"Check if a sound is currently playing");
+     RegisterAutoFunction("rl::IsSoundPlaying",&IsSoundPlaying,{},"Check if sound is currently playing");
      RegisterAutoFunction("rl::SetSoundVolume",&SetSoundVolume,{},"Set volume for a sound (1.0 is max level)");
      RegisterAutoFunction("rl::SetSoundPitch",&SetSoundPitch,{},"Set pitch for a sound (1.0 is base level)");
      RegisterAutoFunction("rl::SetSoundPan",&SetSoundPan,{},"Set pan for a sound (-1.0 left, 0.0 center, 1.0 right)");
@@ -1223,22 +1242,22 @@ void RegisterRaylibFunctions(Environment& env) {
      //FIXME RegisterAutoFunction("rl::UnloadWaveSamples",&UnloadWaveSamples,{},"Unload samples data loaded with LoadWaveSamples()");
      RegisterAutoFunction("rl::LoadMusicStream",&LoadMusicStream,{},"Load music stream from file");
      //FIXME RegisterAutoFunction("rl::LoadMusicStreamFromMemory",&LoadMusicStreamFromMemory,{},"Load music stream from data");
-     RegisterAutoFunction("rl::IsMusicValid",&IsMusicValid,{},"Checks if a music stream is valid (context and buffers initialized)");
+     RegisterAutoFunction("rl::IsMusicValid",&IsMusicValid,{},"Check if music stream is valid (context and buffers initialized)");
      RegisterAutoFunction("rl::UnloadMusicStream",&UnloadMusicStream,{},"Unload music stream");
      RegisterAutoFunction("rl::PlayMusicStream",&PlayMusicStream,{},"Start music playing");
      RegisterAutoFunction("rl::IsMusicStreamPlaying",&IsMusicStreamPlaying,{},"Check if music is playing");
-     RegisterAutoFunction("rl::UpdateMusicStream",&UpdateMusicStream,{},"Updates buffers for music streaming");
+     RegisterAutoFunction("rl::UpdateMusicStream",&UpdateMusicStream,{},"Update buffers for music streaming");
      RegisterAutoFunction("rl::StopMusicStream",&StopMusicStream,{},"Stop music playing");
      RegisterAutoFunction("rl::PauseMusicStream",&PauseMusicStream,{},"Pause music playing");
      RegisterAutoFunction("rl::ResumeMusicStream",&ResumeMusicStream,{},"Resume playing paused music");
      RegisterAutoFunction("rl::SeekMusicStream",&SeekMusicStream,{},"Seek music to a position (in seconds)");
      RegisterAutoFunction("rl::SetMusicVolume",&SetMusicVolume,{},"Set volume for music (1.0 is max level)");
-     RegisterAutoFunction("rl::SetMusicPitch",&SetMusicPitch,{},"Set pitch for a music (1.0 is base level)");
-     RegisterAutoFunction("rl::SetMusicPan",&SetMusicPan,{},"Set pan for a music (-1.0 left, 0.0 center, 1.0 right)");
+     RegisterAutoFunction("rl::SetMusicPitch",&SetMusicPitch,{},"Set pitch for music (1.0 is base level)");
+     RegisterAutoFunction("rl::SetMusicPan",&SetMusicPan,{},"Set pan for music (-1.0 left, 0.0 center, 1.0 right)");
      RegisterAutoFunction("rl::GetMusicTimeLength",&GetMusicTimeLength,{},"Get music time length (in seconds)");
      RegisterAutoFunction("rl::GetMusicTimePlayed",&GetMusicTimePlayed,{},"Get current music time played (in seconds)");
      RegisterAutoFunction("rl::LoadAudioStream",&LoadAudioStream,{},"Load audio stream (to stream raw audio pcm data)");
-     RegisterAutoFunction("rl::IsAudioStreamValid",&IsAudioStreamValid,{},"Checks if an audio stream is valid (buffers initialized)");
+     RegisterAutoFunction("rl::IsAudioStreamValid",&IsAudioStreamValid,{},"Check if an audio stream is valid (buffers initialized)");
      RegisterAutoFunction("rl::UnloadAudioStream",&UnloadAudioStream,{},"Unload audio stream and free memory");
      //FIXME RegisterAutoFunction("rl::UpdateAudioStream",&UpdateAudioStream,{},"Update audio stream buffers with data");
      RegisterAutoFunction("rl::IsAudioStreamProcessed",&IsAudioStreamProcessed,{},"Check if any audio stream buffers requires refill");
@@ -1249,7 +1268,7 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::StopAudioStream",&StopAudioStream,{},"Stop audio stream");
      RegisterAutoFunction("rl::SetAudioStreamVolume",&SetAudioStreamVolume,{},"Set volume for audio stream (1.0 is max level)");
      RegisterAutoFunction("rl::SetAudioStreamPitch",&SetAudioStreamPitch,{},"Set pitch for audio stream (1.0 is base level)");
-     RegisterAutoFunction("rl::SetAudioStreamPan",&SetAudioStreamPan,{},"Set pan for audio stream (-1.0 to 1.0 range, 0.0 is centered)");
+     RegisterAutoFunction("rl::SetAudioStreamPan",&SetAudioStreamPan,{},"Set pan for audio stream (-1.0 left, 0.0 center, 1.0 right)");
      RegisterAutoFunction("rl::SetAudioStreamBufferSizeDefault",&SetAudioStreamBufferSizeDefault,{},"Default size for new audio streams");
      //FIXME RegisterAutoFunction("rl::SetAudioStreamCallback",&SetAudioStreamCallback,{},"Audio thread callback to request new data");
      //FIXME RegisterAutoFunction("rl::AttachAudioStreamProcessor",&AttachAudioStreamProcessor,{},"Attach audio stream processor to stream, receives frames x 2 samples as 'float' (stereo)");

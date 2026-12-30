@@ -88,7 +88,7 @@ function Loader::HandleInput(this)
 end
 
 function Loader::MainLoop(this)
-    while core::breath() && this.running
+    while (core::breath() && this.running && !rl::WindowShouldClose())
         rl::BeginDrawing();
         rl::ClearBackground(@rl::Color(30, 20, 60));
         if ( this.module )

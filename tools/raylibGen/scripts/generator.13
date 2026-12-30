@@ -5,7 +5,7 @@ import All
 //      ./raylib_parser -i ../src/raymath.h -o raymath_api.json -f JSON -d RMAPI
 
 include "../../common/JSONParser.13" true
-define FILENAME "json/raylib_api.json"
+define FILENAME "json/raylib.json"
 define TEMPLATE_CPP "template/Template.cpp"
 define TEMPLATE_HPP "template/Template.h"
 define DST_DIR "../../addons/Raylib/"
@@ -177,6 +177,7 @@ function RLTokens::functions(this, doPrint)
         if (token.name == "UnloadRandomSequence") continue end
 
         //------
+        if (token.name == "GetPixelColor") flag = true; end
         if (token.name == "LoadDroppedFiles") flag = true; end
 
         if (token.name == "BeginVrStereoMode") flag = true; end
@@ -274,6 +275,7 @@ function RLTokens::functions(this, doPrint)
         if (token.name == "TextToSnake") flag = true; end
         if (token.name == "TextToCamel") flag = true; end
         if (token.name == "CodepointToUTF8") flag = true; end
+        if (token.name == "SaveFileData") flag = true; end
 
         l = str::format('RegisterAutoFunction("rl::%s",&%s,{},"%s");\r\n', \
                     token.name, token.name,token.description)

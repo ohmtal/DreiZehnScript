@@ -35,6 +35,8 @@
 #ifdef DREIZEHN_RAYLIB
 // #include "addons/Raylib/RaylibFunctions.h"
 #include "addons/Raylib/raylib_bindings.h"
+#include "addons/Raylib/raymath_bindings.h"
+#include "addons/Raylib/rcamera_bindings.h"
 #endif
 
 extern void RegisterTest();
@@ -174,6 +176,8 @@ int main(int argc, char* argv[]) {
     #ifdef DREIZEHN_RAYLIB
     // FunctionMap::ModuleRegistry::Register("Raylib", RegisterRaylibFunctions);
     FunctionMap::ModuleRegistry::Register("Raylib", RegisterRaylibFunctions);
+    FunctionMap::ModuleRegistry::Register("RayMath", RegisterRayMathFunctions);
+    FunctionMap::ModuleRegistry::Register("RayCamera", RegisterRayCameraFunctions);
     #endif
 
     #ifdef DREIZEHN_LOADALL_MODULES

@@ -1,0 +1,209 @@
+//raylib json loader
+import All
+
+// TODO Math, Camera, ... => https://github.com/RobLoach/raylib-api or
+//      ./raylib_parser -i ../src/raymath.h -o raymath_api.json -f JSON -d RMAPI
+
+include "../../common/JSONParser.13" true
+define FILENAME "json/rcamera.json"
+define TEMPLATE_CPP "template/Template.cpp"
+define TEMPLATE_HPP "template/Template.h"
+define DST_DIR "../../addons/Raylib/"
+define LEFT_BORDER "     "
+define DEBUG false
+
+-- -----------------------------------------------------------------------------
+global tokenObj;
+-- -----------------------------------------------------------------------------
+global doReload = false
+function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
+function rl; doReload = true;;
+-- -----------------------------------------------------------------------------
+
+function createParser()
+    this = Vector::new()
+    this->setClassName("RLTokens")
+    raw = file::readText(FILENAME)
+    if (!raw)
+        error("Failed to load",FILENAME)
+        return NaN;
+    end
+    this.parser = Parser::new(raw, DEBUG)
+    if (!this.parser)
+        print "Parse failed"
+        return NaN
+    end
+
+    return this
+end
+
+-- -----------------------------------------------------------------------------
+
+function RLTokens::defines(this, doPrint)
+    this.src_register.= LEFT_BORDER.."\n// ===== DEFINES =====\n"
+    forEach(token,this.parser[0].defines)
+
+        // skip already known:
+        if (token.name == "PI") continue;;
+        if (token.name == "DEG2RAD") continue;;
+        if (token.name == "RAD2DEG") continue;;
+        // ------
+        if (token.type == "MACRO") continue;;
+        if (token.type == "GUARD") continue;;
+        if (token.type == "UNKNOWN") continue;;
+        if (token.type == "STRING")
+            l = str::format('RegisterAutoConstant("rl::%s","%s"); //(%s) %s\r\n', \
+                    token.name,token.value,token.type,token.description)
+        else
+            l = str::format('RegisterAutoConstant("rl::%s",%s); //(%s) %s\r\n', \
+                token.name,token.value,token.type,token.description)
+        end
+        if (doPrint) printraw(LEFT_BORDER .. l);;
+        this.src_register.= LEFT_BORDER .. l;
+    end
+end
+-- -----------------------------------------------------------------------------
+function RLTokens::structs(this, doPrint)
+
+    return; // ALL STRUCTS ARE ALREADY KNOWN !!!
+
+
+    this.src_register.= LEFT_BORDER.."\n// ===== STRUCTS =====\n"
+    this.src_header.= "\n// ===== STRUCTS =====\n"
+    forEach(token,this.parser[0].structs)
+        flag = false;
+        // skip already known
+//         if (token.name == "Vector2") continue;;
+        // ------------------
+//         if (token.name == "float3") flag = true;;
+//
+
+
+        // name, description, fields
+        if (flag) l = str::format('IMPLEMENT_STRUCT(%s); // FIXME ?! %s\r\n',token.name, token.description);
+        else l = str::format('IMPLEMENT_STRUCT(%s); // %s\r\n',token.name, token.description);;
+
+        if (doPrint) printraw(l);;
+        this.src_header.= l;
+
+        if (flag)
+            // type, name, description
+            l = LEFT_BORDER .. str::format('//FIXME REGISTER_STRUCT_NAMED_CTOR(%s,"rl::%s")\n', \
+                    token.name,token.name)
+            forEach(f, token.fields)
+                l .= LEFT_BORDER .. LEFT_BORDER .. \
+                    str::format('// .addField("%s",&%s::%s) // (%s) %s\r\n', \
+                        f.name,token.name,f.name,f.type, f.description)
+            end
+            l .= LEFT_BORDER .."// ;\n"
+            if (doPrint) print(l);;
+            this.src_register .= l;
+        else
+            // type, name, description
+            l = LEFT_BORDER .. str::format('REGISTER_STRUCT_NAMED_CTOR(%s,"rl::%s")\n', \
+                    token.name,token.name)
+            forEach(f, token.fields)
+                l .= LEFT_BORDER .. LEFT_BORDER .. \
+                    str::format('.addField("%s",&%s::%s) // (%s) %s\r\n', \
+                        f.name,token.name,f.name,f.type, f.description)
+            end
+            l .= LEFT_BORDER ..";\n"
+            if (doPrint) print(l);;
+            this.src_register .= l;
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+//NOTE:  no idea what to do with it !
+function RLTokens::aliases(this, doPrint)
+     // type, name, description
+    forEach(token,this.parser[0].aliases)
+        if (doPrint) token->dump();;
+    end
+end
+-- -----------------------------------------------------------------------------
+function RLTokens::enums(this, doPrint)
+    // name, description, values
+    this.src_register.= LEFT_BORDER.."\n// ===== ENUMS =====\n"
+    forEach(token,this.parser[0].enums)
+        l = LEFT_BORDER .. "// ----- " .. token.name .. " -----\r\n";
+        if (doPrint) printraw(l);;
+        this.src_register.= l
+        foreach(v, token.values )
+            l = str::format('RegisterAutoConstant("rl::%s",%s); // %s\r\n', \
+                    v.name,v.value,v.description)
+            if (doPrint) printraw(LEFT_BORDER .. l);;
+            this.src_register.= LEFT_BORDER .. l;
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+// NOTE: require manual handling
+function RLTokens::callbacks(this, doPrint)
+     // name, description,returnType,params
+    forEach(token,this.parser[0].callbacks)
+        if (doPrint) token->dump();;
+        foreach(p, token.params )
+            if (doPrint) p->dump();;
+        end
+    end
+end
+-- -----------------------------------------------------------------------------
+// NOTE: require manual handling
+function RLTokens::functions(this, doPrint)
+     // name, description,returnType,param
+
+    this.src_register.= LEFT_BORDER.."\n// ===== FUNCTIONS =====\n"
+    forEach(token,this.parser[0].functions)
+        flag = false;
+//         if (token.name == "SetShaderValue")
+//             this.src_register.= "\n"..file::readText("manual/SetShaderValue.cpp");
+//             continue;
+//         end
+//         if (token.name == "GetPixelColor") flag = true; end
+
+
+        l = str::format('RegisterAutoFunction("rl::%s",&%s,{},"%s");\r\n', \
+                    token.name, token.name,token.description)
+        if (doPrint) printraw(l);;
+
+        if (flag) this.src_register.= LEFT_BORDER.."//FIXME "..l
+        else this.src_register.= LEFT_BORDER..l
+        end;
+
+        // foreach(p, token.params )
+        //      if (doPrint) p->dump();;
+        //   end
+    end
+end
+-- -----------------------------------------------------------------------------
+// Fields: defines,structs,aliases,enums,callbacks,functions
+
+if (!tokenObj)
+    tokenObj = createParser();
+    if (!tokenObj) return;;
+    tokenObj._raw_
+end
+tokenObj.src_header = ""
+tokenObj.src_register = ""
+tokenObj->defines(false);
+tokenObj->structs(false);
+tokenObj->aliases(false);   // i guess i dont need them
+tokenObj->enums(false);
+tokenObj->callbacks(false); // require manual implementation
+tokenObj->functions(false); // require also manual implementation
+
+cpp = ""; hpp = "";
+cpp = file::readText(TEMPLATE_CPP)
+cpp = str::replace(cpp,"{_BASENAME_}","RayCamera")
+cpp = str::replace(cpp,"{_REGISTER_BODY_}",tokenObj.src_register)
+if (!file::writeText(DST_DIR.."rcamera_bindings.cpp",cpp)) error("failed to write cpp file!");;
+//
+hpp = file::readText(TEMPLATE_HPP)
+hpp = str::replace(hpp,"{_BASENAME_}","RayCamera")
+hpp = str::replace(hpp,"{_IMPLEMENTATION_BODY_}",tokenObj.src_header)
+if (!file::writeText(DST_DIR.."rcamera_bindings.h",hpp)) error("failed to write hpp file!");;
+
+
+while core::breath && !doReload; core::sleep 16; end
+if (doReload) postRL;;

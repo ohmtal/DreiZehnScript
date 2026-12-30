@@ -1,13 +1,13 @@
--- -----------------------------------------------------------------------------
---  Copyright (c) 2026 Thomas Hühn (XXTH)
---  SPDX-License-Identifier: MIT
--- -----------------------------------------------------------------------------
---  JSON Parser written in DreiZehn
+//  -----------------------------------------------------------------------------
+//   Copyright (c) 2026 Thomas Hühn (XXTH)
+//   SPDX-License-Identifier: MIT
+//  -----------------------------------------------------------------------------
+//   JSON Parser written in DreiZehn
 
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 import All
 define strSep "\""
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Parser::advance(this)
     if this._index_ >= this._len_
         return ""
@@ -34,14 +34,14 @@ function Parser::skipSpaces(this)
             or this->peek() == "\n" or this->peek() == "\t")
 
         if (this->peek() == "\n") this.linenumber++;;
-        this->debug("SKIP:",this->advance())
+        this->debug("SKIP:",">>"..this->advance().."<<")
 
     end
 end
 
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Parser::parseValue this end        # fwd
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Parser::parseString this
     this->debug "Enter parseString"
     this->skipSpaces()
@@ -66,7 +66,7 @@ function Parser::parseString this
     this->debug "Leave parseString: str=" str
     return str
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Parser::parsePrimitive this
     this->debug "Enter parsePrimitive"
     prim = ""
@@ -85,11 +85,11 @@ function Parser::parsePrimitive this
     return prim
 
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Parser::expectedError(this,what)
     error("Expected",what,"got: '",this->peek(),"' Line:",this.linenumber)
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Parser::parseArray(this)
     this->debug("Enter parseArray")
     this->advance()                   # eat "["
@@ -98,6 +98,7 @@ function Parser::parseArray(this)
     while (this->peek() != "]") and (this->peek() != "")
         this->skipSpaces()
 
+        if (this->peek() == "]") break;; //empty array
         value = this->parseValue()
         arr->push(value)
 
@@ -105,17 +106,17 @@ function Parser::parseArray(this)
         if this->peek() == ","
             this->advance()
         elif this->peek() != "]"
-            this->expectedError("',' or ']'")
+            this->expectedError("parseArray: ',' or ']'")
             //error("Expected ',' or ']' got:" this->peek())
             return NaN;
         end
     end
     this->advance()                   # eat  "]"
-    if (this._debug_) arr->dump();;
+    if (this._debug_) print("ARR:", arr);;
     this->debug "Leave parseArray"
     return arr
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Parser::parseObject this
     this->debug "Enter parseObject"
     this->advance           # eat "{"
@@ -129,7 +130,7 @@ function Parser::parseObject this
         if this->peek == ":"
             this->advance
         else
-            this->expectedError("':'")
+            this->expectedError("parseObject: ':'")
             // error "Expected ':' got:" (this->peek)
             return NaN
         end
@@ -141,7 +142,7 @@ function Parser::parseObject this
         if this->peek == ","
             this->advance
         elif this->peek != "}"
-            this->expectedError("',' or '}'")
+            this->expectedError("parseObject: ',' or '}'")
             // error "Expected ',' or '}' got:" this->peek()
             return NaN
         end
@@ -153,7 +154,7 @@ function Parser::parseObject this
     this->debug("leave parseObject")
     return obj
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Parser::debug this p1 p2 p3 p4 p5
     if this._debug_
         if p1==0 p1 ="";; if p2==0 p2 ="";; if p3==0 p3 ="";; if p4==0 p4 ="";;
@@ -161,7 +162,7 @@ function Parser::debug this p1 p2 p3 p4 p5
         print (str::format "PARSER DEBUG: peek:[%s] :: %s %s %s %s %s" (this->peek) p1 p2 p3 p4 p5 )
     end
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 
 function Parser::parseValue(this)
     this->debug("Enter parseValue")
@@ -174,7 +175,7 @@ function Parser::parseValue(this)
 
     return this->parsePrimitive
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function getBlanks(depth)
     result = ""
     forRange i depth
@@ -182,7 +183,7 @@ function getBlanks(depth)
     end
     return result
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Object::printObject(this, object, depth)
     fieldcount = object->getFieldCount()
     dstr = getBlanks(depth)
@@ -190,7 +191,7 @@ function Object::printObject(this, object, depth)
         key = object->getFieldName i
         value = object->getField i
         varType = getType value
-        -- print "VAR TYPE IS " varType
+        //  print "VAR TYPE IS " varType
         if varType == type::object
             value->printTree (depth + 1)
         else
@@ -199,15 +200,15 @@ function Object::printObject(this, object, depth)
     end
     print dstr "----"
 end
--- -----------------------------------------------------------------------------
+//  -----------------------------------------------------------------------------
 function Vector::printTree this depth
-    print(getBlanks(depth),"--- Tree Size",this->size(),"---")
+    print(getBlanks(depth),"-//  Tree Size",this->size(),"---")
     foreach item this
         item->printObject(item,depth + 1)
     end
 end
--- -----------------------------------------------------------------------------
--- Static Constructor
+//  -----------------------------------------------------------------------------
+//  Static Constructor
 function Parser::new(what, debug)
   if !what return 0;;
   this = Vector::new()
@@ -223,27 +224,24 @@ function Parser::new(what, debug)
 
   return this
 end
--- -----------------------------------------------------------------------------
---  TEST
--- -----------------------------------------------------------------------------
--- global doReload = false
--- function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
--- function rl; doReload = true;;
--- -----------------------------------------------------------------------------
--- 1. single line
--- global p = 0
--- function test1
---     line = "{\"file\":\"SDL_rect.h\",\"kind\":\"function\",\"name\":\"SDL_GetRectAndLineIntersectionFloat\",\"return_type\":\"int\",\"params\":[{\"name\":\"rect\",\"type\":\"const SDL_FRect *\"},{\"name\":\"X1\",\"type\":\"float *\"},{\"name\":\"Y1\",\"type\":\"float *\"},{\"name\":\"X2\",\"type\":\"float *\"},{\"name\":\"Y2\",\"type\":\"float *\"}]}"
---
---     p = Parser::new line true
---
---     print "SIZE IS " p->size
---     p->printTree 0
--- end
---
--- test1
---
---
---
--- while core::breath && !doReload; core::sleep 16; end
--- if (doReload) postRL;;
+//  -----------------------------------------------------------------------------
+//   TEST
+//  -----------------------------------------------------------------------------
+ global doReload = false
+ function postRL; doReload = false if sys::args->size() > 1; run (sys::args[1]) ;; end
+ function rl; doReload = true;;
+ -----------------------------------------------------------------------------
+//  global p = 0
+//  function test1
+// //      line = "{\"file\":\"SDL_rect.h\",\"kind\":\"function\",\"name\":\"SDL_GetRectAndLineIntersectionFloat\",\"return_type\":\"int\",\"params\":[{\"name\":\"rect\",\"type\":\"const SDL_FRect *\"},{\"name\":\"X1\",\"type\":\"float *\"},{\"name\":\"Y1\",\"type\":\"float *\"},{\"name\":\"X2\",\"type\":\"float *\"},{\"name\":\"Y2\",\"type\":\"float *\"}]}"
+// // line = '{"aliases": [ { "type": "Vector4", "name": "Quaternion", "description": "Quaternion type" } ]}'
+// line = '{"aliases": [ { "type": "Vector4", "name": "Quaternion", "description": "Quaternion type" } ], "enums": [ ], "callbacks": [ ]}'
+//
+//
+//      p = Parser::new line true
+//      print "SIZE IS " p->size
+//      p->printTree 0
+//  end
+//  test1
+//  while core::breath && !doReload; core::sleep 16; end
+//  if (doReload) postRL;;

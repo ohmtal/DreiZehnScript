@@ -62,7 +62,6 @@ public:
     static constexpr uint32_t INDEX_MASK = (1u << INDEX_BITS) - 1;
     static constexpr uint32_t GEN_MASK   = 0xFFFu;
 
-    // Nur deklarieren, noch nicht auf NativeStructRegistry zugreifen:
     static uint32_t create(uint16_t parentStorageTypeId, uint32_t parentInstanceId, uint32_t byteOffset);
     static void release(uint32_t viewId);
     static void sweep(uint64_t curTime, uint64_t maxAgeMs);
@@ -235,8 +234,10 @@ private:
 };
 // -----------------------------------------------------------------------------
 // ---- SubFields ----
+// NOTE slow shit!
 
 inline uint32_t StructViewTable::create(uint16_t parentStorageTypeId, uint32_t parentInstanceId, uint32_t byteOffset) {
+    StructViewTable::sweep( Tools::time_since_start_milliseconds(),DREIZEHN_GARBAGE_AGE_MSSEC_BORDER);
     auto& vec = getVec();
     auto& freeList = getFreeList();
     if (vec.empty()) vec.emplace_back();

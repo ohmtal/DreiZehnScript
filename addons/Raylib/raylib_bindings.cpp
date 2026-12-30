@@ -711,15 +711,15 @@ void RegisterRaylibFunctions(Environment& env) {
 
      RegisterAutoFunction("rl::SetShaderValue",[](Shader shader,int locIndex,const Value& value,int uniformType ) -> bool{
          if (uniformType >= 0 && uniformType <= 3) {
-             ValueVector values = {};
-             if (value.isAnyNativeStruct()) {
-                 values = NativeStructRegistry::structToValueVector(value);
-             } else if (value.isObjectPointer()) {
-                 if (value.asPointerObject()->getType() != TypeVectorObject ) return false;
-                 values = static_cast<VectorValueObject*>(value.asPointerObject())->getElements();
-             } else {
-                 return false;
-             }
+            ValueVector values = {};
+            if (value.isAnyNativeStruct()) {
+                values = NativeStructRegistry::structToValueVector(value);
+            } else if (value.isObjectPointer()) {
+                if (value.asPointerObject()->getType() != TypeVectorObject ) return false;
+                values = static_cast<VectorValueObject*>(value.asPointerObject())->getElements();
+            } else {
+                return false;
+            }
 
              float floats[4];
              for (int i = 0; i < 4; i++) {

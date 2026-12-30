@@ -258,7 +258,16 @@ it create a copy in : NativeStructTemplates:
 As handle it also does not work .. But i can add an ValueObject as pointer. Dont 
 forget to handle Assign!
 
-- [ ] fieldaccess on handles would be cool like w and h on SDL_Texture*
+- [X] fieldaccess on handles would be cool like w and h on SDL_Texture*
+
+- [ ] nested NativeStructs: Struct assign in looped function (raylib - lights) camera
+assign count up while it's only used as function parameter!
+    - it's when the substuct is used: `rl::SetShaderValue(this.shader,this.viewPosLoc, this.cam.position, rl::SHADER_UNIFORM_VEC3);`
+    - also `this.shader` is assigned FIVE times! 
+        - ok thats because the lights also have the shader assigned
+    - [X] so the problem is: `this.cam.position`
+        - glitch StructViewTable::create is called all time but never released!
+        - i added a sweep on create - slow shit!
 
 ## ByteCode 
 

@@ -27,5 +27,7 @@ function Empty3D::Loop(this)
 end
 
 function Empty3D::Leave(this)
+    this.cam = 0
+    this.bgColor = 0
 
 end

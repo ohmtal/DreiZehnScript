@@ -32,7 +32,14 @@ function Light::UpdateLightValues(this)
 end
 // -----------------------------------------------------------------------------
 function Lights::CreateLight( this ,type,position,target,color,caption )
-    if (this.lightsCount >= MAX_LIGHTS) return 0;;
+
+    print("CREATE LIGHT:",this ,type,position,target,color,caption)
+
+    // only lights in the Vector!
+    lightsCount = this->size();
+    print "lightsCount is " lightsCount
+    if (lightsCount >= MAX_LIGHTS) return 0;;
+
 
     shader = this.shader;
     light = Object::new()
@@ -45,31 +52,21 @@ function Lights::CreateLight( this ,type,position,target,color,caption )
     light.color  = color;
     light.shader = shader;
 
-    light.enabledLoc  = 0;
-    light.typeLoc     = 0;
-    light.positionLoc = 0;
-    light.targetLoc   = 0;
-    light.colorLoc    = 0;
-    light.caption     = caption;
-
     // NOTE: Lighting shader naming must be the provided ones
-    light.enabledLoc   = rl::GetShaderLocation(shader, str::format("lights[%u].enabled" , this.lightsCount));
-    light.typeLoc      = rl::GetShaderLocation(shader, str::format("lights[%u].type"    , this.lightsCount));
-    light.positionLoc  = rl::GetShaderLocation(shader, str::format("lights[%u].position", this.lightsCount));
-    light.targetLoc    = rl::GetShaderLocation(shader, str::format("lights[%u].target"  , this.lightsCount));
-    light.colorLoc     = rl::GetShaderLocation(shader, str::format("lights[%u].color"   , this.lightsCount));
+    light.enabledLoc   = rl::GetShaderLocation(shader, str::format("lights[%u].enabled" , lightsCount));
+    light.typeLoc      = rl::GetShaderLocation(shader, str::format("lights[%u].type"    , lightsCount));
+    light.positionLoc  = rl::GetShaderLocation(shader, str::format("lights[%u].position", lightsCount));
+    light.targetLoc    = rl::GetShaderLocation(shader, str::format("lights[%u].target"  , lightsCount));
+    light.colorLoc     = rl::GetShaderLocation(shader, str::format("lights[%u].color"   , lightsCount));
 
+    light.caption     = caption;
     light->UpdateLightValues();
 
-    this.lightsCount++;
 
     return light;
 end
 
 // -----------------------------------------------------------------------------
-
-
-
 function Lights::Enter(this)
     print "Enter Lights....."
     this.cam = rl::Camera3D();
@@ -78,6 +75,7 @@ function Lights::Enter(this)
     this.cam.up       = rl::Vector3(0.0, 1.0, 0.0);
     this.cam.fovy     = 45.0;
     this.cam.projection = rl::CAMERA_PERSPECTIVE
+    this.camPos = this.cam.position; //link for faster access on render nested sucks
 
     this.bgColor = rl::Color(10,10,40,255);
 
@@ -99,8 +97,6 @@ function Lights::Enter(this)
     ambient =  [0.1, 0.1, 0.1, 1.0 ];
     rl::SetShaderValue(this.shader, this.ambientLoc, ambient, rl::SHADER_UNIFORM_VEC4);
 
-    // ---- lights
-    this.lightsCount = 0;
 
     this->CreateLight(LIGHT_POINT, rl::Vector3(-2, 1, -2 ) , VEC3_ZERO, rl::ORANGE, "O");
     this->CreateLight(LIGHT_POINT, rl::Vector3( 2, 1,  2 ) , VEC3_ZERO, rl::RED   , "R");
@@ -109,9 +105,9 @@ function Lights::Enter(this)
 
     // check lights loaded:
     forEach light this
-        print("LIGHT", light ? "OK" : "FAILED");
+        print("LIGHT", light ? "OK" : "FAILED", "COLOR:", light.color);
     end
-
+    if (this->size() != 4) return false;;
 
     return true;
 end
@@ -124,16 +120,28 @@ end
 
 
 function Lights::Loop(this)
+    if ( this->size() < 4) return false;;
+
+
     rl::ClearBackground(this.bgColor);
-    rl::SetShaderValue(this.shader,this.viewPosLoc, this.cam.position, rl::SHADER_UNIFORM_VEC3);
+    // NOTE using this.camPos linked to this.cam.position which is much better then nested get on loop!
+    // rl::SetShaderValue(this.shader,this.viewPosLoc, this.cam.position, rl::SHADER_UNIFORM_VEC3);
+    rl::SetShaderValue(this.shader,this.viewPosLoc, this.camPos, rl::SHADER_UNIFORM_VEC3);
     rl::UpdateCamera(this.cam,rl::CAMERA_ORBITAL);
     rl::BeginMode3D(this.cam);
     rl::BeginShaderMode( this.shader );
-    rl::DrawPlane( @rl::Vector3( 0.0, 0.0, 0.0 ), @rl::Vector2(10.0, 10.0), rl::GRAY);
+    // NOTE: "@" create a constant so it's not created every time
+    rl::DrawPlane( VEC3_ZERO, @rl::Vector2(10.0, 10.0), rl::GRAY);
     rl::DrawSphere(@rl::Vector3( 0.0, 1.0, 0.0 ), 1.0, rl::ORANGE);
     rl::EndShaderMode();
 
     forEach(light this)
+        if (!light.color)
+            error("Color is broken somewhere!!")
+            light->dump();
+            rl::EndMode3D();
+            return false;
+        end
         if (light.enabled) rl::DrawSphereEx(light.position, 0.2, 8, 8, light.color);
         else rl::DrawSphereWires( light.position, 0.2, 8, 8, rl::ColorAlpha( light.color, 0.3));
         end;
@@ -141,19 +149,21 @@ function Lights::Loop(this)
     rl::DrawGrid(10, 1.0);
     rl::EndMode3D();
 
-    rl::DrawText("Lights and Gui Demo GLSL" .. GLSL_VERSION, 10,10, 20, rl::WHITE );
+    rl::DrawText("Lights Demo GLSL" .. GLSL_VERSION, 10,10, 20, rl::WHITE );
     rl::DrawText("Press 1..4 to enable/disable light" .. GLSL_VERSION, 10,30, 20, rl::GRAY );
     if (rl::IsKeyPressed(rl::KEY_ONE))   this->toggleLight(0);;
     if (rl::IsKeyPressed(rl::KEY_TWO))   this->toggleLight(1);;
     if (rl::IsKeyPressed(rl::KEY_THREE)) this->toggleLight(2);;
     if (rl::IsKeyPressed(rl::KEY_FOUR))  this->toggleLight(3);;
 
-
-
-
     return true;
 end
 
 function Lights::Leave(this)
-
+    print "Leave Lights..."
+    rl::UnloadShader(this.shader); //unload shader
+    this.shader = 0;
+    this.camPos = 0 // unlink this.cam.position
+    this.cam = 0
+    this->clear(); //release lights
 end

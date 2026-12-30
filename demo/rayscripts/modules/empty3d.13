@@ -1,0 +1,31 @@
+// ------------ Empty Object Example -----------
+
+function Empty3D::Enter(this)
+    print "Enter Empty3D....."
+    this.cam = rl::Camera3D();
+    this.cam.position = rl::Vector3(2.0, 4.0, 6.0);
+    this.cam.target   = rl::Vector3(0.0, 0.5, 0.0);
+    this.cam.up       = rl::Vector3(0.0, 1.0, 0.0);
+    this.cam.fovy     = 45.0;
+    this.cam.projection = rl::CAMERA_PERSPECTIVE
+
+    this.bgColor = rl::Color(10,10,40,255);
+    return true;
+end
+function Empty3D::Loop(this)
+    rl::ClearBackground(this.bgColor);
+
+    rl::UpdateCamera(this.cam,rl::CAMERA_ORBITAL);
+    rl::BeginMode3D(this.cam);
+    rl::DrawPlane( @rl::Vector3( 0.0, 0.0, 0.0 ), @rl::Vector2(10.0, 10.0), rl::GRAY);
+    rl::DrawSphere(@rl::Vector3( 0.0, 1.0, 0.0 ), 1.0, rl::ORANGE);
+    rl::DrawGrid(10, 1.0);
+    rl::EndMode3D();
+
+
+    return true;
+end
+
+function Empty3D::Leave(this)
+
+end

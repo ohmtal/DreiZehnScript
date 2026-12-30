@@ -83,6 +83,7 @@ namespace DreiZehn {
 
     ValueVector NativeStructRegistry::structToValueVector( const Value& self) {
         uint16_t typeId = self.getNativeStructTypeId();
+        typeId &= StructViewTable::TYPE_MASK;
         auto& infos = getTypeInfos();
         const auto& info = infos[typeId];
         const auto& flat = getFlatCallbacks();

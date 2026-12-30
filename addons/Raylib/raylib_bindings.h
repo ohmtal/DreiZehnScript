@@ -14,6 +14,7 @@
 #include "src/core/engineApi.h"
 namespace DreiZehn {
 #include "raylib-6.2/src/raylib.h"
+#include "raylib-6.2/src/raymath.h"
 
 
 // ===== STRUCTS =====

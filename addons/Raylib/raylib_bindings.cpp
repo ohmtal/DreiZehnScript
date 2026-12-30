@@ -16,6 +16,8 @@
 namespace DreiZehn {
 
     #include "raylib-6.2/src/raylib.h"
+    #include "raylib-6.2/src/raymath.h"
+    #include "raylib-6.2/src/rcamera.h"
 
 //------------------------------------------------------------------------------
 // ------ Register -------------------------------------------------------------
@@ -690,7 +692,7 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::EndMode3D",&EndMode3D,{},"End 3D mode and returns to default 2D orthographic mode");
      RegisterAutoFunction("rl::BeginTextureMode",&BeginTextureMode,{},"Begin drawing to render texture");
      RegisterAutoFunction("rl::EndTextureMode",&EndTextureMode,{},"End drawing to render texture");
-     //FIXME RegisterAutoFunction("rl::BeginShaderMode",&BeginShaderMode,{},"Begin custom shader drawing");
+     RegisterAutoFunction("rl::BeginShaderMode",&BeginShaderMode,{},"Begin custom shader drawing");
      RegisterAutoFunction("rl::EndShaderMode",&EndShaderMode,{},"End custom shader drawing (use default shader)");
      RegisterAutoFunction("rl::BeginBlendMode",&BeginBlendMode,{},"Begin blending mode (alpha, additive, multiplied, subtract, custom)");
      RegisterAutoFunction("rl::EndBlendMode",&EndBlendMode,{},"End blending mode (reset to default: alpha blending)");
@@ -706,22 +708,38 @@ void RegisterRaylibFunctions(Environment& env) {
      RegisterAutoFunction("rl::GetShaderLocation",&GetShaderLocation,{},"Get shader uniform location");
      RegisterAutoFunction("rl::GetShaderLocationAttrib",&GetShaderLocationAttrib,{},"Get shader attribute location");
 
-     RegisterAutoFunction("rl::SetShaderValue",[](Shader shader,int locIndex,ValueVector values,int uniformType ) {
+
+     RegisterAutoFunction("rl::SetShaderValue",[](Shader shader,int locIndex,const Value& value,int uniformType ) -> bool{
          if (uniformType >= 0 && uniformType <= 3) {
+             ValueVector values = {};
+             if (value.isAnyNativeStruct()) {
+                 values = NativeStructRegistry::structToValueVector(value);
+             } else if (value.isObjectPointer()) {
+                 if (value.asPointerObject()->getType() != TypeVectorObject ) return false;
+                 values = static_cast<VectorValueObject*>(value.asPointerObject())->getElements();
+             } else {
+                 return false;
+             }
+
              float floats[4];
              for (int i = 0; i < 4; i++) {
                  if (values.size() > i) floats[i] = values[i].getFloat();
                  else floats[i] = 0.f;
              }
              SetShaderValue(shader,locIndex,floats,uniformType);
+             return true;
          } else if (uniformType == 4) {
              int ints[4] = {0,0,0,0};
-             if (values.size() > 0) ints[0] = values[0].getInt();
+             ints[0] = value.getInt();
              SetShaderValue(shader,locIndex,ints,uniformType);
+             return true;
          } else {
              Tools::errorf("Failed to set shader value. Invalud uniformtype:%i\n",uniformType);
+             return false;
          }
+         return false;
      },{},"Set shader uniform value");
+
 
      RegisterAutoFunction("rl::SetShaderValueV",[](Shader shader,U32 locIndex,const std::vector<float>& floats,U32 uniformType, U32 count) {
          if (count >= floats.size()) {
@@ -731,6 +749,18 @@ void RegisterRaylibFunctions(Environment& env) {
          SetShaderValueV(shader,locIndex,&floats[0],uniformType,count);
      },{},"Set shader uniform value vector");
 
+     // shaderLocationIndex NOTE  like C: mShader.locs[SHADER_LOC_VECTOR_VIEW] =
+     RegisterAutoFunction("rl::SetShaderLocation",[](Shader shader,U32 locIndex,S32 shaderLocation) {
+         shader.locs[locIndex] = shaderLocation;
+     });
+     // NOTE like C: mShader.locs[SHADER_LOC_VECTOR_VIEW] = GetShaderLocation(mShader, "viewPos");
+     RegisterAutoFunction("rl::SetShaderLocationByUniformName",[](Shader shader,U32 locIndex,const char* uniformName) {
+         shader.locs[locIndex] = GetShaderLocation(shader, uniformName);
+     });
+     // NOTE  like C: mShader.locs[SHADER_LOC_VECTOR_VIEW]
+     RegisterAutoFunction("rl::GetShaderLocsLocation",[](Shader shader,U32 locIndex,const char* uniformName) {
+         return shader.locs[locIndex];
+     });
      RegisterAutoFunction("rl::SetShaderValueMatrix",&SetShaderValueMatrix,{},"Set shader uniform value (matrix 4x4)");
      RegisterAutoFunction("rl::SetShaderValueTexture",&SetShaderValueTexture,{},"Set shader uniform value and bind the texture (sampler2d)");
      RegisterAutoFunction("rl::UnloadShader",&UnloadShader,{},"Unload shader from GPU memory (VRAM)");

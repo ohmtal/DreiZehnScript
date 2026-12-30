@@ -1,0 +1,159 @@
+define GLSL_VERSION 100
+define VEC3_ZERO rl::Vector3( 0.0, 0.0, 0.0 )
+define MAX_LIGHTS 4
+define LIGHT_DIRECTIONAL 0
+define LIGHT_POINT 1
+// -----------------------------------------------------------------------------
+
+//----------------------------------------------------------------------
+function Light::UpdateLightValues(this)
+
+    light = this;
+
+    // Send to shader light enabled state and type
+    shader = light.shader;
+
+    rl::SetShaderValue(shader, light.enabledLoc, light.enabled, rl::SHADER_UNIFORM_INT);
+    rl::SetShaderValue(shader, light.typeLoc, light.type, rl::SHADER_UNIFORM_INT);
+
+    // Send to shader light position values
+    rl::SetShaderValue(shader, light.positionLoc, light.position, rl::SHADER_UNIFORM_VEC3);
+
+    // Send to shader light target position values
+    rl::SetShaderValue(shader, light.targetLoc, light.target, rl::SHADER_UNIFORM_VEC3);
+
+    color = [0, 0, 0, 0];
+    color[0] = light.color.r / 255;
+    color[1] = light.color.g / 255;
+    color[2] = light.color.b / 255;
+    color[3] = light.color.a / 255;
+
+    rl::SetShaderValue(shader, light.colorLoc, color, rl::SHADER_UNIFORM_VEC4);
+end
+// -----------------------------------------------------------------------------
+function Lights::CreateLight( this ,type,position,target,color,caption )
+    if (this.lightsCount >= MAX_LIGHTS) return 0;;
+
+    shader = this.shader;
+    light = Object::new()
+    this->push( light)
+    light->setClassName("Light");
+    light.enabled = true;
+    light.type = type;
+    light.position = position;
+    light.target = target;
+    light.color  = color;
+    light.shader = shader;
+
+    light.enabledLoc  = 0;
+    light.typeLoc     = 0;
+    light.positionLoc = 0;
+    light.targetLoc   = 0;
+    light.colorLoc    = 0;
+    light.caption     = caption;
+
+    // NOTE: Lighting shader naming must be the provided ones
+    light.enabledLoc   = rl::GetShaderLocation(shader, str::format("lights[%u].enabled" , this.lightsCount));
+    light.typeLoc      = rl::GetShaderLocation(shader, str::format("lights[%u].type"    , this.lightsCount));
+    light.positionLoc  = rl::GetShaderLocation(shader, str::format("lights[%u].position", this.lightsCount));
+    light.targetLoc    = rl::GetShaderLocation(shader, str::format("lights[%u].target"  , this.lightsCount));
+    light.colorLoc     = rl::GetShaderLocation(shader, str::format("lights[%u].color"   , this.lightsCount));
+
+    light->UpdateLightValues();
+
+    this.lightsCount++;
+
+    return light;
+end
+
+// -----------------------------------------------------------------------------
+
+
+
+function Lights::Enter(this)
+    print "Enter Lights....."
+    this.cam = rl::Camera3D();
+    this.cam.position = rl::Vector3(2.0, 4.0, 6.0);
+    this.cam.target   = rl::Vector3(0.0, 0.5, 0.0);
+    this.cam.up       = rl::Vector3(0.0, 1.0, 0.0);
+    this.cam.fovy     = 45.0;
+    this.cam.projection = rl::CAMERA_PERSPECTIVE
+
+    this.bgColor = rl::Color(10,10,40,255);
+
+    // ---- shader
+    // Load basic lighting shader
+    vs = BASE_PATH.."shaders/glsl" .. GLSL_VERSION .. "/lighting.vs";
+    fs = BASE_PATH.."shaders/glsl" .. GLSL_VERSION .. "/lighting.fs";
+    this.shader = rl::LoadShader( vs,fs);
+
+    printraw("\r\n")
+    print("** Loader shaderId:", this.shader,vs,fs);
+    if (!this.shader) return false;;
+
+    this.viewPosLoc = rl::GetShaderLocation(this.shader, "viewPos");
+    rl::SetShaderLocation(this.shader, rl::SHADER_LOC_VECTOR_VIEW, this.viewPosLoc);
+
+    // Ambient light level (some basic lighting)
+    this.ambientLoc = rl::GetShaderLocation(this.shader, "ambient");
+    ambient =  [0.1, 0.1, 0.1, 1.0 ];
+    rl::SetShaderValue(this.shader, this.ambientLoc, ambient, rl::SHADER_UNIFORM_VEC4);
+
+    // ---- lights
+    this.lightsCount = 0;
+
+    this->CreateLight(LIGHT_POINT, rl::Vector3(-2, 1, -2 ) , VEC3_ZERO, rl::ORANGE, "O");
+    this->CreateLight(LIGHT_POINT, rl::Vector3( 2, 1,  2 ) , VEC3_ZERO, rl::RED   , "R");
+    this->CreateLight(LIGHT_POINT, rl::Vector3(-2, 1,  2 ) , VEC3_ZERO, rl::GREEN , "G");
+    this->CreateLight(LIGHT_POINT, rl::Vector3( 2, 1, -2 ) , VEC3_ZERO, rl::BLUE  , "B");
+
+    // check lights loaded:
+    forEach light this
+        print("LIGHT", light ? "OK" : "FAILED");
+    end
+
+
+    return true;
+end
+
+function Lights::toggleLight(this,id)
+    light = this[id];
+    light.enabled = !light.enabled
+    light->UpdateLightValues();
+end
+
+
+function Lights::Loop(this)
+    rl::ClearBackground(this.bgColor);
+    rl::SetShaderValue(this.shader,this.viewPosLoc, this.cam.position, rl::SHADER_UNIFORM_VEC3);
+    rl::UpdateCamera(this.cam,rl::CAMERA_ORBITAL);
+    rl::BeginMode3D(this.cam);
+    rl::BeginShaderMode( this.shader );
+    rl::DrawPlane( @rl::Vector3( 0.0, 0.0, 0.0 ), @rl::Vector2(10.0, 10.0), rl::GRAY);
+    rl::DrawSphere(@rl::Vector3( 0.0, 1.0, 0.0 ), 1.0, rl::ORANGE);
+    rl::EndShaderMode();
+
+    forEach(light this)
+        if (light.enabled) rl::DrawSphereEx(light.position, 0.2, 8, 8, light.color);
+        else rl::DrawSphereWires( light.position, 0.2, 8, 8, rl::ColorAlpha( light.color, 0.3));
+        end;
+    end
+    rl::DrawGrid(10, 1.0);
+    rl::EndMode3D();
+
+    rl::DrawText("Lights and Gui Demo GLSL" .. GLSL_VERSION, 10,10, 20, rl::WHITE );
+    rl::DrawText("Press 1..4 to enable/disable light" .. GLSL_VERSION, 10,30, 20, rl::GRAY );
+    if (rl::IsKeyPressed(rl::KEY_ONE))   this->toggleLight(0);;
+    if (rl::IsKeyPressed(rl::KEY_TWO))   this->toggleLight(1);;
+    if (rl::IsKeyPressed(rl::KEY_THREE)) this->toggleLight(2);;
+    if (rl::IsKeyPressed(rl::KEY_FOUR))  this->toggleLight(3);;
+
+
+
+
+    return true;
+end
+
+function Lights::Leave(this)
+
+end

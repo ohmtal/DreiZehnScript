@@ -17,12 +17,14 @@ define BASE_PATH "rayscripts/"
 // Include all Modules
 include "rayscripts/modules/empty.13"
 include "rayscripts/modules/empty3d.13"
+include "rayscripts/modules/lights.13"
 # ------------------------------------------------------------------------------
 function Loader::Init(this)
     // Create Module Objects with Sequence directly inside Vector Constructor:
     this.modules = Vector::new( \
         (tmp = Object::new(), tmp->setClassName("Empty"), tmp) \
         ,(tmp = Object::new(), tmp->setClassName("Empty3D"), tmp) \
+        ,(tmp = Vector::new(), tmp->setClassName("Lights"), tmp) \
     )
     this.moduleIndex = -1
     this.module      = 0
@@ -77,18 +79,32 @@ function Loader::UnLoadModule(this)
     this.module = NaN
 end
 # ------------------------------------------------------------------------------
+function Loader::prev(this)
+    idx = this.moduleIndex - 1
+    if (idx < 0) idx = this.modules->size()-1;;
+    this->Load(idx);
+end
+function Loader::next(this)
+    idx = this.moduleIndex + 1
+    if (idx >= this.modules->size()) idx = 0;;
+print("next =>", idx)
+    this->Load(idx);
+end
+# ------------------------------------------------------------------------------
 function Loader::HandleInput(this)
     if ( rl::IsKeyDown(rl::KEY_LEFT_CONTROL) || rl::IsKeyDown(rl::KEY_RIGHT_CONTROL) )
-        if (rl::IsKeyPressed(rl::KEY_UP)) this->Load(this.moduleIndex-1);
-        elif (rl::IsKeyPressed(rl::KEY_DOWN)) this->Load(this.moduleIndex+1);
+        if (rl::IsKeyPressed(rl::KEY_UP)) this->next();
+        elif (rl::IsKeyPressed(rl::KEY_DOWN)) this->prev();
         end
     end
     if (rl::IsKeyPressed(rl::KEY_ESCAPE)) this.running = false
     end
 end
+# ------------------------------------------------------------------------------
 
 function Loader::MainLoop(this)
     while (core::breath() && this.running && !rl::WindowShouldClose())
+//     while (this.running && !rl::WindowShouldClose())
         rl::BeginDrawing();
         rl::ClearBackground(@rl::Color(30, 20, 60));
         if ( this.module )

@@ -189,7 +189,6 @@ function RLTokens::functions(this, doPrint)
         if (token.name == "ExportDataAsCode") flag = true; end
         if (token.name == "LoadFileText") flag = true; end
         if (token.name == "UnloadFileText") flag = true; end
-        if (token.name == "BeginShaderMode") flag = true; end
         if (token.name == "UnloadVrStereoConfig") flag = true; end
         if (token.name == "LoadShaderFromMemory") flag = true; end
         if (token.name == "SetLoadFileDataCallback") flag = true; end

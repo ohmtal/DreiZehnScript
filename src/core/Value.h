@@ -276,14 +276,13 @@ public:
     inline uint16_t getNativeStructTypeId() const {
         return static_cast<uint16_t>((mBits >> 32) & 0xFFFF);
     }
-    inline uint16_t getRawNativeStructTypeId() const {
-        return static_cast<uint16_t>((mBits >> 32) & 0xFFFF);
-    }
+    // inline uint16_t getRawNativeStructTypeId() const {
+    //     return static_cast<uint16_t>((mBits >> 32) & 0xFFFF);
+    // }
 
-    inline bool isNativeStructView() const {
-        return (mBits & (uint64_t(0x8000) << 32)) != 0;
-    }
-
+    // inline bool isNativeStructView() const {
+    //     return (mBits & (uint64_t(0x8000) << 32)) != 0;
+    // }
 
     inline uint32_t getNativeStructInstanceId() const {
         return static_cast<uint32_t>(mBits & 0xFFFFFFFF);

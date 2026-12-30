@@ -180,7 +180,11 @@ namespace DreiZehn {
     // -------------------------------------------------------------------------
     ValueObject*  ValueObject::setClassName(const std::string& name) {
         mClassName = name;
+        mClassNameSymbolId = SymbolTable::insert(mClassName);
         return this;
+    }
+    const U32 ValueObject::getClassSymId() const {
+        return mClassNameSymbolId;
     }
     const std::string& ValueObject::getClassName() const {
         return mClassName;
@@ -344,12 +348,6 @@ namespace DreiZehn {
             // lookup Object name
             std::string methodStr = SymbolTable::getName(methodId);
 
-            // uint32_t fnId = SymbolTable::insert(std::string(mObjectTypeName + "::" + methodStr));
-            // sf = FunctionMap::GetScriptFunction(fnId);
-            // if (!sf && !mClassName.empty()) {
-            //     fnId = SymbolTable::insert(std::string(mClassName + "::" + methodStr));
-            //     sf = FunctionMap::GetScriptFunction(fnId);
-            // }
 
             // className first !
             if (!mClassName.empty()) {
@@ -485,7 +483,8 @@ namespace DreiZehn {
     bool ValueObject::onMethodCall(Environment& env, uint32_t methodNameSymbolId, ValueSpan args,
                                    Value& ret, MethodCache& cache)
     {
-        if (cache.objectType == mType && cache.methodNameSymbolId == methodNameSymbolId) {
+        if (cache.objectType == mType && cache.classSymbolId == mClassNameSymbolId
+            && cache.methodNameSymbolId == methodNameSymbolId) {
             if (cache.vop) {
                 if (const auto* method = cache.vop->asMethod(); method && method->mCallback) {
                     this->mEnvPtr = &env;
@@ -501,6 +500,7 @@ namespace DreiZehn {
 
         cache.methodNameSymbolId = methodNameSymbolId;
         cache.objectType = mType;
+        cache.classSymbolId = mClassNameSymbolId;
         cache.sf  = nullptr;
         cache.vop = nullptr;
 
@@ -791,7 +791,7 @@ namespace DreiZehn {
             // Tools::errorf("Cloning call but not set mSupportClone!\n");
             return false;
         }
-        theClone->mClassName = this->mClassName;
+        theClone->setClassName(this->getClassName());
 
         theClone->mMethodMap = this->mMethodMap;
         theClone->mDynmaicFieldIndex = this->mDynmaicFieldIndex;

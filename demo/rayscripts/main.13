@@ -16,11 +16,13 @@ define BASE_PATH "rayscripts/"
 
 // Include all Modules
 include "rayscripts/modules/empty.13"
+include "rayscripts/modules/empty3d.13"
 # ------------------------------------------------------------------------------
 function Loader::Init(this)
     // Create Module Objects with Sequence directly inside Vector Constructor:
     this.modules = Vector::new( \
         (tmp = Object::new(), tmp->setClassName("Empty"), tmp) \
+        ,(tmp = Object::new(), tmp->setClassName("Empty3D"), tmp) \
     )
     this.moduleIndex = -1
     this.module      = 0
@@ -34,26 +36,23 @@ function Loader::Init(this)
     // LoadImage return a Image identifier (imageId)
     this.iconImg = rl::LoadImage(BASE_PATH.."texture/raylib_32x32.png");
     rl::SetWindowIcon(this.iconImg);
-    this.loadModule();
-
 end
 # ------------------------------------------------------------------------------
 function Loader::Load( this, moduleIndex )
 
     print "Enter Loader: this:" this "moduleIndex:" moduleIndex
 
-    if moduleIndex < 0 || moduleIndex >= this.modules->size()
+    if (moduleIndex < 0 || moduleIndex >= this.modules->size())
         print "Loader Error: moduleIndex" moduleIndex "out of bounds!"
         return false
     end
 
-    if this.module
+    if (this.module)
         print("--- unloading current module ---", this.module->getClassName() )
         this->UnLoadModule()
     end
 
     // -------------------
-    //FIXME THIS DOES NOT WORK IN BYTECODE -- no idea why so far:
     this.module = this.modules[moduleIndex];
     print "Call Enter on object:" this.module "moduleIndex:" moduleIndex
     if (!this.module->Enter())
@@ -75,7 +74,7 @@ function Loader::UnLoadModule(this)
     end
     this.module->Leave()
     this.moduleIndex = -1
-    this.module = 0
+    this.module = NaN
 end
 # ------------------------------------------------------------------------------
 function Loader::HandleInput(this)
@@ -91,15 +90,15 @@ end
 function Loader::MainLoop(this)
     while core::breath() && this.running
         rl::BeginDrawing();
+        rl::ClearBackground(@rl::Color(30, 20, 60));
         if ( this.module )
             if ( !this.module->Loop() )
                 this->UnLoadModule()
             end
         else
-            rl::ClearBackground(@rl::Color(30, 20, 60));
             rl::DrawText("No Module loaded....", 50, 50, 20, rl::LIGHTGRAY);
         end
-        rl::DrawText("CTRL + UP or DOWN to load an other module. FPS: " .. rl::GetFPS() \
+        rl::DrawText("["..int::cast(this.moduleIndex).."] CTRL + UP or DOWN to load an other module. FPS: " .. rl::GetFPS() \
                 , 5 , rl::GetScreenHeight() - 30, 20, rl::YELLOW);
 
         rl::EndDrawing();

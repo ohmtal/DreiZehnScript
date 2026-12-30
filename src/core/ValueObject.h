@@ -156,8 +156,9 @@ inline std::vector<UserObjectDefintion> gUserObjectDefintions;
 // ------ Cache -----
 
 struct MethodCache {
-    uint32_t objectType = 0;
-    uint32_t methodNameSymbolId = 0;
+    U32 objectType = 0;
+    U32 classSymbolId = 0;
+    U32 methodNameSymbolId = 0;
     FunctionMap::ScriptFunction* sf = nullptr;
     const ValueObjectProperty* vop = nullptr;
 };
@@ -220,7 +221,7 @@ struct ValueObject {
     bool mAutoCreateDynamicFields = true; // you can deny autocreate (see also struct)
     bool mDisableDynamicFieldReadWrite = false; // deny field read write - used in ArrayObject
 
-    std::string mClassName = "";
+
 
     // cache the type name for user methods
     std::string mObjectTypeName = "";
@@ -313,10 +314,14 @@ struct ValueObject {
     const int getType() const;
     const int getAssigned() const;
 
-private:
     ValueObject* setClassName(const std::string& name);
     const std::string& getClassName() const;
+    const U32 getClassSymId() const;
     const bool isScriptMethod(const std::string& methodName) ;
+private:
+    std::string mClassName = "";
+    U32 mClassNameSymbolId = 0;
+
     bool isField(const std::string& name);
     Value setField(const std::string& name,const Value& value);
      Value* getField(const Value& searchVal);

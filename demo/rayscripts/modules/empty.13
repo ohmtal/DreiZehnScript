@@ -1,5 +1,8 @@
 // ------------ Empty Object Example -----------
 
-function Empty::Enter(this) end
+function Empty::Enter(this)
+    print "Enter Empty....."
+    return true;
+end
 function Empty::Loop(this) return true; end
 function Empty::Leave(this) end

@@ -257,7 +257,7 @@ namespace DreiZehn {
             }
             if (!cloneParent->mSupportClone) {
                 Tools::errorf("Sorry the object %s does not support cloneing!\n"
-                , cloneParent->mClassName.c_str());
+                , cloneParent->getClassName().c_str());
                 return NaNValue;
             }
         }
@@ -291,7 +291,7 @@ namespace DreiZehn {
                 clone = cloneParent->clone();
                 if (!clone) {
                     Tools::errorf("Runtime Error: fill Vector: Cloning of %s failed!"
-                    , cloneParent->mClassName.c_str());
+                    , cloneParent->getClassName().c_str());
                     return NaNValue;
                 }
 

@@ -1,0 +1,152 @@
+# ------------------------------------------------------------------------------
+#   DreiZehn Module Object Loader Demo - Finit State Machine
+#   - Also demonstrate the new Sequence.
+# ------------------------------------------------------------------------------
+# TODO: change this from Loop to event driven like BaseFlux Demo, this would
+#       enable commands in bytecode and hot reload (TODO:run with reset chunk).
+#
+# ------------------------------------------------------------------------------
+# Every Module need the methods:
+#   - Enter
+#   - Loop
+#   - Leave
+# ------------------------------------------------------------------------------
+import All
+define BASE_PATH "rayscripts/"
+
+// Include all Modules
+include "rayscripts/modules/empty.13"
+# ------------------------------------------------------------------------------
+function Loader::Init(this)
+    // Create Module Objects with Sequence directly inside Vector Constructor:
+    this.modules = Vector::new( \
+        (tmp = Object::new(), tmp->setClassName("Empty"), tmp) \
+    )
+    this.moduleIndex = -1
+    this.module      = 0
+
+
+    rl::SetConfigFlags(this.flags );
+    rl::InitWindow(this.screenWidth, this.screenHeight, this.caption);
+    rl::SetTargetFPS(this.currentFps);
+
+    // Image/Icon Test
+    // LoadImage return a Image identifier (imageId)
+    this.iconImg = rl::LoadImage(BASE_PATH.."texture/raylib_32x32.png");
+    rl::SetWindowIcon(this.iconImg);
+    this.loadModule();
+
+end
+# ------------------------------------------------------------------------------
+function Loader::Load( this, moduleIndex )
+
+    print "Enter Loader: this:" this "moduleIndex:" moduleIndex
+
+    if moduleIndex < 0 || moduleIndex >= this.modules->size()
+        print "Loader Error: moduleIndex" moduleIndex "out of bounds!"
+        return false
+    end
+
+    if this.module
+        print("--- unloading current module ---", this.module->getClassName() )
+        this->UnLoadModule()
+    end
+
+    // -------------------
+    //FIXME THIS DOES NOT WORK IN BYTECODE -- no idea why so far:
+    this.module = this.modules[moduleIndex];
+    print "Call Enter on object:" this.module "moduleIndex:" moduleIndex
+    if (!this.module->Enter())
+        error("Module:", this.module->getClassName(), " init failed!")
+        this.module = 0;
+        return false;
+    end
+    // -------------------
+
+    this.moduleIndex = moduleIndex;
+
+    return true;
+end
+# ------------------------------------------------------------------------------
+function Loader::UnLoadModule(this)
+    print "UnLoadModule:" this.module
+    if ( !this.module )
+        return
+    end
+    this.module->Leave()
+    this.moduleIndex = -1
+    this.module = 0
+end
+# ------------------------------------------------------------------------------
+function Loader::HandleInput(this)
+    if ( rl::IsKeyDown(rl::KEY_LEFT_CONTROL) || rl::IsKeyDown(rl::KEY_RIGHT_CONTROL) )
+        if (rl::IsKeyPressed(rl::KEY_UP)) this->Load(this.moduleIndex-1);
+        elif (rl::IsKeyPressed(rl::KEY_DOWN)) this->Load(this.moduleIndex+1);
+        end
+    end
+    if (rl::IsKeyPressed(rl::KEY_ESCAPE)) this.running = false
+    end
+end
+
+function Loader::MainLoop(this)
+    while core::breath() && this.running
+        rl::BeginDrawing();
+        if ( this.module )
+            if ( !this.module->Loop() )
+                this->UnLoadModule()
+            end
+        else
+            rl::ClearBackground(@rl::Color(30, 20, 60));
+            rl::DrawText("No Module loaded....", 50, 50, 20, rl::LIGHTGRAY);
+        end
+        rl::DrawText("CTRL + UP or DOWN to load an other module. FPS: " .. rl::GetFPS() \
+                , 5 , rl::GetScreenHeight() - 30, 20, rl::YELLOW);
+
+        rl::EndDrawing();
+        this->HandleInput();
+    end
+end
+
+# ------------------------------------------------------------------------------
+function Loader::List(this)
+    i = 0
+    forEach(mod, this.modules)
+        print(str::format("    #%02d: %s", i, mod->getClassName()))
+        i++;
+    end
+end
+
+function Loader::Greet(this)
+    print("  ----------------------------------------")
+    print("  Welcome to Module Loader Demo.")
+    print("  ----------------------------------------")
+    print("  Available Modules:")
+    this->List();
+    print("  ----------------------------------------")
+    print("   - use loader->Load(id) to load a other module.")
+    print("   - use loader->List() to list the modules.")
+    print("   - use quit to leave the programm")
+    print("  ----------------------------------------")
+
+end
+# ------------------------------------------------------------------------------
+global loader;
+function Main()
+    loader = Object::new();
+    loader->setClassName("Loader");
+        loader.caption = "raylib-DreiZehn Demo Loader";
+        loader.screenWidth = 800;
+        loader.screenHeight = 450;
+        loader.currentFps = 60;
+        loader.flags = rl::FLAG_WINDOW_RESIZABLE;
+        loader.running = true;
+    loader->Init()
+    loader->Load(0)
+    loader->Greet()
+    loader->MainLoop()
+    loader->UnLoadModule()
+    rl::CloseWindow();
+    loader = 0
+end;
+
+Main();

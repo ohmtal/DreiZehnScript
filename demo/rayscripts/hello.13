@@ -1,0 +1,31 @@
+// Initialization
+//--------------------------------------------------------------------------------------
+screenWidth    = 800;
+screenHeight   = 450;
+
+rl::InitWindow(screenWidth, screenHeight, "raylib [core] example - basic window");
+
+rl::SetTargetFPS(60);               // Set our game to run at 60 frames-per-second
+
+text       = "Congrats! You created your first window!";
+fontSize   = 30;
+textWidth  = rl::MeasureText(text,fontSize);
+x = screenWidth  / 2 - textWidth / 2;
+y = screenHeight / 2 - fontSize  / 2;
+
+while (!rl::WindowShouldClose())
+    // Update --------
+
+    // Draw ----------
+    rl::BeginDrawing();
+
+    rl::ClearBackground(@rl::Color(30, 20, 60));
+    rl::DrawFPS(10, 10);
+    rl::DrawText(text, x, y, fontSize, rl::LIGHTGRAY);
+//     rl::DrawText(text, x, y, fontSize, rl::LIGHTGRAY, true, rl::BLACK);
+
+    rl::EndDrawing();
+end
+
+// De-Initialization
+rl::CloseWindow();        // Close window and OpenGL context

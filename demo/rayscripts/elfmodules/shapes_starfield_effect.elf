@@ -1,0 +1,145 @@
+// -----------------------------------------------------------------------------
+// Starfield Demo
+// -----------------------------------------------------------------------------
+
+// orig 420
+#define STAR_COUNT 420
+#define STARTDIV 0.03125
+
+function createshapes_starfield_effect() {
+    %obj = new Group() {
+        class = "shapes_starfield_effect";
+        TypeColor bgColor = 0;
+        TypeBool drawLines = true;
+    };
+    return %obj;
+}
+// -----------------------------------------------------------------------------
+function shapes_starfield_effect::onRemove(%this) {
+  SetTargetFPS(60);
+}
+// -----------------------------------------------------------------------------
+function shapes_starfield_effect::UpdateSize(%this) {
+    $screenHeight = GetScreenHeight();
+    $screenWidth = GetScreenWidth();
+
+    // save as min/max
+    $minH = -$screenWidth / 2;
+    $maxH = $screenWidth / 2;
+    $minW = -$screenHeight / 2;
+    $maxW = $screenHeight / 2;
+
+    $hW = $screenWidth  * 0.5;
+    $hH = $screenHeight  * 0.5;
+}
+// -----------------------------------------------------------------------------
+function shapes_starfield_effect::OnAdd(%this) {
+    %this.bgColor = ColorLerp( DARKBLUE, BLACK, 0.69);
+    %this.updateSize();
+
+    %this.add(%this.starPoints = new Array());
+
+    for ( %i in Range STAR_COUNT )
+    {
+        %this.starPoints.push_back(
+            {
+                math.randomf($minH , $maxH)
+                , math.randomf($minW , $maxW)
+                , 1.0
+            }
+        );
+    }
+
+    $speed = 10.0/9.0;
+
+    SetTargetFPS(0);
+
+    return true;
+}
+
+// -----------------------------------------------------------------------------
+function shapes_starfield_effect::Render(%this) {
+
+    %mouseMove = GetMouseWheelMove();
+
+    if (%mouseMove != 0) $speed += %mouseMove / 10.0;
+
+
+    $speed = math.clampf($speed, 0.05, 5.0);
+
+
+    // Toggle lines / points with space bar
+    if (IsKeyPressed(KEY_SPACE)) {
+        %this.drawLines = !%this.drawLines;
+        print("SPACE pressed new drawlines is: " SPC %this.drawLines );
+    }
+    if (IsKeyPressed(KEY_U)) {
+        SetTargetFPS(0);
+    }
+    if (IsKeyPressed(KEY_R)) {
+        SetTargetFPS(60);
+    }
+
+    if (IsWindowResized()) {
+        %this.updateSize();
+    }
+
+     %dt = GetFrameTime();
+
+
+    ClearBackground( %this.bgColor);
+
+    %drawLines = %this.drawLines;
+
+    for ( %i in range STAR_COUNT)
+    {
+        %point = %this.starPoints.at(%i);
+        // >>>>>>>>>>>>>>>> update point
+        %point.z -= %dt * $speed;
+
+        // Calculate the screen position
+        %invZ = 1.0 / %point.z;
+        %screenPos_X = $hW + (%point.x * %invZ);
+        %screenPos_Y = $hH + (%point.y * %invZ);
+
+
+        if ( %point.z < 0.0 || %screenPos_X < 0.0 || %screenPos_Y < 0.0
+             || %screenPos_X > $screenWidth || %screenPos_Y > $screenHeight)
+        {
+            %point = {
+                math.randomf($minH , $maxH)
+                , math.randomf($minW , $maxW)
+                , 1.0
+            };
+
+            %screenPos_X = $hW + %point.x;
+            %screenPos_Y = $hH + %point.y;
+        }
+        // <<<<<<<<<<<<<<<<<<<<<
+        if (%drawLines)
+        {
+            %t = math.clampf(%point.z + STARTDIV , 0.0 , 1.0 );
+            if ( (%t - %point.z) > 1e-3)
+            {
+                %invT = 1.0 / %t;
+                %startX = $hW + (%point.x * %invT);
+                %startY = $hH + (%point.y * %invT);
+
+                DrawLine(%startX, %startY, %screenPos_X, %screenPos_Y, RAYWHITE);
+            }
+        }
+        else
+        {
+            %radius = math.lerp(3.0, 1.0, %point.z);
+            DrawCircle(%screenPos_X, %screenPos_Y, %radius, RAYWHITE);
+        }
+
+        %this.starPoints.set(%i, %point);
+    }
+
+
+    DrawText("[MOUSE WHEEL] Current Speed:" SPC  strFormat("%.2f",$speed) , 10, 40, 20, RAYWHITE);
+    DrawText("[SPACE] Current draw mode:" SPC  ( %this.drawLines ? "Lines" : "Circles" ) , 10, 70, 20, RAYWHITE);
+
+    DrawFPS(10, 10);
+}

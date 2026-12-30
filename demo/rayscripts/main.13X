@@ -1,0 +1,121 @@
+// Main Script
+global MODULES = "lights_script models_first_person_maze textures_sprite_animation textures_background_scrolling Eyes";
+MODULES = MODULES .."textures_mouse_painting";
+MODULES = MODULES .."DeltaTime";
+MODULES = MODULES .."RenderMap";
+MODULES = MODULES .."shapes_starfield_effect";
+
+MODULES = "Eyes"
+
+function Main::init(this)
+    rl::SetConfigFlags(this.flags );
+
+    rl::InitWindow(this.screenWidth, this.screenHeight, this.caption);
+    rl::SetTargetFPS(this.currentFps);
+
+    // Image/Icon Test
+    // LoadImage return a Image identifier (imageId)
+    this.iconImg = rl::LoadImage("assets/texture/raylib_32x32.png");
+    rl::SetWindowIcon(this.iconImg);
+    this.loadModule();
+end
+
+function Main::loadModule(this, %setNewModuleIndex)
+    if (%setNewModuleIndex !$= "" ) {
+        this.moduleIndex = %setNewModuleIndex;
+    }
+    %cnt = getWordCount(MODULES);
+    if (this.moduleIndex >= %cnt)  this.moduleIndex = 0;
+    if (this.moduleIndex < 0 ) this.moduleIndex = %cnt - 1;
+
+    this.moduleName = getword(MODULES, this.moduleIndex);
+
+    if (!exec("assets/modules/" @ this.moduleName @ ".elf")) {
+        error("Failed to load module" ..this.moduleName);
+        return false;
+    }
+
+    if (isObject(this.module)) {
+        this.module.delete();
+    }
+    SetTargetFPS(this.currentFps); //reset fps
+    %cmd = this.getId() @ ".module = Create" @ this.moduleName @ "();";
+    echo("loadModule command is:" ..%cmd);
+    eval(%cmd);
+    %created = isObject(this.module);
+    echo("loadModule success:" ..%created);
+    if (!%created || !this.module.isMethod("render")) {
+        error("Module failed!! obj:" ..this.module .."method render exists:" ..this.module.isMethod("render"));
+        if (%created) this.module.delete();
+        this.module = 0;
+        return false;
+    }
+    return true;
+end
+
+function Main::loop(this)
+
+    if ( IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) ) {
+        if (IsKeyPressed(KEY_UP)) {
+          this.moduleIndex--;
+          this.loadModule();
+        } else  if (IsKeyPressed(KEY_DOWN)) {
+            this.moduleIndex++;
+            this.loadModule();
+        } else if (IsKeyPressed(KEY_R)) {
+            rl();
+        }
+    }
+
+
+    BeginDrawing();
+
+    // DrawFPS(10, 10); //2500 fps without the module stuff below. Also > 2.4k  with
+
+    if (isObject(this.module)){
+        this.module.render();
+        DrawText("Loaded module:" ..this.moduleName , 5, GetScreenHeight() - 30, 20, BLUE, true, BLACK);
+    } else {
+        ClearBackground("20 100 100");
+        DrawText("Failed to load module:" ..this.moduleName, 5, GetScreenHeight() - 30, 20, RED);
+    }
+    DrawText ("CTRL + UP or DOWN to load an other module. FPS:" ..GetFPS()
+        , 5 , GetScreenHeight() - 50, 20,   BLACK, true, GREEN);
+
+    this.ConsoleGui.update();
+    EndDrawing();
+end
+
+// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// ~~~~~~~~~~~~~~~~~~~ MAIN ~~~~~~~~~~~~~~~~~~~~~~
+// ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+function Main() {
+    %Main = new ScriptObject() {
+        class = "Main";
+        // dynamic fields:
+        TypeString caption = "raylib-elfScript Demo Loader";
+        TypeS32 screenWidth = 800;
+        TypeS32 screenHeight = 450;
+        TypeS32 currentFps = 60;
+        TypeS32 flags = FLAG_WINDOW_RESIZABLE;
+        TypeS32 moduleIndex = 0;
+        TypeS32 module = 0;
+    };
+
+    $Global::Main = %main;
+
+    %Main.init();
+
+    while ( !WindowShouldClose() ) {
+        %Main.loop();
+    }
+
+
+    %Main.delete();
+    CloseWindow();
+}
+
+if ( !isObject( $Global::Main ) ) Main();
+print("Main Module Loader ready.");
+

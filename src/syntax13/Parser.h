@@ -127,8 +127,9 @@ private:
     std::istream* mCurrentCodeStream;
 
     bool checkCommaContinue();
+    bool checkParenStart();
     bool checkSpacelessParenStart();
-    bool checkSpacelessParenEndError(const bool hadStart);
+    bool checkParenEnd(const bool hadStart);
 
     //------ from local parse -----
     std::vector<std::unique_ptr<ASTNode>> statements;

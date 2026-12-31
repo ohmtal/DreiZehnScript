@@ -22,13 +22,13 @@ function Light::UpdateLightValues(this)
     // Send to shader light target position values
     rl::SetShaderValue(shader, light.targetLoc, light.target, rl::SHADER_UNIFORM_VEC3);
 
-    color = [0, 0, 0, 0];
-    color[0] = light.color.r / 255;
-    color[1] = light.color.g / 255;
-    color[2] = light.color.b / 255;
-    color[3] = light.color.a / 255;
+    colorf = [0.0, 0.0, 0.0, 0.0];
+    colorf[0] = light.color.r / 255;
+    colorf[1] = light.color.g / 255;
+    colorf[2] = light.color.b / 255;
+    colorf[3] = light.color.a / 255;
 
-    rl::SetShaderValue(shader, light.colorLoc, color, rl::SHADER_UNIFORM_VEC4);
+    rl::SetShaderValue(shader, light.colorLoc, colorf, rl::SHADER_UNIFORM_VEC4);
 end
 // -----------------------------------------------------------------------------
 function Lights::CreateLight( this ,type,position,target,color,caption )

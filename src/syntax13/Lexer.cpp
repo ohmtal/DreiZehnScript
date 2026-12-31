@@ -359,13 +359,8 @@ TokenVector Lexer::tokenize() {
             continue;
         }
 
-
-
         if (peek() == ';' && peekNext() == ';') { advance();/* NOT! advance();*/ tokens.push_back({TokenType::End, ";;"}); continue; }
         if (peek() == ';') { advance(); tokens.push_back({TokenType::Semicolon, ";"}); continue; }
-
-
-
 
         advance(); // skip unknown
     }
@@ -376,13 +371,6 @@ TokenVector Lexer::tokenize() {
     tokens.push_back({TokenType::EOFToken, ""});
     return tokens;
 }
-
-
-
-
-
-
-
 
 
 } //namespace DreiZehn
